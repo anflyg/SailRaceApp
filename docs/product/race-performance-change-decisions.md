@@ -177,7 +177,7 @@ The following are **explicit product-level confirmations** to decisions D1–D10
 
 ## Decision 12 — Keep W0 scale origin and move the green marker on accepted Wvmg (2026-11-28)
 
-**Owner-approved product behavior:** Keep W0 fixed as the wind-shift scale origin. The green marker displays `shortestAngle(Wvmg - W0)`, clamped to the existing ±30° scale. Update its position only when a new stable-tack Wvmg calibration is accepted; otherwise retain the last accepted position, including on reaching and downwind legs. Since Wvmg initializes from W0, the initial marker position is 0°.
+**Owner-approved product behavior:** Keep W0 fixed as the wind-shift scale origin. The green marker displays `shortestAngle(Wvmg - W0)`, clamped to the existing ±30° scale. Update its position only when a new stable-tack Wvmg calibration is accepted; otherwise retain the last accepted position, including on reaching and downwind legs. The marker is hidden before the recorded start gun, even if Course already has an approved W0. At the start gun, when that race has a usable W0, Wvmg initializes to W0 and the marker first appears at 0°. If the race has no usable W0 at the gun, the marker remains hidden until the first approved post-gun W0 is established, and then appears at 0°.
 
 - The six red/green lift/header dots continue to use Wtactical and retain their existing real-time tactical behavior.
 - Live VMG continues to use Wvmg.
