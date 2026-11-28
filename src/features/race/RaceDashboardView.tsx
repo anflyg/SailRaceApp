@@ -1,5 +1,5 @@
+import { currentVmg } from './vmgDisplay'
 import { formatSignedDegrees, formatDegrees, formatKnots, formatSignedKnots } from '../../domain/format'
-import { calculateVelocityMadeGood } from '../../domain/navigation'
 import { useTranslation } from '../../i18n/LanguageContext'
 import { normalizeDegrees } from '../../domain/angles'
 import { COURSE_SAMPLE_MAX_AGE_MS, getWindRelativeCourseDegrees } from '../../domain/windShiftInstrument'
@@ -13,6 +13,7 @@ import type { CompassDisplayMode } from '../../services/appSettingsStorage'
 import type { CourseState, FilteredGpsReading, Race, RollPitchValues } from '../../types'
 
 interface RaceDashboardViewProps {
+  displayedVmg?: number | null
   liveRaceVmg?: { value: number | null }
   raceWindReference?: { w0: number; wvmg: number } | null
   course: CourseState
@@ -29,6 +30,7 @@ interface RaceDashboardViewProps {
 
 export function RaceDashboardView({
   course,
+  displayedVmg,
   liveRaceVmg,
   raceWindReference = null,
   gps,
@@ -75,12 +77,11 @@ export function RaceDashboardView({
     course.windMeasurement && course.windMeasurement.referenceFrame !== 'true-north' ? 'sailing.vmgNorth' :
     !windReferenceCompatible ? 'sailing.vmgQuality' :
     !matchesRace ? 'sailing.vmgRaceMismatch' : !freshVmgCourse ? 'sailing.vmgGps' : null
-  const legacyVelocityMadeGood = windReferenceCompatible && matchesRace && freshVmgCourse && speedKnots !== null && gps.courseDegrees !== null && course.windHeadingDegrees !== null
-    ? calculateVelocityMadeGood(speedKnots, gps.courseDegrees, course.windHeadingDegrees)
-    : null
-  const velocityMadeGood = liveRaceVmg ? (freshVmgCourse ? liveRaceVmg.value : null) : legacyVelocityMadeGood
+  const velocityMadeGood = currentVmg(course, gps, raceReference, liveRaceVmg)
   const reason = liveRaceVmg ? (velocityMadeGood === null ? legacyReason ?? 'sailing.vmgRaceMismatch' : null) : legacyReason
-  const velocityValue = velocityMadeGood !== null ? formatSignedKnots(velocityMadeGood) : '--'
+  // Only the numeric label uses retained display state. Reasons remain live.
+  const displayValue = displayedVmg === undefined ? velocityMadeGood : displayedVmg
+  const velocityValue = displayValue !== null ? formatSignedKnots(displayValue) : '--'
   const velocityLabel = t('sailing.vmgWind')
   const velocityClassName = course.windHeadingDegrees !== null ? 'velocity-mode-vmg' : 'velocity-mode-unset'
 

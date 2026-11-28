@@ -1,3 +1,4 @@
+import { useVmgDisplay } from '../features/race/vmgDisplay'
 import { useRaceVmgWind } from '../hooks/useRaceVmgWind'
 import { localRaceVmgEnabled } from '../domain/raceVmgWind'
 import { useTacticalHeading } from '../hooks/useTacticalHeading'
@@ -216,6 +217,12 @@ export function AppShell() {
   ) ? getDevelopmentTacticalHeading(true, filteredGps, Date.now(), manualMode.enabled ? Date.now() : undefined) : undefined
   const tacticalHeading = useTacticalHeading(!manualMode.enabled && (activeView === 'race' || activeView === 'course' || activeView === 'timer' || activeRaceId !== null), developmentHeading)
   const raceVmg = useRaceVmgWind(activeRaceId, course, tacticalHeading, laylineAlphaDegrees, filteredGps, localRaceVmgEnabled(import.meta.env.DEV))
+  const displayedVmg = useVmgDisplay({
+    context: raceVmg.displayContext === null ? null : `${activeRaceId ?? 'idle'}:${raceVmg.displayContext}`,
+    course, gps: filteredGps, recordingActive: activeRaceId !== null, raceReference: activeRaceReference,
+    liveRaceVmg: localRaceVmgEnabled(import.meta.env.DEV) ? { value: raceVmg.value } : undefined,
+    raceWindReference: raceVmg.windReference,
+  })
   const windInstrumentOutput = useWindShiftInstrumentOutput(course, tacticalHeading, laylineAlphaDegrees, windShiftDegreesPerDot, recoveryPending || activeRaceId === null ? null : startGunTimeMs, activeRaceId)
   const simulationAppVmgKnots = simulationMode.scenario === 'wind-vmg' &&
     isUsableWindReference(course.windHeadingDegrees, course.windMeasurement) &&
@@ -586,6 +593,7 @@ export function AppShell() {
         windInstrumentOutput={windInstrumentOutput}
         recordingActive={activeRaceId !== null}
         raceReference={activeRaceReference}
+        displayedVmg={displayedVmg}
         liveRaceVmg={localRaceVmgEnabled(import.meta.env.DEV) ? { value: raceVmg.value } : undefined}
         raceWindReference={raceVmg.windReference}
         onStopRecording={() => setEndRaceDialogOpen(true)}

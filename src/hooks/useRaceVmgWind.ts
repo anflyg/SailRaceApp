@@ -6,7 +6,8 @@ import type { CourseState, FilteredGpsReading } from '../types'
 
 export function useRaceVmgWind(raceId: string | null, course: CourseState, heading: TacticalHeading, alpha: number, gps: FilteredGpsReading, enabled: boolean) {
   const runtime = useRef(new RaceVmgWind()).current
-  const account = useMemo(() => enabled ? accountSession() : null, [enabled])
+  const account = useMemo(() => accountSession(), [])
+  const [displayEpoch, setDisplayEpoch] = useState(0)
   const ownerContext = useRef(raceVmgOwnerContext(account?.snapshot()))
   const owner = useCallback(() => raceVmgOwnerContext(account?.snapshot(), ownerContext.current), [account])
   const [, refresh] = useState(0)
@@ -15,7 +16,7 @@ export function useRaceVmgWind(raceId: string | null, course: CourseState, headi
     let context = owner()
     return account?.subscribe(() => {
       const next = owner()
-      if (context !== next) { runtime.invalidate(); changed() }
+      if (context !== next) { runtime.invalidate(); setDisplayEpoch(value => value + 1); changed() }
       context = next
       ownerContext.current = next
     })
@@ -45,9 +46,11 @@ export function useRaceVmgWind(raceId: string | null, course: CourseState, headi
     if (enabled) runtime.approveCourse(raceId, owner(), approved, Date.now())
     changed()
   }, [runtime, raceId, owner, enabled])
-  const invalidate = useCallback(() => { runtime.invalidate(); changed() }, [runtime])
+  const invalidate = useCallback(() => { runtime.invalidate(); setDisplayEpoch(value => value + 1); changed() }, [runtime])
   return {
     value: runtime.liveVmg(raceId, owner(), course, gps, Date.now()),
+    displayContext: enabled && !runtime.canDisplayVmg(raceId, owner(), course) ? null
+      : JSON.stringify([owner(), displayEpoch, runtime.acceptedReferences]),
     windReference: enabled ? runtime.windReference(raceId, owner()) : null,
     begin, approve, invalidate,
   }

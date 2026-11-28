@@ -21,9 +21,15 @@ describe('bow geometry and saved-point compatibility', () => {
     expect(calculateStartMetrics({ ...oblique, phoneToBowMeters: 4, heading: heading(90) }).ttlSeconds).toBe(12)
     expect(calculateStartMetrics({ ...oblique, phoneToBowMeters: 4, heading: heading(270) }).ttlSeconds).toBeNull()
   })
-  it.each([0, 4, 15])('withholds both metrics without current HDG even at distance %s', distance => {
+  it.each([4, 15])('withholds both metrics without current HDG at positive distance %s', distance => {
     for (const h of [heading(0, now - 2000), heading(0, now + 10000), { degrees: null, timestamp: null }, heading(NaN)]) {
       expect(calculateStartMetrics({ ...base, heading: h, phoneToBowMeters: distance })).toMatchObject({ ttlSeconds: null, burnSeconds: null, status: 'heading_unavailable' })
+    }
+  })
+  it('uses GPS directly at zero offset even with missing, stale or rejected HDG', () => {
+    for (const h of [heading(0, now - 2000), { degrees: null, timestamp: null }, heading(NaN)]) {
+      expect(bowPosition(phone, 0, h, now)).toEqual(phone)
+      expect(calculateStartMetrics({ ...base, heading: h, phoneToBowMeters: 0 })).toMatchObject({ ttlSeconds: 10, burnSeconds: 50, status: null })
     }
   })
   it('uses native quality rejection and expiry, never COG as replacement heading', () => {
@@ -31,7 +37,7 @@ describe('bow geometry and saved-point compatibility', () => {
     for (const sample of [{ valid: false }, { valid: true, headingDegrees: 0, motionTimestamp: 1, ageMs: 1001 }]) {
       const h = filter.add(sample, now)
       expect(captureStartPoint(phone, 4, h, now)).toBeNull()
-      expect(calculateStartMetrics({ ...base, heading: h }).burnSeconds).toBeNull()
+      expect(calculateStartMetrics({ ...base, heading: h, phoneToBowMeters: 4 }).burnSeconds).toBeNull()
     }
   })
   it('corrects new points once and never mutates legacy or captured endpoints on distance edits', () => {

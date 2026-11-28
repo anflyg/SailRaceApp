@@ -2,15 +2,14 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { WatchCountdown, watchAvailable, type WatchAction, type WatchPhase } from '../../services/watchCountdown'
 import { runCountdownAction } from './countdownActions'
 import { formatMeters } from '../../domain/format'
-import { calculateStartMetrics } from '../../domain/startLine'
+import { calculateLiveStartMetrics } from './liveStartMetrics'
 import { useCountdown } from '../../hooks/useCountdown'
-import type { CountdownDuration, CourseState, FilteredGpsReading, GeoPoint, LiveGpsReading } from '../../types'
+import type { CountdownDuration, CourseState, FilteredGpsReading, LiveGpsReading } from '../../types'
 import { useTranslation } from '../../i18n/LanguageContext'
 import type { TranslationKey } from '../../i18n/translations'
 import { RecordingControl } from '../../components/RecordingControl'
 import type { CountdownToken } from '../../services/raceLogger'
 
-import { isFreshReliableGps } from '../../domain/windReference'
 import { NO_TACTICAL_HEADING, type TacticalHeading } from '../../hooks/useTacticalHeading'
 
 const durations: CountdownDuration[] = [5, 4, 3, 2, 1]
@@ -40,17 +39,6 @@ interface StartTimerViewProps {
   recordingMessageKey?: TranslationKey | null
   onStopRecording?: () => void
   watchEnabled?: boolean
-}
-
-function getGpsPosition(gps: LiveGpsReading): GeoPoint | null {
-  if (gps.latitude === null || gps.longitude === null) {
-    return null
-  }
-
-  return {
-    latitude: gps.latitude,
-    longitude: gps.longitude,
-  }
 }
 
 function formatGpsLabel(gps: LiveGpsReading): string {
@@ -259,17 +247,13 @@ export function StartTimerView({
     : seconds < 0
       ? 'timer-negative'
       : 'timer-running'
-  const startMetrics = calculateStartMetrics({
+  const startMetrics = calculateLiveStartMetrics({
     heading,
     phoneToBowMeters,
-    boatPosition: gps.timestamp !== null && Number.isFinite(gps.timestamp) && gps.timestamp <= Date.now() && Date.now() - gps.timestamp <= 5000 ? getGpsPosition(gps) : null,
-    currentAccuracyMeters: gps.accuracyMeters,
     startA: course.points.startA,
     startB: course.points.startB,
-    speedKnots: filteredGps.speedKnots,
-    courseDegrees: isFreshReliableGps(filteredGps, filteredGps.courseDegrees, filteredGps.timestamp) ? filteredGps.courseDegrees : null,
     countdownSeconds: seconds,
-  })
+  }, gps, filteredGps)
   const isTimerRunning = status === 'running'
 
   return (
