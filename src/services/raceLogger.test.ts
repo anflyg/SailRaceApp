@@ -55,7 +55,7 @@ function stillGpsAt(timestamp: number) {
     status: 'watching' as const, error: null, latitude: 59.3, longitude: 18, accuracyMeters: 2,
     speedKnots: 0.2, nativeSpeedKnots: 0.2, positionSpeedKnots: 0.2, fusedSpeedKnots: 0.2,
     courseDegrees: 45, nativeCourseDegrees: 45, positionCourseDegrees: 45, fusedCourseDegrees: 45,
-    courseReliable: true, timestamp, displayCourseDegrees: 45, presentationTimestamp: timestamp, sampleCount: 1,
+    courseReliable: true, vmgCourseReliable: true, timestamp, displayCourseDegrees: 45, presentationTimestamp: timestamp, sampleCount: 1,
   }
 }
 
@@ -126,6 +126,14 @@ describe('recorded wind VMG quality', () => {
     expect(getRace(old.id)).toEqual(previous)
     expect(createRaceExportFiles(race).some((file) => file.content.includes('vmgWindKnots'))).toBe(true)
   })
+  it('withholds both recorded VMG values when fresh GPS has unsupported course', () => {
+    vi.stubGlobal('localStorage', new MockStorage())
+    startRaceLogging({ countdownDurationSeconds: 60, course, windMeasurement: measurement, now: at })
+    const sample = recordSampleIfDue({ gps: { ...gps, vmgCourseReliable: false }, course, windMeasurement: measurement, now: at })!.samples[0]
+    expect(sample.vmgWindKnots).toBeUndefined()
+    expect(sample.vmgCourseKnots).toBeUndefined()
+    expect(sample.cogDegrees).toBe(0)
+  })
   it.each(['missing', 'race-missing', 'magnetic', 'poor', 'mismatch', 'race-mismatch', 'wrap-mismatch', 'stale', 'unreliable'])('omits wind VMG but preserves GPS and course VMG: %s', (condition) => {
     vi.stubGlobal('localStorage', new MockStorage())
     const stored = condition === 'race-missing' ? undefined : condition === 'race-mismatch' ? { ...measurement, headingDegrees: 1, selectedHeadingDegrees: 1 } : measurement
@@ -137,7 +145,8 @@ describe('recorded wind VMG quality', () => {
     const race = recordSampleIfDue({ gps: sampleGps, course, windMeasurement: current, now: at })!
     const sample = race.samples[0]
     expect(sample.vmgWindKnots).toBeUndefined()
-    expect(sample.vmgCourseKnots).toBeCloseTo(5 * Math.SQRT1_2)
+    if (condition === 'stale' || condition === 'unreliable') expect(sample.vmgCourseKnots).toBeUndefined()
+    else expect(sample.vmgCourseKnots).toBeCloseTo(5 * Math.SQRT1_2)
     expect(sample.cogDegrees).toBe(0)
     expect(sample.latitude).toBe(gps.latitude)
   })

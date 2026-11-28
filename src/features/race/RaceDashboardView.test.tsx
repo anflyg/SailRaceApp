@@ -23,7 +23,7 @@ const course: CourseState = {
 
 const gps: FilteredGpsReading = {
   status: 'watching', error: null, latitude: 59.3, longitude: 18,
-  accuracyMeters: 2, speedKnots: 5.5, courseDegrees: 42, courseReliable: true,
+  accuracyMeters: 2, speedKnots: 5.5, courseDegrees: 42, courseReliable: true, vmgCourseReliable: true,
   timestamp: 1_700_000_000_000, nativeCourseDegrees: 42, positionCourseDegrees: 42,
   fusedCourseDegrees: 42, nativeSpeedKnots: 5.5, positionSpeedKnots: 5.5,
   fusedSpeedKnots: 5.5, sampleCount: 1, displayCourseDegrees: 42,
@@ -164,7 +164,7 @@ describe('RaceDashboardView instrument layout', () => {
 })
 
 describe('wind-only VMG', () => {
-  it.each(['magnetic-north', 'mock', 'missing', 'poor', 'unknown', 'ok', 'unstable', 'mismatch', 'stale', 'unreliable'])('hides wind VMG and invalid scale for %s', (condition) => {
+  it.each(['magnetic-north', 'mock', 'missing', 'poor', 'unknown', 'ok', 'unstable', 'mismatch', 'stale', 'unreliable', 'unsupported'])('hides wind VMG and invalid scale for %s', (condition) => {
     const good = measurement(90)
     const windMeasurement = condition === 'missing' ? undefined : {
       ...good,
@@ -174,7 +174,7 @@ describe('wind-only VMG', () => {
     } as WindHeadingMeasurementResult
     const currentTime = Date.now()
     const currentGps = { ...gps, courseDegrees: 90, displayCourseDegrees: 90,
-      courseReliable: condition !== 'unreliable', timestamp: currentTime - (condition === 'stale' ? 5_001 : 0),
+      courseReliable: condition !== 'unreliable', vmgCourseReliable: condition !== 'unsupported', timestamp: currentTime - (condition === 'stale' ? 5_001 : 0),
       presentationTimestamp: currentTime - (condition === 'stale' ? 5_001 : 0) }
     const html = renderToStaticMarkup(
       <LanguageProvider language="sv" setLanguage={() => {}}>
@@ -183,7 +183,7 @@ describe('wind-only VMG', () => {
       </LanguageProvider>,
     )
     expect(html).toContain('<span class="metric-value">--</span><span class="metric-label">VMG</span>')
-    if (condition !== 'stale' && condition !== 'unreliable') {
+    if (condition !== 'stale' && condition !== 'unreliable' && condition !== 'unsupported') {
       expect(html).toContain('wind-shift-origin">—°')
       expect(html).toContain('<span class="metric-value">090°</span>')
     }

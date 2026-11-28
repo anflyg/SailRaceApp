@@ -17,7 +17,7 @@ import { isFreshTacticalHeading } from '../hooks/useTacticalHeading'
 import { calculateRollPitchRelativeToCalibration } from '../domain/motion'
 import { getPointQuality } from '../domain/gps'
 import { calculateVelocityMadeGood, getCourseAxisHeading } from '../domain/navigation'
-import { isFreshReliableGps, isUsableWindReference } from '../domain/windReference'
+import { isFreshReliableVmgGps, isUsableWindReference } from '../domain/windReference'
 import { getManualModeConfig, MANUAL_FIXTURES } from './manualMode'
 import {
   createSimulationGpsSource,
@@ -219,7 +219,7 @@ export function AppShell() {
   const windInstrumentOutput = useWindShiftInstrumentOutput(course, tacticalHeading, laylineAlphaDegrees, windShiftDegreesPerDot, recoveryPending || activeRaceId === null ? null : startGunTimeMs, activeRaceId)
   const simulationAppVmgKnots = simulationMode.scenario === 'wind-vmg' &&
     isUsableWindReference(course.windHeadingDegrees, course.windMeasurement) &&
-    isFreshReliableGps(filteredGps, filteredGps.courseDegrees, filteredGps.timestamp) &&
+    isFreshReliableVmgGps(filteredGps) &&
     filteredGps.speedKnots !== null &&
     filteredGps.courseDegrees !== null &&
     course.windHeadingDegrees !== null

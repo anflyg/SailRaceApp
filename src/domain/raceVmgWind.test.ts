@@ -12,7 +12,7 @@ const course = (wind = 180): CourseState => ({
 const noWind = { ...course(), windHeadingDegrees: null, windMeasurement: undefined }
 const gps = (time: number, cog = 180): FilteredGpsReading => ({
   status: 'watching', error: null, latitude: null, longitude: null, accuracyMeters: 2,
-  speedKnots: 6, courseDegrees: cog, courseReliable: true, timestamp: time,
+  speedKnots: 6, courseDegrees: cog, courseReliable: true, vmgCourseReliable: true, timestamp: time,
   nativeCourseDegrees: cog, positionCourseDegrees: cog, fusedCourseDegrees: cog,
   nativeSpeedKnots: 6, positionSpeedKnots: 6, fusedSpeedKnots: 6,
   sampleCount: 1, displayCourseDegrees: cog, presentationTimestamp: time,
@@ -103,7 +103,7 @@ describe('race-scoped development VMG wind', () => {
 
   it('keeps GPS quality/freshness/speed gates and withholds delayed GPS older than the reference', () => {
     const f = fixture(); f.feed(1000, 36000, 145)
-    for (const bad of [gps(35000), gps(30000), { ...gps(36000), courseReliable: false },
+    for (const bad of [gps(35000), gps(30000), { ...gps(36000), courseReliable: false }, { ...gps(36000), vmgCourseReliable: false },
       { ...gps(36000), speedKnots: null }, { ...gps(36000), speedKnots: -1 },
       { ...gps(36000), courseDegrees: null }, gps(40000)]) {
       expect(f.runtime.liveVmg('race-a', 'local', f.origin, bad, 36000)).toBeNull()

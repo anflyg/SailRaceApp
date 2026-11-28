@@ -1,6 +1,6 @@
 import { normalizeDegrees } from './angles'
 import { calculateVelocityMadeGood } from './navigation'
-import { isFreshReliableGps, isUsableWindReference } from './windReference'
+import { isFreshReliableVmgGps, isUsableWindReference } from './windReference'
 import { createWindInstrumentState, stepWindInstrument } from './windShiftInstrument'
 import { isFreshTacticalHeading, type TacticalHeading } from './tacticalHeading'
 import type { CourseState, FilteredGpsReading } from '../types'
@@ -100,7 +100,7 @@ export class RaceVmgWind {
 
   liveVmg(raceId: string | null, owner: string, course: CourseState, gps: FilteredGpsReading, now: number): number | null {
     if (!this.matches(raceId, owner) || !this.compatible(course) || this.wvmg === null ||
-        !isFreshReliableGps(gps, gps.courseDegrees, gps.timestamp, now) || gps.timestamp! < this.referenceTime) return null
+        !isFreshReliableVmgGps(gps, now) || gps.timestamp! < this.referenceTime) return null
     return calculateVelocityMadeGood(gps.speedKnots!, gps.courseDegrees!, this.wvmg)
   }
 }

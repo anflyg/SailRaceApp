@@ -28,6 +28,7 @@ heading APIs or raw magnetometer vectors are not robust enough for wind capture.
   - If GPS position is unavailable, no fake coordinate is saved and the point remains unset.
 - Start uses current GPS accuracy plus filtered speed/course over ground for TTL/BURN.
 - GPS speed and course are smoothed over about 3 seconds. Course smoothing uses circular averaging.
+- Live and recorded VMG also require recent position-displacement evidence for the filtered GPS course. A conflicting direction or expired evidence withholds VMG until course support returns. This evidence is transient; Start retains its existing GPS course gate.
 - Segling keeps the 1.5 knot threshold for GPS-based VMG.
 - TTL/BURN intentionally uses a lower 1.0 knot threshold so start-line timing can
   appear earlier during slow pre-start movement.

@@ -15,7 +15,7 @@ import {
   type GpsSpeedFusionState,
 } from '../domain/gpsSpeed'
 import { MIN_RELIABLE_COURSE_SPEED_KNOTS } from './useLiveGps'
-import { calculatePositionCourseDegrees, createGpsCourseFusionState, fuseGpsCourseDegrees, GPS_COURSE_MIN_BASELINE_MS, GPS_COURSE_MAX_BASELINE_MS, type GpsCoursePosition } from '../domain/gpsCourse'
+import { calculatePositionCourseDegrees, createGpsCourseFusionState, fuseGpsCourseDegrees, supportedPositionCourseDegrees, updateVmgCourseEvidence, GPS_COURSE_MIN_BASELINE_MS, GPS_COURSE_MAX_BASELINE_MS, type GpsCoursePosition } from '../domain/gpsCourse'
 import type { FilteredGpsReading, LiveGpsReading } from '../types'
 
 export const GPS_FILTER_WINDOW_MS = 3000
@@ -38,6 +38,7 @@ interface GpsSample {
   nativeCourseDegrees: number | null
   positionCourseDegrees: number | null
   fusedCourseDegrees: number | null
+  supportedPositionCourseDegrees: number | null
 }
 
 interface LastKnownDisplaySpeed extends LastKnownGpsSpeed {
@@ -91,6 +92,8 @@ export function useFilteredGps(gps: LiveGpsReading): FilteredGpsReading {
   const courseHistoryRef = useRef<GpsCoursePosition[]>([])
   const courseFusionStateRef = useRef(createGpsCourseFusionState())
   const courseFusionResultsRef = useRef(new Map<number, number | null>())
+  const vmgEvidenceRef = useRef<{ supportedAt: number | null; supportedCourse: number | null }>({ supportedAt: null, supportedCourse: null })
+  const vmgEvidenceResultsRef = useRef(new Map<number, boolean>())
 
   useEffect(() => {
     if (
@@ -192,6 +195,7 @@ export function useFilteredGps(gps: LiveGpsReading): FilteredGpsReading {
             nativeCourseDegrees: gps.courseDegrees,
             positionCourseDegrees,
             fusedCourseDegrees: null,
+            supportedPositionCourseDegrees: supportedPositionCourseDegrees(previousCoursePosition, currentPosition),
           },
         ]
       })
@@ -298,10 +302,14 @@ export function useFilteredGps(gps: LiveGpsReading): FilteredGpsReading {
         ? cachedCourse
         : fuseGpsCourseDegrees(sample.nativeCourseDegrees, positionCourseDegrees, sample.fusedSpeedKnots, state)
       if (sample.gpsTimestamp !== null) courseFusionResultsRef.current.set(sample.gpsTimestamp, fusedCourseDegrees)
-      return { ...sample, positionCourseDegrees, fusedCourseDegrees }
+      const cachedEvidence = sample.gpsTimestamp === null ? undefined : vmgEvidenceResultsRef.current.get(sample.gpsTimestamp)
+      const vmgCourseReliable = cachedEvidence ?? updateVmgCourseEvidence(vmgEvidenceRef.current, sample.gpsTimestamp, fusedCourseDegrees, sample.supportedPositionCourseDegrees)
+      if (sample.gpsTimestamp !== null) vmgEvidenceResultsRef.current.set(sample.gpsTimestamp, vmgCourseReliable)
+      return { ...sample, positionCourseDegrees, fusedCourseDegrees, vmgCourseReliable }
     })
     const activeTimestamps = new Set(samples.map((sample) => sample.gpsTimestamp).filter((timestamp): timestamp is number => timestamp !== null))
     courseFusionResultsRef.current.forEach((_value, timestamp) => { if (!activeTimestamps.has(timestamp)) courseFusionResultsRef.current.delete(timestamp) })
+    vmgEvidenceResultsRef.current.forEach((_value, timestamp) => { if (!activeTimestamps.has(timestamp)) vmgEvidenceResultsRef.current.delete(timestamp) })
     return results
   }, [samples])
   const filteredCourseDegrees = useMemo(() => averageAnglesDegrees(
@@ -371,6 +379,7 @@ export function useFilteredGps(gps: LiveGpsReading): FilteredGpsReading {
         displayCourseDegrees: null,
         presentationTimestamp: null,
         courseReliable: false,
+        vmgCourseReliable: false,
         sampleCount: 0,
       }
     }
@@ -400,6 +409,9 @@ export function useFilteredGps(gps: LiveGpsReading): FilteredGpsReading {
           : null,
       presentationTimestamp,
       courseReliable,
+      // The raw GPS update arrives before the deferred filter result. Do not
+      // attach its fresh timestamp to the previous sample's course evidence.
+      vmgCourseReliable: latestSample?.gpsTimestamp === gps.timestamp && gps.timestamp !== null && (latestSample?.vmgCourseReliable ?? false),
       sampleCount: samples.length,
     }
   }, [

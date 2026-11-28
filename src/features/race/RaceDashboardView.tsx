@@ -3,7 +3,7 @@ import { calculateVelocityMadeGood } from '../../domain/navigation'
 import { useTranslation } from '../../i18n/LanguageContext'
 import { normalizeDegrees } from '../../domain/angles'
 import { COURSE_SAMPLE_MAX_AGE_MS, getWindRelativeCourseDegrees } from '../../domain/windShiftInstrument'
-import { isFreshReliableGps, isUsableWindReference } from '../../domain/windReference'
+import { isFreshReliableVmgGps, isUsableWindReference } from '../../domain/windReference'
 import { useEffect, useState } from 'react'
 import { RecordingControl } from '../../components/RecordingControl'
 import { WindShiftDots, WindShiftScale, emptyOutput } from './WindShiftInstruments'
@@ -53,7 +53,7 @@ export function RaceDashboardView({
     return () => window.clearTimeout(timeout)
   }, [gps.timestamp, gps.presentationTimestamp, freshnessTick])
   const freshDisplayCourse = isFreshTacticalHeading(heading)
-  const freshVmgCourse = isFreshReliableGps(gps, gps.courseDegrees, gps.timestamp)
+  const freshVmgCourse = isFreshReliableVmgGps(gps)
   const matchingWindReference = windReferenceCompatible && course.windHeadingDegrees !== null &&
     windInstrumentOutput.state.originWindHeadingDegrees === normalizeDegrees(course.windHeadingDegrees) &&
     windInstrumentOutput.state.alphaDegrees === laylineAlphaDegrees

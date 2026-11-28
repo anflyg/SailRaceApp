@@ -33,6 +33,8 @@ export interface LiveGpsReading {
 }
 
 export interface FilteredGpsReading extends LiveGpsReading {
+  /** Transient evidence that the current course is supported by displacement. */
+  vmgCourseReliable?: boolean
   nativeCourseDegrees: number | null
   positionCourseDegrees: number | null
   fusedCourseDegrees: number | null

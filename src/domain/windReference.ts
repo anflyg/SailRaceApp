@@ -49,3 +49,7 @@ export function isFreshReliableGps(
     typeof timestamp === 'number' && Number.isFinite(timestamp) && Number.isFinite(nowMs) &&
     timestamp <= nowMs + 1_000 && nowMs - timestamp <= COURSE_SAMPLE_MAX_AGE_MS
 }
+
+export function isFreshReliableVmgGps(gps: FilteredGpsReading, nowMs = Date.now()): boolean {
+  return gps.vmgCourseReliable === true && isFreshReliableGps(gps, gps.courseDegrees, gps.timestamp, nowMs)
+}
