@@ -110,6 +110,16 @@ describe('RaceDashboardView instrument layout', () => {
     expect(html).not.toContain('wind-shift-marker')
   })
 
+  it('keeps the accepted race marker and origin when current Course and sensors change', () => {
+    const html = renderToStaticMarkup(<LanguageProvider language="sv" setLanguage={() => {}}>
+      <RaceDashboardView course={{ ...course, windHeadingDegrees: 210, windMeasurement: measurement(210) }}
+        gps={{ ...gps, courseReliable: false }} heading={{ degrees: null, timestamp: null }}
+        raceWindReference={{ w0: 180, wvmg: 190 }} compassDisplayMode="normal" laylineAlphaDegrees={90} />
+    </LanguageProvider>)
+    expect(html).toContain('wind-shift-origin">180°')
+    expect(html).toContain('class="wind-shift-marker" style="left:66.66666666666666%"')
+  })
+
   it('uses wind-relative course only with a true-north origin and otherwise keeps the ordinary compass', () => {
     const renderHeading = (compassDisplayMode: 'normal' | 'wind-relative', windReferenceFrame: string) => renderToStaticMarkup(
       <LanguageProvider language="sv" setLanguage={() => {}}>

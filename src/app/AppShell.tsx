@@ -587,6 +587,7 @@ export function AppShell() {
         recordingActive={activeRaceId !== null}
         raceReference={activeRaceReference}
         liveRaceVmg={localRaceVmgEnabled(import.meta.env.DEV) ? { value: raceVmg.value } : undefined}
+        raceWindReference={raceVmg.windReference}
         onStopRecording={() => setEndRaceDialogOpen(true)}
       />
     ),

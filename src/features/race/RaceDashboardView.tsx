@@ -14,6 +14,7 @@ import type { CourseState, FilteredGpsReading, Race, RollPitchValues } from '../
 
 interface RaceDashboardViewProps {
   liveRaceVmg?: { value: number | null }
+  raceWindReference?: { w0: number; wvmg: number } | null
   course: CourseState
   gps: FilteredGpsReading
   rollPitch?: RollPitchValues | null
@@ -29,6 +30,7 @@ interface RaceDashboardViewProps {
 export function RaceDashboardView({
   course,
   liveRaceVmg,
+  raceWindReference = null,
   gps,
   heading = NO_TACTICAL_HEADING,
   rollPitch = null,
@@ -66,6 +68,9 @@ export function RaceDashboardView({
   const hasDisplayCourse = courseHeading !== null
   const matchesRace = !raceReference || (isUsableWindReference(raceReference.course?.windDirectionDegrees, raceReference.windMeasurement, raceReference.id) &&
     isUsableWindReference(course.windHeadingDegrees, raceReference.windMeasurement, raceReference.id))
+  const scaleOrigin = raceReference
+    ? (isUsableWindReference(raceReference.course?.windDirectionDegrees, raceReference.windMeasurement, raceReference.id) ? raceReference.course!.windDirectionDegrees! : null)
+    : (windReferenceCompatible ? course.windHeadingDegrees : null)
   const legacyReason = course.windHeadingDegrees === null ? 'sailing.vmgMissingWind' :
     course.windMeasurement && course.windMeasurement.referenceFrame !== 'true-north' ? 'sailing.vmgNorth' :
     !windReferenceCompatible ? 'sailing.vmgQuality' :
@@ -106,11 +111,7 @@ export function RaceDashboardView({
       </div>
 
       <div className="race-instrument-footer with-wind-scale">
-        <WindShiftScale
-          validReference={matchingWindReference}
-          output={windInstrumentOutput}
-          windHeadingDegrees={windReferenceCompatible ? course.windHeadingDegrees : null}
-        />
+        <WindShiftScale windReference={raceWindReference} originWindDegrees={scaleOrigin} />
       </div>
       {recordingActive ? <RecordingControl active onStop={onStopRecording} compact showStatus={false} /> : null}
     </section>

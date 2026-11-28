@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatDegrees } from '../../domain/format'
+import { shortestAngleDeltaDegrees } from '../../domain/angles'
 import {
   createWindInstrumentState,
+  clampWindShiftScalePosition,
   stepWindInstrument,
   type WindInstrumentOutput,
 } from '../../domain/windShiftInstrument'
@@ -96,16 +98,19 @@ export function WindShiftDots({ validReference, output }: InstrumentProps) {
   )
 }
 
-interface WindShiftScaleProps extends InstrumentProps {
-  windHeadingDegrees: number | null
+interface WindShiftScaleProps {
+  windReference: { w0: number; wvmg: number } | null
+  originWindDegrees?: number | null
 }
 
-export function WindShiftScale({ validReference, output, windHeadingDegrees }: WindShiftScaleProps) {
+export function WindShiftScale({ windReference, originWindDegrees = null }: WindShiftScaleProps) {
   const { t } = useTranslation()
+  const position = windReference === null ? null : clampWindShiftScalePosition(shortestAngleDeltaDegrees(windReference.wvmg, windReference.w0))
+  const origin = windReference?.w0 ?? originWindDegrees
 
   return (
     <div className="wind-shift-scale" aria-label={t('sailing.windShiftScale')}>
-      <span className="wind-shift-origin">{windHeadingDegrees === null ? '—°' : formatDegrees(windHeadingDegrees)}</span>
+      <span className="wind-shift-origin">{origin === null ? '—°' : formatDegrees(origin)}</span>
       <span className="wind-shift-endpoint start">−30°</span>
       <span className="wind-shift-endpoint end">+30°</span>
       <div className="wind-shift-track" aria-hidden="true">
@@ -113,10 +118,10 @@ export function WindShiftScale({ validReference, output, windHeadingDegrees }: W
           <span key={position} className="wind-shift-tick" style={{ left: `${position * 100 / 6}%` }} />
         ))}
         <span className="wind-shift-center-tick" />
-        {validReference && output.scalePositionDegrees !== null ? (
+        {position !== null ? (
           <span
             className="wind-shift-marker"
-            style={{ left: `${((output.scalePositionDegrees + 30) / 60) * 100}%` }}
+            style={{ left: `${((position + 30) / 60) * 100}%` }}
           />
         ) : null}
       </div>

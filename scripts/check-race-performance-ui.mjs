@@ -54,6 +54,7 @@ try {
     const { default: React } = await import('/node_modules/.vite/deps/react.js')
     const { default: { createRoot } } = await import('/node_modules/.vite/deps/react-dom_client.js')
     const { CourseSetupView } = await import('/src/features/course/CourseSetupView.tsx')
+    const { RaceDashboardView } = await import('/src/features/race/RaceDashboardView.tsx')
     const { StartTimerView } = await import('/src/features/timer/StartTimerView.tsx')
     const { LanguageProvider } = await import('/src/i18n/LanguageContext.tsx')
     document.querySelector('#root').remove()
@@ -65,7 +66,7 @@ try {
     const gps = { status: 'watching', latitude: 0, longitude: 0, accuracyMeters: 3, timestamp: Date.now(), presentationTimestamp: Date.now(), courseReliable: true, courseDegrees: 0, speedKnots: 2 / .514444 }
     const noop = () => {}
     window.phase1 = (view, patch = {}) => root.render(React.createElement(LanguageProvider, { language: 'en', setLanguage: noop }, React.createElement('main', { className: 'app-panel' },
-      view === 'course' ? React.createElement(CourseSetupView, { course: { ...course, ...patch }, gps, onToggleCoursePoint: noop, onWindHeadingChange: noop, onWindMeasurement: noop, onClearCourse: noop, gpsStatusMessage: null }) : React.createElement(StartTimerView, { course, gps, filteredGps: gps, heading: { degrees: 0, timestamp: Date.now() }, selectedMinutes: 1, onSelectedMinutesChange: noop, phoneToBowMeters: 4, ...patch }))))
+      view === 'course' ? React.createElement(CourseSetupView, { course: { ...course, ...patch }, gps, onToggleCoursePoint: noop, onWindHeadingChange: noop, onWindMeasurement: noop, onClearCourse: noop, gpsStatusMessage: null }) : view === 'race' ? React.createElement(RaceDashboardView, { course, gps, compassDisplayMode: 'normal', laylineAlphaDegrees: 90, ...patch }) : React.createElement(StartTimerView, { course, gps, filteredGps: gps, heading: { degrees: 0, timestamp: Date.now() }, selectedMinutes: 1, onSelectedMinutesChange: noop, phoneToBowMeters: 4, ...patch }))))
     window.phase1('course')
   })
   await page.getByText('B end favored, 6°', { exact: false }).waitFor()
@@ -82,6 +83,11 @@ try {
   await page.waitForFunction(() => document.querySelector('.start-metric-row strong')?.textContent === '—')
   assert.equal(await page.locator('.start-metric-row strong').nth(1).textContent(), '—')
   await page.screenshot({ path: `${out}/start-heading-unavailable.png`, fullPage: true })
+  await page.evaluate(() => window.phase1('race', { raceWindReference: { w0: 359, wvmg: 1 } }))
+  await page.locator('.wind-shift-marker').waitFor()
+  assert.equal(await page.locator('.wind-shift-marker').evaluate(element => element.style.left), '53.3333%')
+  await page.evaluate(() => window.phase1('race', { raceWindReference: { w0: 359, wvmg: 1 }, heading: { degrees: null, timestamp: null } }))
+  assert.equal(await page.locator('.wind-shift-marker').evaluate(element => element.style.left), '53.3333%')
   assert.deepEqual(errors, [])
   console.log(`Race performance UI checks passed; screenshots: ${out}`)
 } finally { await browser?.close(); await server.close() }

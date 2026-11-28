@@ -48,6 +48,7 @@ export function useRaceVmgWind(raceId: string | null, course: CourseState, headi
   const invalidate = useCallback(() => { runtime.invalidate(); changed() }, [runtime])
   return {
     value: runtime.liveVmg(raceId, owner(), course, gps, Date.now()),
+    windReference: enabled ? runtime.windReference(raceId, owner()) : null,
     begin, approve, invalidate,
   }
 }

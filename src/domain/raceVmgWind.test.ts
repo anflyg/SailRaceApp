@@ -58,6 +58,20 @@ describe('race-scoped development VMG wind', () => {
     expect(f.origin.windHeadingDegrees).toBe(180)
   })
 
+  it('publishes a new marker reference only on acceptance, including after a tack', () => {
+    const f = fixture()
+    f.feed(1000, 35000, 145)
+    expect(f.runtime.windReference('race-a', 'local')).toEqual({ w0: 180, wvmg: 180 })
+    f.step(36000, 145)
+    expect(f.runtime.windReference('race-a', 'local')).toEqual({ w0: 180, wvmg: 190 })
+    f.step(37000, 315) // downwind
+    f.feed(38000, 72000, 225) // tack acquisition has not completed
+    expect(f.runtime.windReference('race-a', 'local')).toEqual({ w0: 180, wvmg: 190 })
+    f.feed(73000, 80000, 225)
+    expect(f.runtime.acceptedReferences).toBe(2)
+    expect(f.runtime.windReference('race-a', 'local')).toEqual({ w0: 180, wvmg: 180 })
+  })
+
   it.each([25900, 26000, 31000, 36000])('restarts a changed alpha epoch at %s, retaining accepted wind', change => {
     const f = fixture()
     f.feed(1000, change - 1000, 145)
@@ -83,12 +97,16 @@ describe('race-scoped development VMG wind', () => {
   })
 
   it('retains accepted wind through tack, rejection, downwind and temporary HDG loss', () => {
-    const f = fixture(); f.feed(1000, 36000, 145)
+    const f = fixture()
+    expect(f.runtime.windReference('race-a', 'local')).toEqual({ w0: 180, wvmg: 180 })
+    f.feed(1000, 36000, 145)
+    expect(f.runtime.windReference('race-a', 'local')).toEqual({ w0: 180, wvmg: 190 })
     f.step(37000, null); f.step(38000, 270)
     f.feed(39000, 43000, 235)
     for (let t = 44000; t <= 78000; t += 1000) f.step(t, t % 2000 ? 215 : 245)
     expect(f.runtime.wvmg).toBeCloseTo(190)
     expect(f.runtime.acceptedReferences).toBe(1)
+    expect(f.runtime.windReference('race-a', 'local')).toEqual({ w0: 180, wvmg: 190 })
     expect(f.runtime.liveVmg('race-a', 'local', f.origin, gps(78000, 190), 78000)).toBeCloseTo(6)
     f.feed(79000, 120000, 235)
     expect(f.runtime.wvmg).toBeCloseTo(190)
@@ -115,6 +133,7 @@ describe('race-scoped development VMG wind', () => {
     const f = fixture(); f.runtime.invalidate(); f.runtime.begin('race-a', 'local', 1000, noWind, 1000)
     f.feed(1000, 40000, 135)
     expect(f.runtime.w0).toBeNull() // rendering Course alone never binds
+    expect(f.runtime.windReference('race-a', 'local')).toBeNull()
     for (const bad of [noWind, { ...f.origin, windMeasurement: { ...f.origin.windMeasurement!, quality: 'poor' as const } },
       { ...f.origin, windMeasurement: { ...f.origin.windMeasurement!, referenceFrame: 'magnetic-north' as const } }]) {
       f.runtime.approveCourse('race-a', 'local', bad, 41000)
@@ -122,6 +141,7 @@ describe('race-scoped development VMG wind', () => {
     }
     f.runtime.approveCourse('race-a', 'local', f.origin, 42000)
     expect(f.runtime.w0).toBe(180)
+    expect(f.runtime.windReference('race-a', 'local')).toEqual({ w0: 180, wvmg: 180 })
     expect(noWind.windHeadingDegrees).toBeNull()
     expect(f.runtime.liveVmg('race-a', 'local', f.origin, gps(41999), 42000)).toBeNull()
     expect(f.runtime.liveVmg('race-a', 'local', f.origin, gps(42000), 42000)).toBe(6)
@@ -140,10 +160,13 @@ describe('race-scoped development VMG wind', () => {
     expect(f.runtime.wvmg).toBeCloseTo(190)
     f.runtime.interrupt(126000)
     expect(f.runtime.wvmg).toBeCloseTo(190)
+    expect(f.runtime.windReference('race-a', 'local')).toEqual({ w0: 180, wvmg: 190 })
   })
 
   it('does not inherit across owners, races, End, restart or Continue, and cannot bind a late origin after recovery', () => {
     const f = fixture(); f.feed(1000, 36000, 145)
+    expect(f.runtime.windReference('race-b', 'local')).toBeNull()
+    expect(f.runtime.windReference('race-a', 'other-owner')).toBeNull()
     expect(f.runtime.liveVmg('race-b', 'local', f.origin, gps(36000), 36000)).toBeNull()
     f.runtime.step('race-a', 'other-owner', f.origin, { degrees: 145, timestamp: 37000 }, 90, 37000)
     expect(f.runtime.wvmg).toBeNull()
@@ -152,6 +175,7 @@ describe('race-scoped development VMG wind', () => {
     f.runtime.begin('race-b', 'other-owner', 40000, course(220), 40000)
     expect(f.runtime.wvmg).toBe(220)
     f.runtime.invalidate() // End / explicit Continue uses no unapproved checkpoint
+    expect(f.runtime.windReference('race-b', 'other-owner')).toBeNull()
     expect(f.runtime.liveVmg('race-b', 'other-owner', course(220), gps(41000), 41000)).toBeNull()
     const restarted = new RaceVmgWind()
     restarted.approveCourse('race-b', 'other-owner', course(220), 42000)

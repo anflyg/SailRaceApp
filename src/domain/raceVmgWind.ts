@@ -55,6 +55,12 @@ export class RaceVmgWind {
     return !this.blocked && this.raceId === raceId && this.owner === owner
   }
 
+  windReference(raceId: string | null, owner: string): { w0: number; wvmg: number } | null {
+    return this.matches(raceId, owner) && this.w0 !== null && this.wvmg !== null
+      ? { w0: this.w0, wvmg: this.wvmg }
+      : null
+  }
+
   private bindOrigin(course: CourseState, time: number) {
     if (this.w0 !== null || !isUsableWindReference(course.windHeadingDegrees, course.windMeasurement)) return
     this.origin = { ...course, windMeasurement: { ...course.windMeasurement! } }
