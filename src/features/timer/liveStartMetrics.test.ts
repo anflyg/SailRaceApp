@@ -51,19 +51,42 @@ describe('live TTL/BURN availability', () => {
     for (const change of [{ courseReliable: false }, { courseDegrees: null }, { courseDegrees: NaN },
       { nativeCourseDegrees: null, positionCourseDegrees: null }, { nativeCourseDegrees: 90, positionCourseDegrees: 90 },
       { fusedSpeedKnots: null }]) expect(calculate(gps, { ...filtered, ...change })).toMatchObject(unavailable)
-    // Once existing fusion selects position-supported COG, stale native COG cannot veto it.
-    expect(calculate(gps, { ...filtered, nativeCourseDegrees: 90 }).ttlSeconds).toBe(10)
+    // Missing or poor independent position evidence cannot veto valid native COG.
+    expect(calculate(gps, { ...filtered, positionCourseDegrees: null }).ttlSeconds).toBe(10)
+    expect(calculate(gps, { ...filtered, accuracyMeters: 26 }).ttlSeconds).toBe(10)
     expect(calculate().ttlSeconds).toBe(10)
   })
-  it('preserves the existing three-observation COG override policy during disagreement', () => {
+  it('withholds conflict then restores after the existing three-observation position override', () => {
     const fusion = createGpsCourseFusionState()
     const ttls = [1, 2, 3].map(() => {
       const courseDegrees = fuseGpsCourseDegrees(0, 90, 4, fusion)
-      return calculate(gps, { ...filtered, courseDegrees, nativeCourseDegrees: 0, positionCourseDegrees: 90 }).ttlSeconds
+      const positionCourseDegrees = 90
+      const timestamp = now - 4000
+      return calculate({ ...gps, timestamp, courseDegrees: 0 }, { ...filtered, courseDegrees, nativeCourseDegrees: 0,
+        positionCourseDegrees, timestamp, presentationTimestamp: timestamp }).ttlSeconds
     })
-    // Existing fusion initially trusts native COG, then selects position COG.
-    // Withholding the first two estimates as well requires a product decision.
-    expect(ttls).toEqual([10, 10, null])
+    expect(ttls).toEqual([null, null, null])
+    const timestamp = now - 4000
+    const recoveryLine = { startA: point(40, -10), startB: point(40, 10) }
+    const accepted = calculate({ ...gps, timestamp, courseDegrees: 90, latitude: 0.00004, longitude: 0.00004 }, {
+      ...filtered, timestamp, presentationTimestamp: timestamp, accuracyMeters: 20,
+      courseReliable: true, nativeCourseDegrees: 0, positionCourseDegrees: 90, courseDegrees: 90, fusedCourseDegrees: 90,
+    }, recoveryLine)
+    expect(accepted.ttlSeconds).not.toBeNull()
+    expect(accepted.burnSeconds).toBe(60 - accepted.ttlSeconds!)
+  })
+  it.each([
+    ['wraparound agreement', 359, 1, 0],
+    ['exact 15-degree boundary', 0, 15, 0],
+  ])('accepts %s', (_label, native, position, fused) => {
+    const timestamp = now - 4000
+    expect(calculate({ ...gps, timestamp, courseDegrees: native }, { ...filtered, timestamp, presentationTimestamp: timestamp,
+      nativeCourseDegrees: native, positionCourseDegrees: position, courseDegrees: fused, fusedCourseDegrees: fused }).ttlSeconds).toBe(10)
+  })
+  it('rejects conflict just beyond the existing 15-degree threshold', () => {
+    const timestamp = now - 4000
+    expect(calculate({ ...gps, timestamp }, { ...filtered, timestamp, presentationTimestamp: timestamp,
+      nativeCourseDegrees: 0, positionCourseDegrees: 15.01, courseDegrees: 0, fusedCourseDegrees: 0 }).ttlSeconds).toBeNull()
   })
   it.each([null, -1, 0, 0.99, NaN])('withholds low or missing speed %s', speedKnots => {
     expect(calculate(gps, { ...filtered, speedKnots })).toMatchObject(unavailable)
