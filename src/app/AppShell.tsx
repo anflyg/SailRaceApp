@@ -215,7 +215,7 @@ export function AppShell() {
   const developmentHeading = manualMode.enabled || (
     simulationMode.enabled && simulationMode.scenario !== 'analysis-validation' && simulationMode.scenario !== 'logged-race-analysis'
   ) ? getDevelopmentTacticalHeading(true, filteredGps, Date.now(), manualMode.enabled ? Date.now() : undefined) : undefined
-  const tacticalHeading = useTacticalHeading(!manualMode.enabled && (activeView === 'race' || activeView === 'course' || activeView === 'timer' || activeRaceId !== null), developmentHeading)
+  const tacticalHeading = useTacticalHeading(!manualMode.enabled && !simulationMode.enabled && (activeView === 'race' || activeView === 'course' || activeView === 'timer' || activeRaceId !== null), developmentHeading)
   const raceVmg = useRaceVmgWind(activeRaceId, course, tacticalHeading, laylineAlphaDegrees, filteredGps, localRaceVmgEnabled(import.meta.env.DEV))
   const displayedVmg = useVmgDisplay({
     context: raceVmg.displayContext === null ? null : `${activeRaceId ?? 'idle'}:${raceVmg.displayContext}`,

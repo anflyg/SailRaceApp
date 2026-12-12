@@ -39,6 +39,7 @@ interface StartTimerViewProps {
   recordingMessageKey?: TranslationKey | null
   onStopRecording?: () => void
   watchEnabled?: boolean
+  autoStart?: boolean
 }
 
 function formatGpsLabel(gps: LiveGpsReading): string {
@@ -78,6 +79,7 @@ export function StartTimerView({
   recordingActive = false,
   onStopRecording = () => {},
   watchEnabled = false,
+  autoStart = false,
 }: StartTimerViewProps) {
   const { t } = useTranslation()
   const { seconds, status, toggle, pause, reset } = useCountdown(selectedMinutes * 60)
@@ -150,6 +152,14 @@ export function StartTimerView({
       onRunningChange?.(true)
       toggle()
     },
+  })
+
+  const autoStarted = useRef(false)
+  useEffect(() => {
+    if (autoStart && !autoStarted.current) {
+      autoStarted.current = true
+      executeAction('start')
+    }
   })
 
   const phase: WatchPhase = status === 'stopped' ? 'ready' : status

@@ -25,7 +25,7 @@ try {
     function Harness() {
       const [input, setInput] = React.useState({ timestamp: Date.now(), hdg: 145, tab: 'race', alpha: 90 })
       update = setInput
-      const gps = { timestamp: input.timestamp, courseReliable: true, courseDegrees: 190, speedKnots: 6 }
+      const gps = { timestamp: input.timestamp, courseReliable: true, vmgCourseReliable: true, courseDegrees: 190, speedKnots: 6 }
       const vmg = useRaceVmgWind('synthetic-race', origin, { degrees: input.hdg, timestamp: input.timestamp }, input.alpha, gps, true)
       window.hook = vmg
       return React.createElement('output', { id: 'vmg' }, String(vmg.value))

@@ -24,7 +24,9 @@
     "sync:compatibility": "vitest run --config scripts/upload-compatibility.config.ts",
     "build:native-test": "tsc -p tsconfig.native-test.json && vite build --config vite.native-test.config.ts --mode native-test",
     "cap:copy:native-test": "npm run build:native-test && TACKWISE_NATIVE_TEST_BUILD=1 cap copy ios",
-    "ios:vmg-test": "node scripts/ios-device.mjs --phase2-vmg-test"
+    "ios:vmg-test": "node scripts/ios-device.mjs --phase2-vmg-test",
+    "build:race-simulation": "tsc -b && vite build --config vite.race-simulation.config.ts --mode race-simulation",
+    "ios:simulate-race": "node scripts/ios-simulate-race.mjs"
   },
   "dependencies": {
     "@capacitor-community/keep-awake": "^8.0.1",
