@@ -303,3 +303,54 @@ produced 14/90 SOG rather than 4/90. These differences leave the exact
 historical sensor inputs and live outage unreconstructed. The corrected
 results support the agreed synthetic and replay acceptance checks; actual
 device sensor behavior and crossing accuracy remain for physical testing.
+
+### 1504 follow-up and D12 baseline audit
+
+The 1504 export was unavailable in the local workspace at verification time.
+The reported 0/60 position-evidence result remains a field report. The
+available 1353 export was replayed locally with native COG deliberately
+removed as a surrogate. With the current three-second estimator it yielded
+0/61 prestart TTL predictions. With the isolated adaptive candidate it yielded
+6/61 approximate predictions, 17 finite-line misses, 18 unsupported courses
+and 20 below the speed floor. Both runs had SOG on 90/90 fixes. The replay
+used zero bow offset and no HDG because continuous HDG was absent from the
+available export. This surrogate does not reproduce the 1504 recording.
+
+The comparison against `9d76ff1` found the same red/green tack calculation,
+reference lifecycle and rendering inputs. Phase 2 exposes the raw HDG sample
+for Start alongside the existing filtered heading. The tactical dots still
+receive filtered HDG independently of the GPS course. The bottom scale at
+`9d76ff1` already displays Wvmg relative to W0, following `5419b1a`. A fixed
+Wvmg produces a fixed marker under that baseline. The continuous HDG-based
+marker was present immediately before `5419b1a`. D12 documentation follows
+the specified baseline and describes the tactical dots separately.
+
+The adaptive Start candidate ran in a separate native simulator app using
+the real app shell and synthetic sensor injection. The five races used
+approximately 14–14.6 m captured lines, a 2 m bow offset, missing native
+COG, correlated position perturbations and 0.8–1.2 s GPS cadence. Each
+completed the countdown, sailed, and saved an export. The table counts
+actual displayed prestart TTL values. Errors compare the displayed TTL
+with the independently calculated straight crossing time on the synthetic
+track. Recovery is measured from the late turn onto the line.
+
+| Speed | Reported horizontal accuracy | Displayed prestart TTL | Late-turn recovery | Max displayed TTL error |
+| --- | --- | ---: | ---: | ---: |
+| 1.5 kn | 3 m | 11 | 4.0 s | 0.8 s |
+| 2 kn | 5 m | 6 | 4.8 s | 1.8 s |
+| 3 kn | 6 m | 8 | 4.0 s | 1.6 s |
+| 6 kn | 8 m | 11 | 3.0 s | 0.8 s |
+| 1 kn | 8 m | 0 | No qualifying prediction | — |
+
+The five native sequences had zero displayed VMG/SOG bound violations.
+Established green cues remained lit throughout the seven-sample GPS outage
+in the 2 and 3 kn cases, while the D12 marker stayed fixed. The native
+simulator also rendered red cues. The full requested tack-by-tack
+threshold matrix and 1504 replay remain open. The candidate is isolated
+from the PR app code pending the required pre-fix replay.
+
+The current draft production code passed 639 Vitest tests, the nine-scenario
+sailing simulation, production build and the rendered wind regression.
+Xcode built and launched the regular app on the isolated simulator. The
+signed Debug build of the current draft passed signature verification
+without installation. These checks do not authorize a new physical walk.
