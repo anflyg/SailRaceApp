@@ -343,6 +343,10 @@ track. Recovery is measured from the late turn onto the line.
 | 1 kn | 8 m | 0 | No qualifying prediction | — |
 
 The five native sequences had zero displayed VMG/SOG bound violations.
+Each had 242/246 Sailing SOG readings. The four missing readings in
+each sequence followed the deliberate GPS gap. The maximum continuous
+dropout was about four seconds and the maximum rendered SOG error was
+0.2 kn while a value was available.
 Established green cues remained lit throughout the seven-sample GPS outage
 in the 2 and 3 kn cases, while the D12 marker stayed fixed. The native
 simulator also rendered red cues. The full requested tack-by-tack
@@ -353,4 +357,6 @@ The current draft production code passed 639 Vitest tests, the nine-scenario
 sailing simulation, production build and the rendered wind regression.
 Xcode built and launched the regular app on the isolated simulator. The
 signed Debug build of the current draft passed signature verification
-without installation. These checks do not authorize a new physical walk.
+without installation. The isolated candidate also passed all 27 existing Start motion and live
+geometry unit tests. Physical retest readiness remains open pending the
+1504 replay and required acceptance checks.
