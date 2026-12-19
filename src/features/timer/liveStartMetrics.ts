@@ -1,4 +1,5 @@
 import { NO_TACTICAL_HEADING } from '../../domain/tacticalHeading'
+import { GOOD_GPS_ACCURACY_METERS } from '../../domain/gps'
 import { normalizeDegrees } from '../../domain/angles'
 import { bowPosition } from '../../domain/bowGeometry'
 import { calculateStartMetrics, calculateTimeToLine, KNOTS_TO_METERS_PER_SECOND, type StartMetricsInput } from '../../domain/startLine'
@@ -38,6 +39,6 @@ export function calculateLiveStartMetrics(
     })
     return bound === null || Math.abs(bound - ttl) > Math.max(2, ttl * 0.3)
   })
-  return { ...metrics, approximate: current.approximate || age > START_FIX_APPROXIMATE_AGE_MS || metrics.status === 'line_unreliable' ||
+  return { ...metrics, approximate: current.approximate || gps.accuracyMeters! > GOOD_GPS_ACCURACY_METERS || age > START_FIX_APPROXIMATE_AGE_MS || metrics.status === 'line_unreliable' ||
     largeChange || gps.accuracyMeters! / (current.speedKnots * KNOTS_TO_METERS_PER_SECOND) > 2 }
 }

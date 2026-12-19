@@ -1,6 +1,6 @@
 import { bowPosition, validPosition } from './bowGeometry'
 import { NO_TACTICAL_HEADING, type TacticalHeading } from './tacticalHeading'
-import { getStartLineQuality, GOOD_GPS_ACCURACY_METERS } from './gps'
+import { getStartLineQuality } from './gps'
 import type { CoursePoint, GeoPoint } from '../types'
 
 export const MIN_TTL_SPEED_KNOTS = 1
@@ -29,6 +29,8 @@ export interface TimeToLineInput {
   courseDegrees: number
   speedKnots: number
 }
+
+export const MAX_LIVE_START_ACCURACY_METERS = 8
 
 export interface StartMetricsInput {
   heading?: TacticalHeading
@@ -139,7 +141,7 @@ export function calculateStartMetrics({
     }
   }
 
-  if (!validPosition(boatPosition) || currentAccuracyMeters === null || !Number.isFinite(currentAccuracyMeters) || currentAccuracyMeters < 0 || currentAccuracyMeters > GOOD_GPS_ACCURACY_METERS) {
+  if (!validPosition(boatPosition) || currentAccuracyMeters === null || !Number.isFinite(currentAccuracyMeters) || currentAccuracyMeters < 0 || currentAccuracyMeters > MAX_LIVE_START_ACCURACY_METERS) {
     return {
       ttlSeconds: null,
       burnSeconds: null,

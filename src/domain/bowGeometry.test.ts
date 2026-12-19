@@ -65,7 +65,7 @@ describe('bow geometry and saved-point compatibility', () => {
     expect(calculateStartMetrics({ ...base, courseDegrees: 90 }).ttlSeconds).toBeNull()
     expect(calculateStartMetrics({ ...base, courseDegrees: 180 }).ttlSeconds).toBeNull()
     expect(calculateStartMetrics({ ...base, startB: base.startA }).ttlSeconds).toBeNull()
-    for (const accuracy of [6, -1, NaN, Infinity]) expect(calculateStartMetrics({ ...base, currentAccuracyMeters: accuracy }).ttlSeconds).toBeNull()
+    for (const accuracy of [8.01, -1, NaN, Infinity]) expect(calculateStartMetrics({ ...base, currentAccuracyMeters: accuracy }).ttlSeconds).toBeNull()
     expect(captureStartPoint({ ...phone, longitude: 179.999999 }, 15, heading(90), now)).toBeNull()
     expect(calculateStartMetrics({ ...base, speedKnots: NaN }).ttlSeconds).toBeNull()
     expect(calculateTimeToLine({ ...base, boatPosition: phone, startA: base.startA, startB: base.startB })).toBe(10)

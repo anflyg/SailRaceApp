@@ -1,23 +1,31 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { GPS_MOTION_MAX_AGE_MS, GpsMotionEstimator, type GpsMotionEstimate } from '../domain/gpsMotion'
+import { GPS_SPEED_LAST_KNOWN_GRACE_MS } from '../domain/gpsSpeed'
 import { NO_TACTICAL_HEADING, type TacticalHeading } from '../domain/tacticalHeading'
 import type { FilteredGpsReading, LiveGpsReading } from '../types'
 
 export function useGpsPresentation(gps: LiveGpsReading, motion: GpsMotionEstimate | null, simulationTime?: number): FilteredGpsReading {
-  const [expiredTimestamp, setExpiredTimestamp] = useState<number | null>(null)
+  const [freshnessTick, setFreshnessTick] = useState(0)
   const timestamp = motion?.timestamp
+  const speedTimestamp = motion?.scalarSpeed?.observedAt
   useEffect(() => {
-    if (timestamp === undefined || simulationTime !== undefined) return
-    const expiresIn = timestamp + GPS_MOTION_MAX_AGE_MS + 1 - Date.now()
-    if (expiresIn <= 0) return
-    const timer = window.setTimeout(() => setExpiredTimestamp(timestamp), expiresIn)
-    return () => window.clearTimeout(timer)
-  }, [timestamp, simulationTime])
+    if (simulationTime !== undefined) return
+    const now = Date.now()
+    const expiries = [
+      timestamp === undefined ? now : timestamp + GPS_MOTION_MAX_AGE_MS + 1,
+      speedTimestamp === undefined ? now : speedTimestamp + GPS_SPEED_LAST_KNOWN_GRACE_MS + 1,
+    ]
+    const timers = expiries.filter(expiry => expiry > now).map(expiry =>
+      window.setTimeout(() => setFreshnessTick(value => value + 1), expiry - now))
+    return () => timers.forEach(timer => window.clearTimeout(timer))
+  }, [timestamp, speedTimestamp, simulationTime])
 
   return useMemo(() => {
-    const accepted = motion && timestamp !== expiredTimestamp && motion.timestamp === gps.timestamp && (simulationTime ?? Date.now()) - motion.timestamp <= GPS_MOTION_MAX_AGE_MS &&
+    const now = simulationTime ?? Date.now()
+    const accepted = motion && motion.timestamp === gps.timestamp && now - motion.timestamp <= GPS_MOTION_MAX_AGE_MS &&
       (gps.status === 'watching' || gps.status === 'requesting') ? motion : null
-    const speedKnots = accepted?.speedKnots ?? null
+    const speed = motion?.scalarSpeed
+    const speedKnots = speed && now - speed.observedAt <= GPS_SPEED_LAST_KNOWN_GRACE_MS ? speed.speedKnots : null
     const courseDegrees = accepted?.courseDegrees ?? null
     return {
       ...gps,
@@ -30,12 +38,13 @@ export function useGpsPresentation(gps: LiveGpsReading, motion: GpsMotionEstimat
       fusedSpeedKnots: speedKnots,
       fusedCourseDegrees: courseDegrees,
       displayCourseDegrees: courseDegrees,
-      courseReliable: courseDegrees !== null && speedKnots !== null,
-      vmgCourseReliable: courseDegrees !== null && speedKnots !== null,
+      courseReliable: courseDegrees !== null,
+      vmgCourseReliable: courseDegrees !== null && speedKnots !== null && speedKnots > 0 &&
+        speedTimestamp === timestamp,
       presentationTimestamp: timestamp ?? null,
       sampleCount: accepted?.sampleCount ?? 0,
     }
-  }, [gps, motion, timestamp, expiredTimestamp, simulationTime])
+  }, [gps, motion, timestamp, speedTimestamp, freshnessTick, simulationTime])
 }
 
 /** Accepts an already sampled reading for deterministic browser fixtures. */

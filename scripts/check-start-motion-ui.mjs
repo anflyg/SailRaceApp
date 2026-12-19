@@ -19,6 +19,8 @@ try {
     const { default: { createRoot } } = await import('/node_modules/.vite/deps/react-dom_client.js')
     const { LanguageProvider } = await import('/src/i18n/LanguageContext.tsx')
     const { StartTimerView } = await import('/src/features/timer/StartTimerView.tsx')
+    const { RaceDashboardView } = await import('/src/features/race/RaceDashboardView.tsx')
+    const { useGpsPresentation } = await import('/src/hooks/useFilteredGps.ts')
     const { useLiveGps } = await import('/src/hooks/useLiveGps.ts')
     const { createSailingSimulator, sampleToGpsPosition } = await import('/src/simulation/sailingSimulator.ts')
     const { calculateTimeToLine } = await import('/src/domain/startLine.ts')
@@ -30,9 +32,13 @@ try {
     const point = (x, y) => ({ longitude: x, latitude: y, quality: 'good' })
     function App({ maneuverHeading }) {
       const { gps, startMotion, motion } = useLiveGps(true, source, undefined, maneuverHeading)
+      const filtered = useGpsPresentation(gps, motion)
       window.startBrowserMotion = { startMotion, motion, timestamp: gps.timestamp }
       return React.createElement(LanguageProvider, { language: 'en', setLanguage() {} },
-        React.createElement(StartTimerView, { gps, startMotion, selectedMinutes: 1, course, onSelectedMinutesChange() {} }))
+        React.createElement(React.Fragment, null,
+          React.createElement(StartTimerView, { gps, startMotion, selectedMinutes: 1, course, onSelectedMinutesChange() {} }),
+          React.createElement(RaceDashboardView, { gps: filtered, heading: maneuverHeading, course,
+            compassDisplayMode: 'normal', laylineAlphaDegrees: 90 })))
     }
     function render() { root.render(React.createElement(App, { key, maneuverHeading })) }
     window.startTest = {
@@ -44,7 +50,7 @@ try {
         const preTurn = options.accelerate ? 0 : 65
         const speedProfile = [{ elapsedTimeSeconds: 0, speedKnots: 1.5 }, { elapsedTimeSeconds: 48, speedKnots: 1.5 },
           { elapsedTimeSeconds: 54, speedKnots: 6 }]
-        const config = { origin: { latitude: 0, longitude: 0 }, courseDegrees: preTurn, accuracyMeters: options.positionOnly ? 1 : 2,
+        const config = { origin: { latitude: 0, longitude: 0 }, courseDegrees: preTurn, accuracyMeters: options.accuracy ?? (options.positionOnly ? 1 : 2),
           startTimestamp: Date.now(), ...(options.accelerate ? { speedProfile } : { targetSpeedKnots: options.speed }) }
         sim = createSailingSimulator(config)
         for (let i = 0; i < 55 - options.remaining; i++) sim.step()
@@ -63,6 +69,14 @@ try {
         const fix = sampleToGpsPosition(sample)
         fix.timestamp = Date.now()
         if (frozenCourse) fix.courseDegrees = 65
+        if (fixture.noise) {
+          const i = sample.elapsedTimeSeconds
+          fix.latitude += 0.6 * Math.sin(i / 3) / 111320
+          fix.longitude += 0.6 * Math.cos(i / 4) / 111320
+          fix.speedMetersPerSecond += (fixture.speed === 0 ? 0 : 0.16 * Math.sin(i * 1.3) + 0.08) * 0.514444
+          fix.courseDegrees = ((fix.courseDegrees + 12 * Math.sin(i / 2)) % 360 + 360) % 360
+        }
+        if (fixture.highUncertainty) { fix.speedAccuracyMetersPerSecond = 1.18; fix.courseAccuracyDegrees = 42 }
         if (fixture.unknown) { delete fix.courseAccuracyDegrees; delete fix.speedAccuracyMetersPerSecond }
         if (fixture.positionOnly) { fix.courseDegrees = null; fix.speedMetersPerSecond = null }
         callback(fix)
@@ -76,7 +90,8 @@ try {
     const [ttl, burn] = Array.from(document.querySelectorAll('.start-metric-row strong'), e => e.textContent.trim())
     const parts = document.querySelector('.timer-display').textContent.trim().split(':').map(Number)
     const numeric = text => text === '—' ? null : Number(text.replace(/[≈s ]/g, ''))
-    return { ttl: numeric(ttl), burn: numeric(burn), approximate: ttl.startsWith('≈') && burn.startsWith('≈'),
+    const speed = document.querySelector('.speed-with-attitude .metric-value')?.textContent?.trim().replace(',', '.')
+    return { sog: speed && Number.isFinite(Number(speed)) ? Number(speed) : null, ttl: numeric(ttl), burn: numeric(burn), approximate: ttl.startsWith('≈') && burn.startsWith('≈'),
       quality: document.querySelector('.start-status')?.textContent, countdown: parts[0] * 60 + parts[1] }
   })
   const configure = async options => {
@@ -143,6 +158,34 @@ try {
   await page.clock.runFor(5001)
   await page.waitForFunction(() => document.querySelector('.start-metric-row strong')?.textContent === '—')
   assert.equal((await read()).ttl, null, 'stale motion clears the rendered TTL')
+  for (const noise of [false, true]) {
+    const report = []
+    for (const speed of [0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 6]) {
+      const row = { speed, samples: 0, available: 0, maxError: 0, falseTtl: 0, maxDropout: 0 }
+      for (const accuracy of [3, 5, 6, 8, 8.1]) {
+        await configure({ speed, accuracy, remaining: 15, noise, highUncertainty: true })
+        let dropout = 0
+        for (let second = 0; second < 9; second++) {
+          await heading(second < 4 ? 65 : 0)
+          const rendered = await fix({ turn: second >= 4 }, second % 3 === 0 ? 800 : 1100)
+          row.samples++
+          if (rendered.sog === null) row.maxDropout = Math.max(row.maxDropout, ++dropout)
+          else {
+            dropout = 0
+            row.available++
+            row.maxError = Math.max(row.maxError, Math.abs(rendered.sog - speed))
+          }
+          if (rendered.ttl !== null && (speed < 1 || accuracy > 8 || rendered.truth === null)) row.falseTtl++
+          if (rendered.ttl !== null && accuracy > 5) assert(rendered.approximate)
+        }
+      }
+      assert.equal(row.available, row.samples, JSON.stringify(row))
+      assert(row.maxError <= 0.3 + Number.EPSILON, JSON.stringify(row))
+      assert.equal(row.falseTtl, 0, JSON.stringify(row))
+      report.push(row)
+    }
+    console.log(JSON.stringify({ noise, matrix: report }))
+  }
   assert.deepEqual(errors, [])
   console.log('Acceleration, signed BURN, approximate labels and GPS expiration passed')
 } finally {

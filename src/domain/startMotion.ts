@@ -1,8 +1,8 @@
 import { shortestAngleDeltaDegrees } from './angles'
 import { GOOD_GPS_ACCURACY_METERS } from './gps'
-import { GPS_SPEED_MAX_REASONABLE_KNOTS, isReliableGpsSpeedPosition } from './gpsSpeed'
+import { GPS_SPEED_MAX_REASONABLE_KNOTS, isReliableGpsSpeedPosition, type ScalarGpsSpeed } from './gpsSpeed'
 import { calculateBearingDegrees } from './navigation'
-import { KNOTS_TO_METERS_PER_SECOND, MIN_TTL_SPEED_KNOTS } from './startLine'
+import { KNOTS_TO_METERS_PER_SECOND, MAX_LIVE_START_ACCURACY_METERS, MIN_TTL_SPEED_KNOTS } from './startLine'
 import { isFreshTacticalHeading, type TacticalHeading } from './tacticalHeading'
 import type { LiveGpsReading } from '../types'
 
@@ -32,35 +32,38 @@ function distance(a: Fix, b: Fix) {
   return Math.hypot(east, b.latitude - a.latitude) * METERS_PER_DEGREE
 }
 
-function shortPositionEvidence(history: Fix[], current: Fix) {
+function shortPositionEvidence(history: Fix[], current: Fix, native: Velocity | null) {
   let weak: Velocity | null = null
+  let alignedProgress = false
   for (const previous of [...history].reverse()) {
     const elapsed = (current.timestamp - previous.timestamp) / 1000
     if (elapsed < 0.65) continue
     const traveled = distance(previous, current)
     const accuracy = Math.max(0.5, previous.accuracyMeters, current.accuracyMeters)
     const speedKnots = traveled / elapsed / KNOTS_TO_METERS_PER_SECOND
+    const bearing = calculateBearingDegrees(previous, current)
+    if (native && elapsed >= 1.5 && traveled >= Math.max(0.9, native.speedKnots * KNOTS_TO_METERS_PER_SECOND * elapsed * 0.55) &&
+        angleBetween(native.courseDegrees, bearing) <= 25) alignedProgress = true
     if (traveled < Math.max(0.45, accuracy * 0.5) || speedKnots > GPS_SPEED_MAX_REASONABLE_KNOTS) continue
     const position: Velocity = {
-      speedKnots, courseDegrees: calculateBearingDegrees(previous, current),
+      speedKnots, courseDegrees: bearing,
       speedError: accuracy / elapsed / KNOTS_TO_METERS_PER_SECOND,
       courseError: Math.atan2(accuracy, traveled) * 180 / Math.PI,
     }
-    if (traveled >= 1.45 * accuracy && speedKnots - position.speedError > 0.35) return { position, strong: true }
+    if (traveled >= 1.45 * accuracy && speedKnots - position.speedError > 0.35) return { position, strong: true, alignedProgress }
     weak ??= position
   }
-  return weak && { position: weak, strong: false }
+  return { position: weak, strong: false, alignedProgress }
 }
 
-function nativeVelocity(fix: Fix): Velocity | null {
-  const { speedKnots, courseDegrees, speedAccuracyMetersPerSecond, courseAccuracyDegrees } = fix
-  if (speedKnots === null || !Number.isFinite(speedKnots) || speedKnots < MIN_TTL_SPEED_KNOTS ||
-      speedKnots > GPS_SPEED_MAX_REASONABLE_KNOTS || courseDegrees === null || !Number.isFinite(courseDegrees) ||
-      courseDegrees < 0 || courseDegrees >= 360) return null
-  const speedError = speedAccuracyMetersPerSecond === undefined ? speedKnots * 0.3 :
-    (speedAccuracyMetersPerSecond ?? Infinity) / KNOTS_TO_METERS_PER_SECOND
-  const courseError = courseAccuracyDegrees === undefined ? 25 : courseAccuracyDegrees ?? Infinity
-  if (!(speedError >= 0 && speedError <= Math.min(speedKnots * 0.65, 1.3) && courseError >= 0 && courseError <= 35)) return null
+function nativeVelocity(fix: Fix, speedKnots: number | null): Velocity | null {
+  const { courseDegrees, speedAccuracyMetersPerSecond, courseAccuracyDegrees } = fix
+  if (speedKnots === null || speedKnots < MIN_TTL_SPEED_KNOTS ||
+      courseDegrees === null || !Number.isFinite(courseDegrees) || courseDegrees < 0 || courseDegrees >= 360) return null
+  const speedError = speedAccuracyMetersPerSecond == null ? speedKnots * 0.3 :
+    speedAccuracyMetersPerSecond / KNOTS_TO_METERS_PER_SECOND
+  const courseError = courseAccuracyDegrees ?? 30
+  if (!(speedError >= 0 && courseError >= 0 && courseError <= 45)) return null
   return { speedKnots, courseDegrees, speedError, courseError }
 }
 
@@ -105,8 +108,8 @@ export class StartMotionEstimator {
     return true
   }
 
-  add(reading: LiveGpsReading): StartMotionEstimate | null {
-    if (!isReliableGpsSpeedPosition(reading) || reading.accuracyMeters > GOOD_GPS_ACCURACY_METERS) {
+  add(reading: LiveGpsReading, scalarSpeed?: ScalarGpsSpeed | null): StartMotionEstimate | null {
+    if (!isReliableGpsSpeedPosition(reading) || reading.accuracyMeters > MAX_LIVE_START_ACCURACY_METERS) {
       this.history = []
       this.lastFix = null
       this.lastNative = null
@@ -128,7 +131,14 @@ export class StartMotionEstimator {
     if (previous && traveled > GPS_SPEED_MAX_REASONABLE_KNOTS * KNOTS_TO_METERS_PER_SECOND * interval +
       previous.accuracyMeters + reading.accuracyMeters) return null
 
-    const native = nativeVelocity(reading)
+    const rawSpeed = reading.speedKnots !== null && Number.isFinite(reading.speedKnots) &&
+      reading.speedKnots >= 0 && reading.speedKnots <= GPS_SPEED_MAX_REASONABLE_KNOTS ? reading.speedKnots : null
+    // Start can use a current accepted native observation without Sailing's filter lag.
+    const currentScalar = scalarSpeed?.observedAt === timestamp
+    const nativeSpeed = scalarSpeed === undefined || (currentScalar && scalarSpeed.source === 'native') ? rawSpeed :
+      scalarSpeed && (currentScalar || (rawSpeed === null && timestamp - scalarSpeed.observedAt <= 1500)) ?
+        scalarSpeed.speedKnots : null
+    const native = nativeVelocity(reading, nativeSpeed)
     const previousNative = this.lastNative
     // A changed qualified COG also detects a maneuver when HDG is unavailable. The new fix may itself be usable.
     const gpsTurn = native && previousNative && angleBetween(native.courseDegrees, previousNative.courseDegrees) >= 30
@@ -142,13 +152,11 @@ export class StartMotionEstimator {
     this.lastFix = reading
 
     const history = this.history.filter(fix => timestamp - fix.timestamp <= SHORT_WINDOW_MS)
-    const evidence = shortPositionEvidence(history, reading)
+    const evidence = shortPositionEvidence(history, reading, native)
     // Bound the short buffer independently of driver cadence.
     this.history = [...history.slice(-15), reading]
-    const nativeSpeed = reading.speedKnots !== null && Number.isFinite(reading.speedKnots) &&
-      reading.speedKnots >= 0 && reading.speedKnots <= GPS_SPEED_MAX_REASONABLE_KNOTS ? reading.speedKnots : null
     const empty = { timestamp, speedKnots: nativeSpeed, courseDegrees: null, speedError: 0, courseError: 0, approximate: false }
-    if (timestamp < this.boundary || (previous && interval >= 0.5 && traveled < 0.15)) return { ...empty, speedKnots: null }
+    if (timestamp < this.boundary || (previous && interval >= 0.5 && traveled < 0.15)) return empty
 
     const speedAccuracy = reading.speedAccuracyMetersPerSecond
     if (nativeSpeed !== null && speedAccuracy != null && speedAccuracy >= 0 &&
@@ -157,11 +165,18 @@ export class StartMotionEstimator {
     const position = evidence?.position
     const agrees = native && position && angleBetween(native.courseDegrees, position.courseDegrees) <= 35 &&
       Math.abs(native.speedKnots - position.speedKnots) <= Math.max(0.7, position.speedError + native.speedError)
-    const knownQuality = reading.speedAccuracyMetersPerSecond != null && reading.courseAccuracyDegrees != null
+    const nativeSpeedCurrent = scalarSpeed === undefined || (currentScalar && scalarSpeed.source === 'native')
+    const knownQuality = nativeSpeedCurrent && reading.speedAccuracyMetersPerSecond != null && reading.courseAccuracyDegrees != null
+    const highConfidence = knownQuality && native && native.courseError <= 35 &&
+      native.speedError <= Math.min(native.speedKnots * 0.65, 1.3)
     const preTurnCourse = native && this.oldCourse !== null && angleBetween(this.oldCourse, native.courseDegrees) < 18
     const speedJump = native && previousNative && Math.abs(native.speedKnots - previousNative.speedKnots) > Math.max(2.5, 3 * interval)
+    const repeatedApproximateNative = knownQuality && native && previousNative && interval <= 3 &&
+      angleBetween(native.courseDegrees, previousNative.courseDegrees) <= 20 &&
+      Math.abs(native.speedKnots - previousNative.speedKnots) <= Math.max(0.7, interval) &&
+      native.speedError <= 2.5 && evidence.alignedProgress
     const usableNative = native && !turnDisagrees && (!speedJump || agrees) && (!preTurnCourse || (evidence?.strong && agrees)) &&
-      (knownQuality || agrees) && (!evidence?.strong || agrees)
+      (highConfidence || agrees || repeatedApproximateNative) && (!evidence?.strong || agrees)
     const selected = usableNative ? native : evidence?.strong ? position : null
     if (!selected) return empty
 
@@ -169,7 +184,7 @@ export class StartMotionEstimator {
     this.lastAccepted = selected
     return {
       timestamp, ...selected,
-      approximate: !usableNative || !knownQuality || (timestamp - this.boundary <= SHORT_WINDOW_MS && !evidence?.strong) ||
+      approximate: reading.accuracyMeters > GOOD_GPS_ACCURACY_METERS || !usableNative || !highConfidence || (timestamp - this.boundary <= SHORT_WINDOW_MS && !evidence?.strong) ||
         selected.speedError > Math.min(0.5, selected.speedKnots * 0.22) ||
         selected.courseError > 12,
     }

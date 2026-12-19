@@ -142,7 +142,7 @@ export function useLiveGps(enabled = true, gpsSource: GpsSource = capacitorGpsSo
         latestTimestamp = estimate.timestamp
         setReading(next)
         setMotion(estimate)
-        setStartMotion(start.add(next))
+        setStartMotion(start.add(next, estimate.scalarSpeed))
       }
       const watch = async () => {
         if (!gpsSource.isAvailable()) { updateStatus('unavailable', 'gps_unsupported'); return }

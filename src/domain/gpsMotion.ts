@@ -1,5 +1,5 @@
 import { normalizeDegrees, shortestAngleDeltaDegrees } from './angles'
-import { GPS_SPEED_MAX_REASONABLE_KNOTS, isReliableGpsSpeedPosition } from './gpsSpeed'
+import { GPS_SPEED_MAX_REASONABLE_KNOTS, isReliableGpsSpeedPosition, ScalarGpsSpeedEstimator, type ScalarGpsSpeed } from './gpsSpeed'
 import { isFreshTacticalHeading, type TacticalHeading } from './tacticalHeading'
 import type { LiveGpsReading } from '../types'
 
@@ -14,6 +14,8 @@ type Vector = { east: number; north: number }
 
 export interface GpsMotionEstimate {
   timestamp: number
+  scalarSpeed: ScalarGpsSpeed | null
+  courseUncertaintyDegrees: number | null
   speedKnots: number | null
   courseDegrees: number | null
   positionSpeedKnots: number | null
@@ -72,6 +74,7 @@ function positionVelocity(history: Fix[], current: Fix) {
 }
 
 export class GpsMotionEstimator {
+  private readonly speedEstimator = new ScalarGpsSpeedEstimator()
   private history: Fix[] = []
   private latestTimestamp: number | null = null
   private headingAnchor: TacticalHeading | null = null
@@ -81,14 +84,15 @@ export class GpsMotionEstimator {
     const timestamp = reading.timestamp
     if (timestamp === null || !Number.isFinite(timestamp) || timestamp > now + 1000 ||
         (this.latestTimestamp !== null && timestamp <= this.latestTimestamp)) return null
-    const estimate: GpsMotionEstimate = { timestamp, speedKnots: null, courseDegrees: null,
-      positionSpeedKnots: null, positionCourseDegrees: null, sampleCount: 0 }
     if (now - timestamp > GPS_MOTION_MAX_AGE_MS) return null
     if (this.latestTimestamp !== null && timestamp - this.latestTimestamp > GPS_MOTION_MAX_AGE_MS) {
       this.history = []
       this.headingAnchor = null
     }
     this.latestTimestamp = timestamp
+    const scalarSpeed = this.speedEstimator.add(reading, timestamp)
+    const estimate: GpsMotionEstimate = { timestamp, scalarSpeed, speedKnots: scalarSpeed?.speedKnots ?? null,
+      courseDegrees: null, courseUncertaintyDegrees: null, positionSpeedKnots: null, positionCourseDegrees: null, sampleCount: 0 }
     if (!isReliableGpsSpeedPosition(reading)) {
       this.history = []
       return estimate
@@ -116,35 +120,20 @@ export class GpsMotionEstimator {
 
     const lastMoving = this.history.findLast(fix => speed(localPosition(reading, fix)) > 0.15)
     const stillSince = lastMoving?.timestamp ?? this.history[0].timestamp
-    if (timestamp - stillSince >= 3000) return { ...estimate, speedKnots: 0, positionSpeedKnots: 0 }
+    if (timestamp - stillSince >= 3000) return { ...estimate, positionSpeedKnots: 0 }
     if (previous && timestamp - previous.timestamp >= 500 && speed(localPosition(reading, previous)) <= 0.15) return estimate
-    const nativeSpeed = reading.speedKnots !== null && Number.isFinite(reading.speedKnots) &&
-      reading.speedKnots >= 0 && reading.speedKnots <= GPS_SPEED_MAX_REASONABLE_KNOTS ? reading.speedKnots : null
-    const speedAccuracy = reading.speedAccuracyMetersPerSecond
-    const courseAccuracy = reading.courseAccuracyDegrees
-    const nativeSpeedQualified = speedAccuracy != null && speedAccuracy >= 0 && speedAccuracy <= 0.35
     const position = positionVelocity(this.history, reading)
-    if (!position) {
-      // Explicitly poor native speed is unavailable. Sources with no native accuracy can show SOG alone.
-      if (speedAccuracy === undefined || nativeSpeedQualified) {
-        const lastNativeSpeeds = this.history.slice(-3, -1).map(fix => fix.speedKnots)
-        const spike = nativeSpeed !== null && lastNativeSpeeds.length === 2 &&
-          lastNativeSpeeds.every(value => value !== null && Math.abs(nativeSpeed - value) > 1.5)
-        if (!spike) estimate.speedKnots = nativeSpeed
-      }
-      return estimate
-    }
+    if (!position) return estimate
     const positionSpeed = speed(position.velocity)
     const positionCourse = course(position.velocity)
     estimate.positionSpeedKnots = positionSpeed * KNOTS_PER_METER_PER_SECOND
     estimate.positionCourseDegrees = positionCourse
     const nativeCourse = reading.courseDegrees
-    const nativeSpeedAgrees = nativeSpeed !== null && nativeSpeedQualified &&
-      Math.abs(nativeSpeed / KNOTS_PER_METER_PER_SECOND - positionSpeed) <= Math.min(0.35, position.uncertainty + speedAccuracy)
-    const nativeCourseAgrees = nativeSpeedAgrees && nativeCourse !== null && Number.isFinite(nativeCourse) &&
+    const courseAccuracy = reading.courseAccuracyDegrees
+    const nativeCourseAgrees = nativeCourse !== null && Number.isFinite(nativeCourse) &&
       courseAccuracy != null && courseAccuracy >= 0 && courseAccuracy <= 20 &&
       Math.abs(shortestAngleDeltaDegrees(nativeCourse, positionCourse)) <= 15
-    estimate.speedKnots = nativeSpeedAgrees ? nativeSpeed : estimate.positionSpeedKnots
+    estimate.courseUncertaintyDegrees = Math.asin(position.uncertainty / positionSpeed) * 180 / Math.PI
     // A straight, low-residual track already has a stable course. Let qualified native COG
     // contribute more when the fit has lateral scatter, within the source-agreement bound.
     const nativeWeight = Math.min(0.7, position.residual / Math.max(1, reading.accuracyMeters))

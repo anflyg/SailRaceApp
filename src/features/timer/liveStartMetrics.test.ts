@@ -30,12 +30,18 @@ describe('live TTL and BURN projection', () => {
     expect(calculate(gps, motion, { phoneToBowMeters: 4, heading: { degrees: 0, timestamp: now } })).toMatchObject({ ttlSeconds: 8, burnSeconds: 52 })
   })
 
-  it.each([null, -1, 5.01, NaN, Infinity])('withholds poor or invalid GPS accuracy %s', accuracyMeters => {
+  it.each([null, -1, 8.01, NaN, Infinity])('withholds poor or invalid GPS accuracy %s', accuracyMeters => {
     expect(calculate({ ...gps, accuracyMeters })).toMatchObject({ ...unavailable, status: 'gps_unreliable' })
   })
 
   it.each([null, now - 5001, now + 1, NaN])('withholds missing, stale or future GPS time %s', timestamp => {
     expect(calculate({ ...gps, timestamp })).toMatchObject({ ...unavailable, status: 'gps_missing' })
+  })
+
+  it.each([5.01, 6, 8])('shows approximate live crossing at %s m', accuracyMeters => {
+    expect(calculate({ ...gps, accuracyMeters })).toMatchObject({
+      ttlSeconds: 10, burnSeconds: 50, approximate: true,
+    })
   })
 
   it('accepts the existing accuracy and age limits with the estimated indicator', () => {

@@ -10,7 +10,31 @@ function fix(seconds: number, north: number, overrides: Partial<LiveGpsReading> 
 }
 
 describe('timestamped motion estimates', () => {
-  it('uses the position vector for meter-per-second and angular uncertainty seen on iPhone', () => {
+  it('keeps native scalar speed through course and position loss, then expires its original evidence', () => {
+    const estimator = new GpsMotionEstimator()
+    const add = (seconds: number, overrides: Partial<LiveGpsReading> = {}) => estimator.add(
+      fix(seconds, 0, { latitude: null, courseDegrees: null, ...overrides }),
+      { degrees: seconds * 45, timestamp: seconds * 1000 }, seconds * 1000,
+    )
+    expect(add(1)?.scalarSpeed).toMatchObject({ speedKnots: 1.5, observedAt: 1000, source: 'native' })
+    expect(add(2)?.scalarSpeed).toMatchObject({ speedKnots: 1.5, observedAt: 2000 })
+    expect(add(3, { speedKnots: null })?.scalarSpeed?.observedAt).toBe(2000)
+    expect(add(7, { speedKnots: null })?.scalarSpeed).toBeNull()
+    expect(add(8, { speedKnots: 2 })?.speedKnots).toBe(2)
+  })
+
+  it('rejects one isolated scalar spike and immediately accepts a measured stop', () => {
+    const estimator = new GpsMotionEstimator()
+    const add = (seconds: number, speedKnots: number) => estimator.add(
+      fix(seconds, seconds, { speedKnots }), NO_TACTICAL_HEADING, seconds * 1000,
+    )
+    add(1, 2)
+    expect(add(2, 20)?.scalarSpeed).toMatchObject({ speedKnots: 2, observedAt: 1000 })
+    expect(add(3, 2)?.scalarSpeed).toMatchObject({ speedKnots: 2, observedAt: 3000 })
+    expect(add(4, 0)).toMatchObject({ speedKnots: 0, courseDegrees: null })
+  })
+
+  it('keeps scalar speed and estimates COG from positions with iPhone uncertainty', () => {
     const estimator = new GpsMotionEstimator()
     let motion
     for (let second = 0; second <= 18; second += 2) {
@@ -44,12 +68,12 @@ describe('timestamped motion estimates', () => {
   it('isolates a position spike, withholds frozen motion and never stamps cached COG as current', () => {
     const estimator = new GpsMotionEstimator()
     const add = (second: number, north: number, options?: Partial<LiveGpsReading>) =>
-      estimator.add(fix(second, north, options), NO_TACTICAL_HEADING, second * 1000)
+      estimator.add(fix(second, north * 1.5 / 1.943844, options), NO_TACTICAL_HEADING, second * 1000)
     for (let second = 0; second <= 16; second++) add(second, second)
-    expect(add(17, 1000)).toMatchObject({ speedKnots: null, courseDegrees: null })
+    expect(add(17, 1000)).toMatchObject({ speedKnots: 1.5, courseDegrees: null })
     expect(add(18, 18)).toMatchObject({ courseDegrees: 0 })
     expect(add(19, 18)).toMatchObject({ courseDegrees: null })
-    expect(add(21, 18)).toMatchObject({ speedKnots: 0, courseDegrees: null })
+    expect(add(21, 18)).toMatchObject({ speedKnots: 1.5, courseDegrees: null })
     for (let second = 22; second <= 84; second++) {
       expect(add(second, 18, { courseDegrees: null })).toMatchObject({ timestamp: second * 1000, courseDegrees: null })
     }

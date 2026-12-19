@@ -19,16 +19,15 @@ constraints remain unchanged.
 
 ## Implementation and verification status
 
-The current implementation has independent scalar SOG and direction paths in
-the shared GPS processing, a speed-independent Core Motion HDG path, a
-stability-gated Sailing VMG consumer and a responsive Start-specific motion
-consumer. Its existing live Start position gate is still 5 m; extending live
-TTL/BURN to accept positions through 8 m (and mark values above 5 m
-approximate) is approved policy that remains to be implemented and verified.
-The ±0.3 kn target is not established by existing synthetic regressions.
-Physical sensor accuracy, quality behavior across 5–8 m and independent
-consumer behavior remain pending verification. No recording schema, export
-field, persistence, cloud flow or privacy treatment is authorized to change.
+Chronological GPS ingestion updates a scalar speed filter and directional
+position history separately. The scalar estimate carries its own observation
+timestamp and uncertainty. HDG continues to use the existing Core Motion
+filter with its own validity and expiry. Sailing applies a stability policy to
+VMG. Start uses current accepted native speed and a responsive course policy,
+and accepts live position through 8 m with approximate TTL/BURN above 5 m.
+Physical verification of steady speed accuracy and start prediction quality
+remains open. Evidence is tracked in the
+[Phase 2 verification record](../../evidence/race-performance-phase2/README.md).
 
 Persist `qualityModel: core-motion-v1` with new local wind metadata and local race export. Unmarked historical wind references may require remeasurement; other race data remains intact. No migration or parallel legacy quality model is provided. Races retain their locked post-gun wind snapshot. The existing cloud upload format is unchanged.
 
@@ -36,7 +35,7 @@ Security and privacy: motion and race data are processed locally, with no new cl
 
 ## Tactical heading extension
 
-The existing foreground stream also supplies continuously filtered true-north back-vector HDG for RIKTNING, tack references, lift/header cues and wind-shift estimates. GPS speed does not gate HDG; invalid or stale samples are unavailable rather than substituted with COG. GPS supplies speed, over-ground VMG, start geometry, BURN and distance. The transient ground-motion estimator can use recent HDG changes as a maneuver boundary to restart its GPS position history. HDG does not supply or qualify the COG value. See the [GPS motion validation](../../deterministic-gps-vmg-simulation.md). A three-second circular window reduces motion oscillation; native freshness and a 1.5-second display expiry prevent stale use. Continuous reading never starts or reconfigures the stream or capture. During an active race the existing stream remains available across tabs; backgrounding still stops it. Heading estimates remain local and transient, without new logs, cloud data or retention. This adds no new GDPR data collection or external dependency. CRA validation requires the automated tests and pending physical-device tests of heading, waves, sensor loss and concurrent wind capture.
+The existing foreground stream also supplies continuously filtered true-north back-vector HDG for RIKTNING, tack references, lift/header cues and wind-shift estimates. GPS speed does not gate HDG; invalid or stale samples are unavailable rather than substituted with COG. GPS supplies speed, over-ground VMG, start geometry, BURN and distance. The transient ground-motion estimator can use recent HDG changes as a maneuver boundary to restart its GPS direction history without resetting SOG. HDG does not supply or qualify the COG value. See the [GPS motion validation](../../deterministic-gps-vmg-simulation.md). A three-second circular window reduces motion oscillation; native freshness and a 1.5-second display expiry prevent stale use. Continuous reading never starts or reconfigures the stream or capture. During an active race the existing stream remains available across tabs; backgrounding still stops it. Heading estimates remain local and transient, without new logs, cloud data or retention. This adds no new GDPR data collection or external dependency. CRA validation requires the automated tests and pending physical-device tests of heading, waves, sensor loss and concurrent wind capture.
 
 ## Start maneuver detection
 

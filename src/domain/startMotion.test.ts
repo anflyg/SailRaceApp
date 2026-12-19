@@ -20,7 +20,7 @@ describe('start-specific motion', () => {
     expect(estimator.observeHeading({ degrees: 350, timestamp: 1000 }, 1000)).toBe(false)
     expect(estimator.observeHeading({ degrees: 80, timestamp: 1250 }, 1250)).toBe(false)
     expect(estimator.observeHeading({ degrees: 80, timestamp: 1500 }, 1500)).toBe(true)
-    expect(estimator.add({ ...fix(1900, 0.5, 0, 1.5), accuracyMeters: 8 })).toBeNull()
+    expect(estimator.add({ ...fix(1900, 0.5, 0, 1.5), accuracyMeters: 8 })?.courseDegrees).toBeNull()
     expect(estimator.add(fix(2000, 0.6, 0, 1.5))?.courseDegrees).toBeNull()
     expect(estimator.add(fix(3000, 1.4, 0, 1.5, 90))).toMatchObject({ courseDegrees: 90, speedKnots: 1.5, approximate: true })
   })
