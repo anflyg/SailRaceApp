@@ -306,8 +306,7 @@ device sensor behavior and crossing accuracy remain for physical testing.
 
 ### 1504 follow-up and D12 baseline audit
 
-The 1504 export was unavailable in the local workspace at verification time.
-The reported 0/60 position-evidence result remains a field report. The
+The 1504 export was subsequently supplied and replayed as described below. The
 available 1353 export was replayed locally with native COG deliberately
 removed as a surrogate. With the current three-second estimator it yielded
 0/61 prestart TTL predictions. With the isolated adaptive candidate it yielded
@@ -350,13 +349,41 @@ dropout was about four seconds and the maximum rendered SOG error was
 Established green cues remained lit throughout the seven-sample GPS outage
 in the 2 and 3 kn cases, while the D12 marker stayed fixed. The native
 simulator also rendered red cues. The full requested tack-by-tack
-threshold matrix and 1504 replay remain open. The candidate is isolated
-from the PR app code pending the required pre-fix replay.
+threshold matrix and 1504 replay remain open. The adaptive candidate was integrated following the 1504 replay.
 
 The current draft production code passed 639 Vitest tests, the nine-scenario
 sailing simulation, production build and the rendered wind regression.
 Xcode built and launched the regular app on the isolated simulator. The
 signed Debug build of the current draft passed signature verification
 without installation. The isolated candidate also passed all 27 existing Start motion and live
-geometry unit tests. Physical retest readiness remains open pending the
-1504 replay and required acceptance checks.
+geometry unit tests. Physical retest readiness depends on the final regression and device checks.
+
+### 1504 physical export replay
+
+The supplied recording contains 107 chronological fixes, including 60 before
+the gun, and a 13.8 m finite start segment. Native COG is absent in all 60
+prestart fixes. Native speed, filtered speed and position accuracy appear in
+104/107 total fixes. Native speed/course uncertainty and continuous HDG are
+absent. Replay assumed zero bow offset and unknown endpoint quality.
+
+The previous Start estimator yielded no TTL among 60 prestart fixes. It
+classified 57 as missing course and three as missing speed. The adaptive
+estimator yielded ten approximate crossing predictions, 20 forward
+projections outside the finite segment, 27 missing course and three missing
+speed. Both estimators returned SOG on 104/107 fixes. These are replayed
+estimator results, not a reconstruction of what appeared on the original
+screen. The ten predictions use supported position movement; their physical
+accuracy and the impact of a positive bow offset cannot be established from
+the recording without simultaneous HDG.
+
+The native synthetic scenarios above tested the same candidate with a 2 m
+bow offset and reported 3–8 m position accuracy. Their late-turn recovery
+was 3–4.8 s. The 1 kn, 8 m case did not establish a reliable crossing.
+
+After integration, 641 Vitest tests, the production build, all nine sailing
+simulation scenarios and the complete rendered instrument suite passed.
+Xcode built and launched the integrated app on the isolated simulator.
+The iPhone 15 Debug artifact built and its code signature passed verification
+without installation. The existing synthetic native race results above used
+the same estimator implementation. The full tack-by-tack tactical indicator
+matrix remains a separate verification limitation.

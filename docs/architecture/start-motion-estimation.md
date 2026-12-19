@@ -1,6 +1,6 @@
 # Start motion estimation
 
-Start and Sailing consume the same chronologically ingested GPS fixes. Start maintains up to three seconds of position history for TTL/BURN. Sailing continues to use the existing stability estimator for VMG and recording. The Start estimate and the additional heading observation are transient, use existing foreground sensors, and add no recording or export fields, logs, network requests or retention.
+Start and Sailing consume the same chronologically ingested GPS fixes. Start maintains up to 18 seconds of position history for TTL/BURN and selects the shortest supported baseline. Sailing continues to use the existing stability estimator for VMG and recording. The Start estimate and the additional heading observation are transient, use existing foreground sensors, and add no recording or export fields, logs, network requests or retention.
 
 ## Approved architecture, current implementation and open verification
 
@@ -17,7 +17,7 @@ capture rules do not change.
 native scalar speed and native direction. The shared scalar filter is independent
 of both course estimators and HDG, and retains the actual observation timestamp.
 Start can use current accepted native speed without the display filter lag. Its
-short position history and current native COG determine direction quality.
+short and adaptive position histories and current native COG determine direction quality.
 The live position ceiling is 8 m. Crossings above 5 m are approximate.
 Mark capture, wind references, recording and privacy retain their existing rules.
 
@@ -40,7 +40,7 @@ establish physical accuracy.
   positional corroboration. When native uncertainty is omitted, require
   corroboration and mark the prediction approximate. These confidence rules
   apply to Start and do not gate FART.
-- Short position candidates use baselines of 0.65–3 s. Independent velocity requires displacement at least 1.45 times the larger endpoint accuracy, with a positive lower speed bound. Weaker displacement may corroborate native motion. Fresh GPS fixes never refresh an older estimate's timestamp.
+- Native corroboration and short position candidates use baselines of 0.65–3 s. When these are insufficient, Start fits progressively longer time-based position windows up to 18 s, rejects inconsistent recent direction or displacement, and labels the result approximate. Independent velocity requires displacement at least 1.45 times the larger endpoint accuracy, with a positive lower speed bound. Weaker displacement may corroborate native motion. Fresh GPS fixes never refresh an older estimate's timestamp.
 - Two recent validated individual HDG observations at least 18° from the heading reference detect a maneuver between GPS fixes. A native COG jump of 30° also clears prior position-derived direction evidence. A contradictory positional segment can suppress a native COG spike. These boundaries invalidate directional evidence only; scalar SOG remains independently available and is not reset. After an HDG boundary, a frozen pre-turn COG remains withheld until new direction evidence arrives. Either source may produce a usable estimate on the next fix. There is no settling timer. HDG detects the boundary and supplies existing bow compensation.
 
 ## Crossing and quality

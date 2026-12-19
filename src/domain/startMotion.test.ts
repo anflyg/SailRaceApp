@@ -62,3 +62,21 @@ describe('start-specific motion', () => {
     expect(estimator.add(fix(3000, 0, 6, 6, 0))?.courseDegrees).toBe(0)
   })
 })
+
+describe('adaptive Start position course', () => {
+  it('recovers approximate course without native COG using a longer baseline', () => {
+    const estimator = new StartMotionEstimator()
+    let last
+    for (let second = 0; second <= 18; second++) {
+      last = estimator.add({ ...fix(second * 1000, 0, second, 2, null), accuracyMeters: 5 })
+    }
+    expect(last).toMatchObject({ courseDegrees: 0, speedKnots: 2, approximate: true })
+  })
+
+  it('does not project a stationary position with missing COG', () => {
+    const estimator = new StartMotionEstimator()
+    for (let second = 0; second <= 20; second++) {
+      expect(estimator.add({ ...fix(second * 1000, 0, 0, 0, null), accuracyMeters: 5 })?.courseDegrees).toBeNull()
+    }
+  })
+})

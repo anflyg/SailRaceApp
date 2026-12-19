@@ -56,6 +56,60 @@ function shortPositionEvidence(history: Fix[], current: Fix, native: Velocity | 
   return { position: weak, strong: false, alignedProgress }
 }
 
+const ADAPTIVE_POSITION_WINDOW_MS = 18_000
+
+// Search from the shortest useful baseline outward. The accuracy radius is
+// kept as a displacement uncertainty floor because successive GPS errors can correlate.
+function adaptivePositionVelocity(history: Fix[], current: Fix, scalarSpeed: number | null): Velocity | null {
+  if (scalarSpeed !== null && scalarSpeed < MIN_TTL_SPEED_KNOTS) return null
+  const longitudeScale = Math.cos(current.latitude * Math.PI / 180) * METERS_PER_DEGREE
+  const points = [...history, current].map(fix => ({
+    time: (fix.timestamp - current.timestamp) / 1000,
+    east: shortestAngleDeltaDegrees(fix.longitude, current.longitude) * longitudeScale,
+    north: (fix.latitude - current.latitude) * METERS_PER_DEGREE,
+    accuracy: fix.accuracyMeters,
+  }))
+  const fit = (samples: typeof points) => {
+    const mean = (key: 'time' | 'east' | 'north') =>
+      samples.reduce((sum, point) => sum + point[key], 0) / samples.length
+    const time = mean('time'), east = mean('east'), north = mean('north')
+    const variance = samples.reduce((sum, point) => sum + (point.time - time) ** 2, 0)
+    if (variance <= 0) return null
+    const vx = samples.reduce((sum, point) => sum + (point.time - time) * (point.east - east), 0) / variance
+    const vy = samples.reduce((sum, point) => sum + (point.time - time) * (point.north - north), 0) / variance
+    const residual = Math.sqrt(samples.reduce((sum, point) => sum + (point.east - east - vx * (point.time - time)) ** 2 +
+      (point.north - north - vy * (point.time - time)) ** 2, 0) / samples.length)
+    return { speed: Math.hypot(vx, vy), course: (Math.atan2(vx, vy) * 180 / Math.PI + 360) % 360, residual }
+  }
+  for (let first = points.length - 4; first >= 0; first--) {
+    const span = -points[first].time
+    if (span < 3) continue
+    const samples = points.slice(first)
+    const result = fit(samples)
+    if (!result) continue
+    const { speed, course, residual } = result
+    const accuracy = Math.max(...samples.map(point => point.accuracy), 0.5)
+    const travel = speed * span
+    const error = Math.max(accuracy, 2 * residual)
+    const speedKnots = speed / KNOTS_TO_METERS_PER_SECOND
+    if (travel < 1.45 * error || speedKnots > GPS_SPEED_MAX_REASONABLE_KNOTS ||
+        speedKnots - error / span / KNOTS_TO_METERS_PER_SECOND < 0.35) continue
+    const recent = samples.filter(point => point.time >= -span / 2)
+    if (recent.length < 3) continue
+    const recentFit = fit(recent)
+    if (!recentFit || angleBetween(course, recentFit.course) > 30 ||
+        recentFit.speed < speed * 0.45 || residual > travel * 0.2) continue
+    if (scalarSpeed !== null && Math.abs(speedKnots - scalarSpeed) >
+        Math.max(0.65, scalarSpeed * 0.35, error / span / KNOTS_TO_METERS_PER_SECOND)) continue
+    return {
+      speedKnots: scalarSpeed ?? speedKnots, courseDegrees: course,
+      speedError: error / span / KNOTS_TO_METERS_PER_SECOND,
+      courseError: Math.atan2(error, travel) * 180 / Math.PI,
+    }
+  }
+  return null
+}
+
 function nativeVelocity(fix: Fix, speedKnots: number | null): Velocity | null {
   const { courseDegrees, speedAccuracyMetersPerSecond, courseAccuracyDegrees } = fix
   if (speedKnots === null || speedKnots < MIN_TTL_SPEED_KNOTS ||
@@ -151,10 +205,10 @@ export class StartMotionEstimator {
     this.lastNative = native
     this.lastFix = reading
 
-    const history = this.history.filter(fix => timestamp - fix.timestamp <= SHORT_WINDOW_MS)
-    const evidence = shortPositionEvidence(history, reading, native)
-    // Bound the short buffer independently of driver cadence.
-    this.history = [...history.slice(-15), reading]
+    const history = this.history.filter(fix => timestamp - fix.timestamp <= ADAPTIVE_POSITION_WINDOW_MS)
+    const evidence = shortPositionEvidence(history.filter(fix => timestamp - fix.timestamp <= SHORT_WINDOW_MS), reading, native)
+    // Keep at most one history point per 250 ms without delaying estimation on the current fix.
+    this.history = [...history.filter(fix => timestamp - fix.timestamp >= 250), reading]
     const empty = { timestamp, speedKnots: nativeSpeed, courseDegrees: null, speedError: 0, courseError: 0, approximate: false }
     if (timestamp < this.boundary || (previous && interval >= 0.5 && traveled < 0.15)) return empty
 
@@ -177,7 +231,9 @@ export class StartMotionEstimator {
       native.speedError <= 2.5 && evidence.alignedProgress
     const usableNative = native && !turnDisagrees && (!speedJump || agrees) && (!preTurnCourse || (evidence?.strong && agrees)) &&
       (highConfidence || agrees || repeatedApproximateNative) && (!evidence?.strong || agrees)
-    const selected = usableNative ? native : evidence?.strong ? position : null
+    const adaptive = !usableNative && !evidence.strong
+      ? adaptivePositionVelocity(history, reading, nativeSpeed) : null
+    const selected = usableNative ? native : evidence.strong ? position : adaptive
     if (!selected) return empty
 
     if (usableNative) this.oldCourse = null
