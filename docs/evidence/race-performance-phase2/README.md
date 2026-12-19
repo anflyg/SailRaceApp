@@ -95,23 +95,31 @@ keep production blocked until separately approved recovery and logger parity are
 implemented. Resolve the export fixture issue separately. Perform the deferred
 physical-device/on-water acceptance after Phases 1 and 2; do not release by implication.
 
-## Physical iPhone test build command (prepared; not yet installed)
+## Consolidated correction after the physical iPhone test
 
-The owner requested an on-device Phase 1+2 testing build before on-water acceptance. This branch now provides:
+The physical run found SOG at 1.5 kn with a retained 1.9 kn VMG, missing VMG at 2.6 kn, and 62 seconds of unchanged fused COG with no current course evidence. TTL/BURN could show outside line on missing COG. Setup’s bow-offset guidance overlapped the wind-instrument section. The diagnostic observed 1,206 native locations, 1,206 bridge receipts, 1,204 processed fixes and 0.47 Hz with the old cumulative timing. The 1.5 kn samples reported average native speed/course uncertainties of 1.18 m/s and 42°. These are findings from the earlier build.
+
+The corrected build processes fixes before React coalesces renders. A fix updates one SOG/COG estimate and its evidence timestamp. Stale, duplicate and out-of-order fixes cannot refresh it. The adaptive east/north position fit uses elapsed time, rejects inconsistent fits and resets at gaps or observed HDG maneuver boundaries. A qualified and corroborated native observation can refine the estimate. Both live VMG paths project the displayed SOG and clear immediately when current evidence is absent. The production Wvmg gate and wind-reference acquisition are unchanged. TTL/BURN preserve finite-segment projection and the existing zero and positive bow-offset rules, with separate missing-speed and missing-course messages. Setup’s bow instructions wrap and scroll with their control.
+
+The existing opt-in, DEBUG-only iOS source forwards the batch’s locations in timestamp order. Its watch starts in the foreground, stops on background or disposal, and resumes with a new web watch. A superseded watch cannot stop a later one. Setup displays native callbacks, locations and batches, bridge receipts, processed/duplicate/out-of-order/invalid counts, delay and gap aggregates, active-time rates and per-speed accuracy summaries. Stats and motion history are in memory. Race recording, export fields, release-bundle GPS source, cloud paths and privacy retention are unchanged. No real GPS traces are included in this PR.
+
+### Verification
+
+See [deterministic GPS and VMG simulation](../../deterministic-gps-vmg-simulation.md) for the rendered-motion protocol, availability and recovery results.
+
+Native Build and Run succeeded with Xcode 27.3 on an isolated iPhone 18 Pro simulator (iOS 27.3), from `ios/App/App.xcodeproj` in the Phase 2 worktree. Setup rendered the wrapping bow instructions above the wind section. After a foreground/background cycle and synthetic route injection, Setup reported 49 native locations, 49 bridge receipts and 49 processed fixes with zero unaccounted receipts. The simulator sent individual callbacks. The browser batch test exercised multiple chronological fixes per render, including duplicate and out-of-order rejection. The simulator counts are smoke-test evidence, not measurements of iPhone sensor accuracy or cadence.
+
+The signed Debug build command below completed for a connected iPhone 15. It produced the normal application bundle and did not install it. Production activation and simulator isolation were checked with the production and isolated full-race builds. The upload compatibility regression ran against the pinned API and contracts revisions.
+
+
+Automated verification passed for all 639 Vitest tests, the five pinned upload compatibility tests and the nine-scenario sailing simulation suite. Browser checks covered the two live VMG paths, W0/Wvmg reference changes, full countdown-to-finish, recovery, start resynchronization, wind and Course metadata, Setup wrapping and TTL/BURN rejection and expiry.
+
+### Signed iPhone test build
+
+From the Phase 2 worktree on the Mac with the connected iPhone and local development signing, run:
 
 ```sh
-npm ci
-npm run ios:vmg-test
+TACKWISE_GPS_DIAGNOSTIC=1 TACKWISE_IOS_BUILD_ONLY=1 npm run ios:vmg-test
 ```
 
-Run from the **Phase 2 worktree** on the Mac with Xcode and an unlocked/trusted, connected physical iPhone. The command uses the existing `scripts/ios-device.mjs` checks/signing/install/launch workflow, with explicit `--phase2-vmg-test` opt-in. Unlike ordinary `npm run ios`, it uses `NODE_ENV=development npm run build` so the `import.meta.env.DEV` live VMG gate is enabled in the copied iPhone web bundle; native Xcode remains **Debug**. The normal production path is unchanged. No release/archive/TestFlight/upload/provider configuration change is involved.
-
-**Important:** Existing bundle ID `com.anflyg.sailraceapp` is retained. Installing on the owner's device may replace the existing app and endanger local-only race recordings; preserve them before running. The opt-in mode does **not** request provisioning changes automatically. If signing/profile configuration prevents the build, report the exact blocker rather than altering entitlement/team/bundle ID. Do not use the separate synthetic-only M6c native-test assets.
-
-**Environment limit:** This GitHub edit was prepared from a Linux environment with no `xcodebuild`, Apple signing certificates or attached iPhone. The signed device build and installation **have not been executed or verified** in this follow-up. Prior simulator Build and Run evidence above remains valid only for its recorded commit and test configuration. Run the command on the Mac and report the actual outcome before claiming a deployable phone build.
-
-## Follow-up: protected Package.swift after Capacitor sync
-
-First real Mac invocation successfully built the DEV Vite assets, then `npx cap sync ios` regenerated `ios/App/CapApp-SPM/Package.swift` and the existing protective native-file guard correctly stopped before signing/installation. No signed iPhone build result was produced. For this Phase 1+2 test only, the command now uses `npx cap copy ios` (web assets/config without plugin package regeneration); ordinary `npm run ios` retains sync. Commit `387c3d1` adds the fix.
-
-**Before rerun:** in the same Phase 2 worktree inspect `git diff -- ios/App/CapApp-SPM/Package.swift`; if and only if it is just the unwanted generated platform bump and contains no deliberate native edit, run `git restore -- ios/App/CapApp-SPM/Package.swift`. Never overwrite other local work. Then fast-forward the branch and retry `npm run ios:vmg-test`. A signed-device build and installation are still pending.
+This selects a physical iPhone, builds development web assets, copies them without regenerating the native Swift package, and builds the Debug app. Build-only mode leaves the installed app and its race recordings alone. On-water behavior and callback cadence of the correction require physical testing.

@@ -111,7 +111,7 @@ describe('recorded wind VMG quality', () => {
     expect(recordSampleIfDue({ gps, course, windMeasurement: short, now: at })?.samples[0].vmgWindKnots).toBeCloseTo(5)
     const later = new Date(at.getTime() + 6000)
     const restored = structuredClone(short)
-    const next = recordSampleIfDue({ gps: { ...gps, timestamp: later.getTime() }, course, windMeasurement: restored, now: later })!
+    const next = recordSampleIfDue({ gps: { ...gps, timestamp: later.getTime(), presentationTimestamp: later.getTime() }, course, windMeasurement: restored, now: later })!
     expect(next.samples[1].vmgWindKnots).toBeCloseTo(5)
     expect(next.samples).toHaveLength(2)
   })

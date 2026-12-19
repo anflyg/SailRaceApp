@@ -47,7 +47,7 @@ try {
   await page.locator('.bow-distance-setting input').fill('16')
   await page.reload()
   assert.equal(await page.locator('.bow-distance-setting input').inputValue(), '4.2')
-  assert(await page.locator('.setup-view > .course-status').evaluate(e => e.getBoundingClientRect().bottom <= e.nextElementSibling.getBoundingClientRect().top))
+  assert(await page.locator('#bow-offset-guidance').evaluate(e => e.getBoundingClientRect().bottom <= e.parentElement.nextElementSibling.getBoundingClientRect().top))
   await page.screenshot({ path: `${out}/setup-distance.png`, fullPage: true })
   // Mount Course and Start with fixed synthetic sensors to test input gates.
   await page.evaluate(async () => {
@@ -63,7 +63,8 @@ try {
     const point = (x,y) => ({ latitude: y/111320, longitude: x/111320, quality: 'good', accuracyAtSet: 3 })
     const measurement = { qualityModel: 'core-motion-v1', headingDegrees: 0, selectedHeadingDegrees: 0, selectedHeadingSource: 'back-vector-row', sampleCount: 40, referenceFrame: 'true-north', quality: 'good', spreadDegrees: 1, nativeDebug: null }
     const course = { points: { startA: point(-10,20), startB: point(10,22), kryss1: null, lans1: null }, windHeadingDegrees: 0, windMeasurement: measurement }
-    const gps = { status: 'watching', latitude: 0, longitude: 0, accuracyMeters: 3, timestamp: Date.now(), presentationTimestamp: Date.now(), courseReliable: true, courseDegrees: 0, speedKnots: 2 / .514444 }
+    const gps = { status: 'watching', latitude: 0, longitude: 0, accuracyMeters: 3, timestamp: Date.now(), courseReliable: true, courseDegrees: 0, nativeCourseDegrees: 0, positionCourseDegrees: 0, speedKnots: 2 / .514444, fusedSpeedKnots: 2 / .514444 }
+    gps.presentationTimestamp = gps.timestamp
     const noop = () => {}
     window.phase1 = (view, patch = {}) => root.render(React.createElement(LanguageProvider, { language: 'en', setLanguage: noop }, React.createElement('main', { className: 'app-panel' },
       view === 'course' ? React.createElement(CourseSetupView, { course: { ...course, ...patch }, gps, onToggleCoursePoint: noop, onWindHeadingChange: noop, onWindMeasurement: noop, onClearCourse: noop, gpsStatusMessage: null }) : view === 'race' ? React.createElement(RaceDashboardView, { course, gps, compassDisplayMode: 'normal', laylineAlphaDegrees: 90, ...patch }) : React.createElement(StartTimerView, { course, gps, filteredGps: gps, heading: { degrees: 0, timestamp: Date.now() }, selectedMinutes: 1, onSelectedMinutesChange: noop, phoneToBowMeters: 4, ...patch }))))

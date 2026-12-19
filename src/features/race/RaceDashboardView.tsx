@@ -13,7 +13,7 @@ import type { CompassDisplayMode } from '../../services/appSettingsStorage'
 import type { CourseState, FilteredGpsReading, Race, RollPitchValues } from '../../types'
 
 interface RaceDashboardViewProps {
-  displayedVmg?: number | null
+  motionTime?: number
   liveRaceVmg?: { value: number | null }
   raceWindReference?: { w0: number; wvmg: number } | null
   course: CourseState
@@ -30,7 +30,7 @@ interface RaceDashboardViewProps {
 
 export function RaceDashboardView({
   course,
-  displayedVmg,
+  motionTime,
   liveRaceVmg,
   raceWindReference = null,
   gps,
@@ -48,6 +48,7 @@ export function RaceDashboardView({
   const windReferenceCompatible = isUsableWindReference(course.windHeadingDegrees, course.windMeasurement)
   const [freshnessTick, setFreshnessTick] = useState(0)
   useEffect(() => {
+    if (motionTime !== undefined) return
     const now = Date.now()
     const times = [gps.timestamp, gps.presentationTimestamp].filter((value): value is number =>
       typeof value === 'number' && Number.isFinite(value) && value + COURSE_SAMPLE_MAX_AGE_MS + 1 > now)
@@ -55,9 +56,9 @@ export function RaceDashboardView({
     const remaining = Math.min(...times) + COURSE_SAMPLE_MAX_AGE_MS + 1 - now
     const timeout = window.setTimeout(() => setFreshnessTick((tick) => tick + 1), remaining)
     return () => window.clearTimeout(timeout)
-  }, [gps.timestamp, gps.presentationTimestamp, freshnessTick])
+  }, [gps.timestamp, gps.presentationTimestamp, freshnessTick, motionTime])
   const freshDisplayCourse = isFreshTacticalHeading(heading)
-  const freshVmgCourse = isFreshReliableVmgGps(gps)
+  const freshVmgCourse = isFreshReliableVmgGps(gps, motionTime)
   const matchingWindReference = windReferenceCompatible && course.windHeadingDegrees !== null &&
     windInstrumentOutput.state.originWindHeadingDegrees === normalizeDegrees(course.windHeadingDegrees) &&
     windInstrumentOutput.state.alphaDegrees === laylineAlphaDegrees
@@ -77,11 +78,9 @@ export function RaceDashboardView({
     course.windMeasurement && course.windMeasurement.referenceFrame !== 'true-north' ? 'sailing.vmgNorth' :
     !windReferenceCompatible ? 'sailing.vmgQuality' :
     !matchesRace ? 'sailing.vmgRaceMismatch' : !freshVmgCourse ? 'sailing.vmgGps' : null
-  const velocityMadeGood = currentVmg(course, gps, raceReference, liveRaceVmg)
+  const velocityMadeGood = currentVmg(course, gps, raceReference, liveRaceVmg, motionTime)
   const reason = liveRaceVmg ? (velocityMadeGood === null ? legacyReason ?? 'sailing.vmgRaceMismatch' : null) : legacyReason
-  // Only the numeric label uses retained display state. Reasons remain live.
-  const displayValue = displayedVmg === undefined ? velocityMadeGood : displayedVmg
-  const velocityValue = displayValue !== null ? formatSignedKnots(displayValue) : '--'
+  const velocityValue = velocityMadeGood !== null ? formatSignedKnots(velocityMadeGood) : '--'
   const velocityLabel = t('sailing.vmgWind')
   const velocityClassName = course.windHeadingDegrees !== null ? 'velocity-mode-vmg' : 'velocity-mode-unset'
 

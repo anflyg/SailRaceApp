@@ -1,29 +1,30 @@
-import { describe, expect, it } from 'vitest'
-import { nextVmgDisplay } from './vmgDisplay'
+import { describe, expect, it, vi } from 'vitest'
+import { currentVmg } from './vmgDisplay'
+import type { CourseState, FilteredGpsReading } from '../../types'
 
-describe('display-only VMG retention', () => {
-  it('shows no value before valid GPS, holds through rejection, and resumes updates', () => {
-    let display = nextVmgDisplay(null, 'race-a/wind-a/session-a', null)
-    expect(display.value).toBeNull()
-    display = nextVmgDisplay(display, display.context, 4.2)
-    expect(display.value).toBe(4.2)
-    display = nextVmgDisplay(display, display.context, null)
-    expect(display.value).toBe(4.2)
-    display = nextVmgDisplay(display, display.context, 3.8)
-    expect(display.value).toBe(3.8)
+const now = Date.now()
+const wind: CourseState = { points: { startA: null, startB: null, kryss1: null, lans1: null }, windHeadingDegrees: 0,
+  windMeasurement: { headingDegrees: 0, selectedHeadingDegrees: 0, selectedHeadingSource: 'back-vector-row',
+    qualityModel: 'core-motion-v1', sampleCount: 40, referenceFrame: 'true-north', quality: 'good',
+    accuracyDegrees: 2, spreadDegrees: 1, nativeDebug: null } }
+const gps: FilteredGpsReading = { status: 'watching', error: null, latitude: 0, longitude: 0, accuracyMeters: 3,
+  speedKnots: 1.5, courseDegrees: 0, courseReliable: true, vmgCourseReliable: true, timestamp: now,
+  nativeSpeedKnots: 4, positionSpeedKnots: 1.5, fusedSpeedKnots: 1.5, nativeCourseDegrees: 15,
+  positionCourseDegrees: 0, fusedCourseDegrees: 0, displayCourseDegrees: 0, presentationTimestamp: now, sampleCount: 12 }
+
+describe('current VMG', () => {
+  it('projects the displayed SOG with both signs', () => {
+    expect(currentVmg(wind, gps, null)).toBe(1.5)
+    expect(currentVmg(wind, { ...gps, courseDegrees: 180 }, null)).toBe(-1.5)
   })
 
-  it.each(['race-b/wind-a/session-a', 'race-a/wind-b/session-a', 'race-a/wind-a/session-b', null])(
-    'clears on a changed or invalidated display context: %s', context => {
-      const previous = nextVmgDisplay(null, 'race-a/wind-a/session-a', 4.2)
-      const reset = nextVmgDisplay(previous, context, null)
-      expect(reset.value).toBeNull()
-      expect(nextVmgDisplay(reset, previous.context, null).value).toBeNull()
-    },
-  )
-
-  it('cannot retain a value without compatible context or accept nonfinite input', () => {
-    expect(nextVmgDisplay(null, null, 4.2).value).toBeNull()
-    expect(nextVmgDisplay(null, 'race', NaN).value).toBeNull()
+  it('requires current supported motion even when a live reference is available', () => {
+    expect(currentVmg(wind, { ...gps, vmgCourseReliable: false }, null, { value: 1.5 })).toBeNull()
+    expect(currentVmg(wind, { ...gps, presentationTimestamp: now - 1 }, null)).toBeNull()
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(now + 5001)
+      expect(currentVmg(wind, gps, null)).toBeNull()
+    } finally { vi.useRealTimers() }
   })
 })

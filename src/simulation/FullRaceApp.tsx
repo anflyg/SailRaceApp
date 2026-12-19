@@ -4,7 +4,7 @@ import { StartTimerView } from '../features/timer/StartTimerView'
 import { calculateLiveStartMetrics } from '../features/timer/liveStartMetrics'
 import { RaceDashboardView } from '../features/race/RaceDashboardView'
 import { useWindShiftInstrumentOutput } from '../features/race/WindShiftInstruments'
-import { useFilteredGps } from '../hooks/useFilteredGps'
+import { useGpsPresentation } from '../hooks/useFilteredGps'
 import { useLiveGps } from '../hooks/useLiveGps'
 import { useRaceVmgWind } from '../hooks/useRaceVmgWind'
 import { LanguageProvider } from '../i18n/LanguageContext'
@@ -28,8 +28,8 @@ export function FullRaceApp() {
   const [gun, setGun] = useState<number | null>(null)
   const [showRace, setShowRace] = useState(false)
   const finished = useRef(false)
-  const gps = useLiveGps(true, source)
-  const filtered = useFilteredGps(gps)
+  const { gps, motion } = useLiveGps(true, source)
+  const filtered = useGpsPresentation(gps, motion)
   const syntheticHeading = { degrees: source.currentSample().targetCourseDegrees, timestamp: gps.timestamp }
   const heading = isFreshTacticalHeading(syntheticHeading) ? syntheticHeading : NO_TACTICAL_HEADING
   const vmg = useRaceVmgWind(raceId, course, heading, 90, filtered, true)

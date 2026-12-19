@@ -104,10 +104,6 @@ export class RaceVmgWind {
     }
   }
 
-  canDisplayVmg(raceId: string | null, owner: string, course: CourseState): boolean {
-    return this.matches(raceId, owner) && this.compatible(course) && this.wvmg !== null
-  }
-
   liveVmg(raceId: string | null, owner: string, course: CourseState, gps: FilteredGpsReading, now: number): number | null {
     if (!this.matches(raceId, owner) || !this.compatible(course) || this.wvmg === null ||
         !isFreshReliableVmgGps(gps, now) || gps.timestamp! < this.referenceTime) return null

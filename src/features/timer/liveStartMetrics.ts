@@ -18,9 +18,7 @@ export function calculateLiveStartMetrics(
     Number.isFinite(filteredGps.nativeCourseDegrees) && filteredGps.nativeCourseDegrees >= 0 &&
     filteredGps.nativeCourseDegrees < 360 && fusedCourse !== null &&
     Math.abs(shortestAngleDeltaDegrees(filteredGps.nativeCourseDegrees, fusedCourse)) <= GPS_COURSE_CONSISTENCY_DEGREES
-  // Position-course quality, displacement and its 3–5 second baseline have
-  // already been validated by calculatePositionCourseDegrees in the GPS hook.
-  // Only the current processed sample can provide independent evidence.
+  // Only the current motion estimate can provide independent position evidence.
   const positionEvidenceAvailable = currentFilteredSample && filteredGps.positionCourseDegrees !== null &&
     Number.isFinite(filteredGps.positionCourseDegrees) && filteredGps.positionCourseDegrees >= 0 &&
     filteredGps.positionCourseDegrees < 360 && filteredGps.accuracyMeters !== null &&
@@ -32,17 +30,17 @@ export function calculateLiveStartMetrics(
   const selectedPosition = positionEvidenceAvailable && fusedCourse !== null &&
     Math.abs(shortestAngleDeltaDegrees(filteredGps.positionCourseDegrees!, fusedCourse)) <= GPS_COURSE_CONSISTENCY_DEGREES
   const courseAccepted = sourceConflict ? selectedPosition : nativeCourseReliable || positionCourseReliable
-  const freshMotion = filteredGps.presentationTimestamp === gps.timestamp && currentFilteredSample &&
-    isFreshReliableGps(filteredGps, fusedCourse, filteredGps.presentationTimestamp, now) &&
-    courseAccepted &&
-    filteredGps.fusedSpeedKnots !== null && Number.isFinite(filteredGps.fusedSpeedKnots)
+  const currentSpeed = filteredGps.presentationTimestamp === gps.timestamp && currentFilteredSample &&
+    filteredGps.fusedSpeedKnots !== null && Number.isFinite(filteredGps.fusedSpeedKnots) &&
+    filteredGps.speedKnots === filteredGps.fusedSpeedKnots ? filteredGps.speedKnots : null
+  const freshCourse = isFreshReliableGps(filteredGps, fusedCourse, filteredGps.presentationTimestamp, now) && courseAccepted
   return calculateStartMetrics({
     ...input,
     boatPosition: gps.latitude !== null && gps.longitude !== null && gps.timestamp !== null &&
       Number.isFinite(gps.timestamp) && gps.timestamp <= now && now - gps.timestamp <= 5000
       ? { latitude: gps.latitude, longitude: gps.longitude } : null,
     currentAccuracyMeters: gps.accuracyMeters,
-    speedKnots: filteredGps.speedKnots,
-    courseDegrees: freshMotion ? filteredGps.courseDegrees : null,
+    speedKnots: currentSpeed,
+    courseDegrees: freshCourse ? fusedCourse : null,
   })
 }

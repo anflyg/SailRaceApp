@@ -6,6 +6,7 @@ import {
 } from './sailingSimulator'
 
 export interface SimulatedGpsSource extends GpsSource {
+  getCurrentPosition(options: GpsSourceOptions): Promise<ReturnType<typeof sampleToGpsPosition>>
   currentSample(): SailingSimulationSample
   advance(): SailingSimulationSample
   setCommandedCourseDegrees(courseDegrees: number): void
@@ -21,6 +22,7 @@ export function createSimulatedGpsSource(simulator: SailingSimulator, clock?: ()
 
   return {
     isAvailable: () => true,
+    now: clock ?? (() => simulator.currentSample().timestamp),
     requestPermission: async () => 'granted',
     getCurrentPosition: async (_options: GpsSourceOptions) => position(simulator.currentSample()),
     watchPosition: async (_options: GpsSourceOptions, callback: GpsPositionCallback) => {

@@ -11,6 +11,8 @@ import { resolveAppProductPath } from './ios-device-build.mjs'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 // Explicit opt-in for the Phase 2 physical-device development build. Ordinary npm run ios is unchanged.
 const phase2VmgTest = process.argv.slice(2).length === 1 && process.argv[2] === '--phase2-vmg-test'
+const gpsDiagnostic = phase2VmgTest && process.env.TACKWISE_GPS_DIAGNOSTIC === '1'
+const buildOnly = phase2VmgTest && process.env.TACKWISE_IOS_BUILD_ONLY === '1'
 if (process.argv.slice(2).length > 0 && !phase2VmgTest) {
   console.error('Okänt argument. Använd npm run ios eller npm run ios:vmg-test.')
   process.exit(2)
@@ -123,11 +125,11 @@ try {
   const before = new Map(protectedFiles.map((relative) => [relative, snapshot(relative)]))
   if (phase2VmgTest) {
     console.log('FAS 1 + 2: LOKALT DEV-TEST. VMG i Fas 2 aktiveras genom NODE_ENV=development i webbbygget. Ingen release/archive/TestFlight.')
-    console.log('OBS: samma Bundle ID som befintliga TackWise Race. En installation kan ersätta en befintlig app; säkerställ lokal racedatabackup innan du fortsätter.')
+    if (!buildOnly) console.log('OBS: samma Bundle ID som befintliga TackWise Race. En installation kan ersätta en befintlig app; säkerställ lokal racedatabackup innan du fortsätter.')
     if (process.env.TACKWISE_NATIVE_TEST_BUILD) throw new Error('Isolerade native-test assets får inte kombineras med Phase 2-testbygget.')
   }
   console.log(`Kontroller klara. Kör ${phase2VmgTest ? 'Phase 2 DEV-webbbygge och Capacitor copy' : 'produktionsbygge och Capacitor sync'}…`)
-  run('npm', ['run', 'build'], { env: phase2VmgTest ? { ...process.env, NODE_ENV: 'development' } : process.env })
+  run('npm', ['run', 'build'], { env: phase2VmgTest ? { ...process.env, NODE_ENV: 'development', VITE_DEV_GPS_DIAGNOSTIC: gpsDiagnostic ? 'true' : 'false' } : process.env })
   // Phase 1/2 add no native plugin dependencies. Copy preserves the checked-in
   // Swift package manifest; `cap sync` regenerates Package.swift (iOS v15 -> v16).
   // Keep the full sync path for the ordinary npm run ios command.
@@ -159,11 +161,13 @@ try {
   const appPath = resolveAppProductPath(buildSettings, 'App')
   const buildLog = xcodebuild([
     ...buildArguments,
-    '-allowProvisioningUpdates',
+    ...(buildOnly ? [] : ['-allowProvisioningUpdates']),
     'build',
   ])
   if (!existsSync(appPath)) throw new Error(`Xcode build ilmoitti onnistumisesta, mutta sovelluspakettia ei löytynyt: ${appPath}`)
-  try {
+  if (buildOnly) {
+    console.log(`TackWise Race byggdes för ${selected.name}. App: ${appPath}. Ingen installation utfördes.`)
+  } else try {
     run('xcrun', ['devicectl', 'device', 'install', 'app', '--device', deviceId, appPath])
     const bundleId = /PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);/.exec(buildLog)?.[1]?.trim() ?? 'com.anflyg.sailraceapp'
     run('xcrun', ['devicectl', 'device', 'process', 'launch', '--device', deviceId, bundleId])
@@ -171,7 +175,7 @@ try {
     if (/install app|install/i.test(error.message)) throw new Error(`Appen byggdes men kunde inte installeras på ${selected.name}. Kontrollera enhetslås, kabel och utvecklingssignering.\n${error.message}`)
     throw new Error(`Appen installerades inte eller kunde inte startas på ${selected.name}.\n${error.message}`)
   }
-  console.log(`TackWise Race ${phase2VmgTest ? 'Phase 1+2 DEV-test' : 'Debug'} installerades och startades på ${selected.name}. Ingen arkivering eller uppladdning utfördes.`)
+  if (!buildOnly) console.log(`TackWise Race ${phase2VmgTest ? 'Phase 1+2 DEV-test' : 'Debug'} installerades och startades på ${selected.name}. Ingen arkivering eller uppladdning utfördes.`)
 } catch (error) {
   console.error(`${phase2VmgTest ? 'npm run ios:vmg-test' : 'npm run ios'}: ${error instanceof Error ? error.message : String(error)}`)
   process.exitCode = 1

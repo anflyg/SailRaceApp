@@ -51,5 +51,6 @@ export function isFreshReliableGps(
 }
 
 export function isFreshReliableVmgGps(gps: FilteredGpsReading, nowMs = Date.now()): boolean {
-  return gps.vmgCourseReliable === true && isFreshReliableGps(gps, gps.courseDegrees, gps.timestamp, nowMs)
+  return gps.vmgCourseReliable === true && gps.presentationTimestamp === gps.timestamp &&
+    isFreshReliableGps(gps, gps.courseDegrees, gps.presentationTimestamp, nowMs)
 }

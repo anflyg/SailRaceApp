@@ -31,6 +31,12 @@ describe('live TTL/BURN availability', () => {
   it.each([null, -1, 5.01, NaN, Infinity])('withholds poor/invalid GPS accuracy %s', accuracyMeters => {
     expect(calculate({ ...gps, accuracyMeters })).toMatchObject(unavailable)
   })
+  it('distinguishes unavailable course, unavailable speed and a finite-line miss', () => {
+    expect(calculate(gps, { ...filtered, courseDegrees: null, courseReliable: false }).status).toBe('course_unavailable')
+    expect(calculate(gps, { ...filtered, fusedSpeedKnots: null }).status).toBe('speed_unavailable')
+    expect(calculate(gps, { ...filtered, speedKnots: 0.5, fusedSpeedKnots: 0.5 }).status).toBe('speed_too_low')
+    expect(calculate(gps, { ...filtered, courseDegrees: 180, positionCourseDegrees: 180, nativeCourseDegrees: 180 }).status).toBe('outside_line')
+  })
   it('accepts the existing 5 m boundary', () => {
     expect(calculate({ ...gps, accuracyMeters: 5 }).ttlSeconds).toBe(10)
   })

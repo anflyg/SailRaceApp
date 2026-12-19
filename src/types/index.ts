@@ -30,6 +30,8 @@ export interface LiveGpsReading {
   courseDegrees: number | null
   courseReliable: boolean
   timestamp: number | null
+  speedAccuracyMetersPerSecond?: number | null
+  courseAccuracyDegrees?: number | null
 }
 
 export interface FilteredGpsReading extends LiveGpsReading {

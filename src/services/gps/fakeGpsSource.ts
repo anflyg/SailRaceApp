@@ -2,6 +2,7 @@ import type { GpsPosition, GpsPositionCallback, GpsSource, GpsSourceOptions } fr
 
 /** A deterministic GPS source for unit tests; it intentionally has no sailing behaviour. */
 export interface FakeGpsSource extends GpsSource {
+  getCurrentPosition(options: GpsSourceOptions): Promise<GpsPosition>
   emitPosition(position: GpsPosition): void
   emitError(error: unknown): void
   readonly clearedWatchIds: readonly string[]

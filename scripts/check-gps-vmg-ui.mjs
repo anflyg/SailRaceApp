@@ -23,11 +23,15 @@ try {
       latest = useFilteredGps(reading)
       return null
     }
-    const base = Date.now() - 100000
+    const realNow = Date.now
+    const base = realNow()
+    let currentTime = base
+    Date.now = () => currentTime
     const push = async (seconds, latitude, longitude, course = 81) => {
+      currentTime = base + seconds * 1000
       root.render(React.createElement(Harness, { reading: { status: 'watching', error: null,
         latitude, longitude, accuracyMeters: 2, speedKnots: 5, courseDegrees: course,
-        courseReliable: true, timestamp: base + seconds * 1000 } }))
+        courseReliable: true, timestamp: Date.now() } }))
       await new Promise(resolve => setTimeout(resolve, 25))
       return { reliable: latest.vmgCourseReliable, course: latest.courseDegrees, startReliable: latest.courseReliable }
     }
@@ -37,13 +41,14 @@ try {
     for (let i = 1; i <= 78; i++) moving.push(await push(80 + i, -i * 0.000016, -i * 0.000012, 81))
     const stopped = []
     for (let i = 1; i <= 12; i++) stopped.push(await push(158 + i, -78 * 0.000016, -78 * 0.000012, 81))
+    Date.now = realNow
     root.unmount()
     return { stationary, moving, stopped }
   })
   assert(results.stationary.every(sample => !sample.reliable))
   assert(results.moving.some(sample => sample.reliable && sample.course > 210 && sample.course < 225), JSON.stringify(results.moving))
   assert(results.moving.every(sample => !sample.reliable || (sample.course > 210 && sample.course < 225)))
-  assert.equal(results.stopped.at(-1).reliable, false)
+  assert(results.stopped.every(sample => !sample.reliable))
   console.log('GPS VMG hook: synthetic stale course, disagreement, recovery and evidence expiry passed')
 } finally {
   await browser?.close()

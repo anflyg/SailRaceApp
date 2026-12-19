@@ -1,4 +1,4 @@
-import { useVmgDisplay } from '../features/race/vmgDisplay'
+import { currentVmg } from '../features/race/vmgDisplay'
 import { useRaceVmgWind } from '../hooks/useRaceVmgWind'
 import { localRaceVmgEnabled } from '../domain/raceVmgWind'
 import { useTacticalHeading } from '../hooks/useTacticalHeading'
@@ -8,6 +8,7 @@ import { NavigationBar } from '../components/NavigationBar'
 import { EndRaceDialog } from '../components/EndRaceDialog'
 import { RaceRecoveryDialog } from '../components/RaceRecoveryDialog'
 import { SetupView } from '../features/setup/SetupView'
+import { developmentGpsSource } from '../services/gps/developmentGpsSource'
 import { CourseSetupView } from '../features/course/CourseSetupView'
 import { StartTimerView } from '../features/timer/StartTimerView'
 import { RaceDashboardView } from '../features/race/RaceDashboardView'
@@ -17,8 +18,7 @@ import { captureStartPoint } from '../domain/bowGeometry'
 import { isFreshTacticalHeading } from '../hooks/useTacticalHeading'
 import { calculateRollPitchRelativeToCalibration } from '../domain/motion'
 import { getPointQuality } from '../domain/gps'
-import { calculateVelocityMadeGood, getCourseAxisHeading } from '../domain/navigation'
-import { isFreshReliableVmgGps, isUsableWindReference } from '../domain/windReference'
+import { getCourseAxisHeading } from '../domain/navigation'
 import { getManualModeConfig, MANUAL_FIXTURES } from './manualMode'
 import {
   createSimulationGpsSource,
@@ -32,7 +32,7 @@ import { ensureMetricsValidationRace, validateAnalysisFixture, type AnalysisVali
 import { ensureLoggedRaceAnalysis, type LoggedRaceAnalysisReport } from '../services/loggedRaceAnalysisValidation'
 import { getLaylineObservation } from '../features/race/laylineObservation'
 import { useDeviceAttitude } from '../hooks/useDeviceAttitude'
-import { useFilteredGps } from '../hooks/useFilteredGps'
+import { useGpsPresentation } from '../hooks/useFilteredGps'
 import { useLiveGps } from '../hooks/useLiveGps'
 import { useWakeLock } from '../hooks/useWakeLock'
 import {
@@ -204,34 +204,34 @@ export function AppShell() {
   const [compassDisplayMode, setCompassDisplayMode] = useState<CompassDisplayMode>(() => loadAppSettings().compassDisplayMode)
   const [phoneToBowMeters, setPhoneToBowMeters] = useState(() => loadAppSettings().phoneToBowMeters)
   const [windShiftDegreesPerDot, setWindShiftDegreesPerDot] = useState(() => loadAppSettings().windShiftDegreesPerDot)
-  const liveGpsDevice = useLiveGps(
+  const nativeHeading = useTacticalHeading(!manualMode.enabled && !simulationMode.enabled && (activeView === 'race' || activeView === 'course' || activeView === 'timer' || activeRaceId !== null))
+  const { gps: liveGpsDevice, motion: deviceMotion } = useLiveGps(
     !manualMode.enabled && (activeView !== 'analysis' || (activeRaceId !== null && !recoveryPending)),
-    simulationGpsSource ?? undefined,
+    simulationGpsSource ?? (import.meta.env.DEV && import.meta.env.VITE_DEV_GPS_DIAGNOSTIC === 'true' ? developmentGpsSource : undefined),
+    nativeHeading,
   )
-  const filteredGpsDevice = useFilteredGps(liveGpsDevice)
+  const simulationTime = simulationGpsSource?.now?.()
+  const filteredGpsDevice = useGpsPresentation(liveGpsDevice, deviceMotion, simulationTime)
   const deviceAttitudeDevice = useDeviceAttitude(!manualMode.enabled && (activeView === 'setup' || activeView === 'course' || activeView === 'timer' || activeView === 'race' || activeRaceId !== null))
   const liveGps = manualMode.enabled ? MANUAL_FIXTURES.liveGps : liveGpsDevice
   const filteredGps = manualMode.enabled ? MANUAL_FIXTURES.filteredGps : filteredGpsDevice
-  const developmentHeading = manualMode.enabled || (
-    simulationMode.enabled && simulationMode.scenario !== 'analysis-validation' && simulationMode.scenario !== 'logged-race-analysis'
-  ) ? getDevelopmentTacticalHeading(true, filteredGps, Date.now(), manualMode.enabled ? Date.now() : undefined) : undefined
-  const tacticalHeading = useTacticalHeading(!manualMode.enabled && !simulationMode.enabled && (activeView === 'race' || activeView === 'course' || activeView === 'timer' || activeRaceId !== null), developmentHeading)
+  const [manualHeadingTime, setManualHeadingTime] = useState(Date.now)
+  useEffect(() => {
+    if (!manualMode.enabled) return
+    const timer = window.setInterval(() => setManualHeadingTime(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [manualMode.enabled])
+  const developmentHeading = useMemo(() => {
+    if (manualMode.enabled) return getDevelopmentTacticalHeading(true, filteredGps, manualHeadingTime, manualHeadingTime)
+    if (simulationTime === undefined) return undefined
+    const heading = getDevelopmentTacticalHeading(true, filteredGps, simulationTime)
+    return heading.degrees === null ? heading : { degrees: heading.degrees, timestamp: Date.now() }
+  }, [filteredGps, manualHeadingTime, manualMode.enabled, simulationTime])
+  const tacticalHeading = developmentHeading ?? nativeHeading
   const raceVmg = useRaceVmgWind(activeRaceId, course, tacticalHeading, laylineAlphaDegrees, filteredGps, localRaceVmgEnabled(import.meta.env.DEV))
-  const displayedVmg = useVmgDisplay({
-    context: raceVmg.displayContext === null ? null : `${activeRaceId ?? 'idle'}:${raceVmg.displayContext}`,
-    course, gps: filteredGps, recordingActive: activeRaceId !== null, raceReference: activeRaceReference,
-    liveRaceVmg: localRaceVmgEnabled(import.meta.env.DEV) ? { value: raceVmg.value } : undefined,
-    raceWindReference: raceVmg.windReference,
-  })
   const windInstrumentOutput = useWindShiftInstrumentOutput(course, tacticalHeading, laylineAlphaDegrees, windShiftDegreesPerDot, recoveryPending || activeRaceId === null ? null : startGunTimeMs, activeRaceId)
-  const simulationAppVmgKnots = simulationMode.scenario === 'wind-vmg' &&
-    isUsableWindReference(course.windHeadingDegrees, course.windMeasurement) &&
-    isFreshReliableVmgGps(filteredGps) &&
-    filteredGps.speedKnots !== null &&
-    filteredGps.courseDegrees !== null &&
-    course.windHeadingDegrees !== null
-    ? calculateVelocityMadeGood(filteredGps.speedKnots, filteredGps.courseDegrees, course.windHeadingDegrees)
-    : null
+  const simulationUsesCourseWind = simulationMode.scenario === 'wind-vmg'
+  const simulationAppVmgKnots = simulationUsesCourseWind ? currentVmg(course, filteredGps, null, undefined, simulationTime) : null
   const simulationLaylineObservation = simulationMode.scenario === 'layline-candidate' || simulationMode.scenario === 'upwind-to-k1'
     ? getLaylineObservation({ course, gps: filteredGps, enabled: laylineEnabled, alphaDegrees: laylineAlphaDegrees })
     : null
@@ -593,8 +593,8 @@ export function AppShell() {
         windInstrumentOutput={windInstrumentOutput}
         recordingActive={activeRaceId !== null}
         raceReference={activeRaceReference}
-        displayedVmg={displayedVmg}
-        liveRaceVmg={localRaceVmgEnabled(import.meta.env.DEV) ? { value: raceVmg.value } : undefined}
+        motionTime={simulationTime}
+        liveRaceVmg={localRaceVmgEnabled(import.meta.env.DEV) && !simulationUsesCourseWind ? { value: raceVmg.value } : undefined}
         raceWindReference={raceVmg.windReference}
         onStopRecording={() => setEndRaceDialogOpen(true)}
       />

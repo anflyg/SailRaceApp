@@ -128,6 +128,7 @@ button {
 .view-section.setup-view {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: max-content;
   min-height: 0;
   align-content: start;
   gap: 8px;
@@ -2831,5 +2832,4 @@ button:focus-visible {
 .sailing-roll, .sailing-pitch { white-space: nowrap; }
 .bow-distance-setting { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .bow-distance-setting input { width: 5rem; font-size: 1rem; }
-/* This grid row must grow with wrapped capture guidance on native WebKit. */
-.setup-view > .course-status { min-height: max-content; }
+.setup-bow-distance { display: grid; gap: 6px; }

@@ -271,7 +271,7 @@ describe('development race VMG projection', () => {
     const render = (value: number | null) => renderToStaticMarkup(
       <LanguageProvider language="en" setLanguage={() => {}}><RaceDashboardView
         course={{ ...course, windHeadingDegrees: 180, windMeasurement: measurement(180) }}
-        gps={{ ...gps, timestamp: now }} raceReference={{ id: 'race', course: {} }}
+        gps={{ ...gps, timestamp: now, presentationTimestamp: now }} raceReference={{ id: 'race', course: {} }}
         compassDisplayMode="normal" laylineAlphaDegrees={90} liveRaceVmg={{ value }} />
       </LanguageProvider>)
     expect(render(4.2)).toContain('<span class="metric-value">4,2</span>')

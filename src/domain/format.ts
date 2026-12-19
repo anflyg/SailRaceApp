@@ -6,8 +6,7 @@ export function formatKnots(value: number): string {
 }
 
 export function formatSignedKnots(value: number): string {
-  const clamped = Math.max(-99.9, Math.min(value, 99.9))
-  return clamped.toFixed(1).replace('.', ',')
+  return value.toFixed(1).replace('.', ',')
 }
 
 export function formatDegrees(value: number): string {

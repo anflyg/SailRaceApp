@@ -11,6 +11,8 @@ export type StartMetricStatus =
   | 'gps_missing'
   | 'line_missing'
   | 'gps_unreliable'
+  | 'speed_unavailable'
+  | 'course_unavailable'
   | 'speed_too_low'
   | 'outside_line'
   | 'line_unreliable'
@@ -137,7 +139,7 @@ export function calculateStartMetrics({
     }
   }
 
-  if (currentAccuracyMeters === null || !Number.isFinite(currentAccuracyMeters) || currentAccuracyMeters < 0 || currentAccuracyMeters > GOOD_GPS_ACCURACY_METERS) {
+  if (!validPosition(boatPosition) || currentAccuracyMeters === null || !Number.isFinite(currentAccuracyMeters) || currentAccuracyMeters < 0 || currentAccuracyMeters > GOOD_GPS_ACCURACY_METERS) {
     return {
       ttlSeconds: null,
       burnSeconds: null,
@@ -145,7 +147,10 @@ export function calculateStartMetrics({
     }
   }
 
-  if (speedKnots === null || !Number.isFinite(speedKnots) || speedKnots < MIN_TTL_SPEED_KNOTS) {
+  if (speedKnots === null || !Number.isFinite(speedKnots) || speedKnots < 0) {
+    return { ttlSeconds: null, burnSeconds: null, status: 'speed_unavailable' }
+  }
+  if (speedKnots < MIN_TTL_SPEED_KNOTS) {
     return {
       ttlSeconds: null,
       burnSeconds: null,
@@ -153,12 +158,12 @@ export function calculateStartMetrics({
     }
   }
 
-  if (courseDegrees === null) {
-    return {
-      ttlSeconds: null,
-      burnSeconds: null,
-      status: 'outside_line',
-    }
+  if (courseDegrees === null || !Number.isFinite(courseDegrees) || courseDegrees < 0 || courseDegrees > 360) {
+    return { ttlSeconds: null, burnSeconds: null, status: 'course_unavailable' }
+  }
+  if (!validPosition(startA) || !validPosition(startB) || Math.abs(startA.longitude - startB.longitude) > 180 ||
+      (startA.latitude === startB.latitude && startA.longitude === startB.longitude)) {
+    return { ttlSeconds: null, burnSeconds: null, status: 'line_unreliable' }
   }
 
   const bow = bowPosition(boatPosition, phoneToBowMeters, heading)
@@ -172,7 +177,7 @@ export function calculateStartMetrics({
     speedKnots,
   })
 
-  if (ttlSeconds === null || !Number.isFinite(countdownSeconds)) {
+  if (ttlSeconds === null) {
     return {
       ttlSeconds: null,
       burnSeconds: null,
@@ -182,7 +187,7 @@ export function calculateStartMetrics({
 
   return {
     ttlSeconds,
-    burnSeconds: calculateBurn(countdownSeconds, ttlSeconds),
+    burnSeconds: Number.isFinite(countdownSeconds) ? calculateBurn(countdownSeconds, ttlSeconds) : null,
     status: getStartLineQuality(startA, startB) === 'poor' ? 'line_unreliable' : null,
   }
 }
