@@ -140,3 +140,124 @@ The rendered Start regression used one-second GPS fixes and two simulated raw HD
 The rendered instrument suite covered both Sailing VMG paths, W0/Wvmg changes, complete race and recovery, countdown resynchronization, Start rejection and expiry, Setup, and wind instruments. The production web build and simulator asset isolation check passed.
 
 Xcode 27.3 built and ran the follow-up on the isolated iPhone 18 Pro simulator. Setup showed 20 synthetic fixes at each stage (native, bridge, processed) with zero unaccounted bridge receipts. The same worktree produced a signed Debug iPhone 15 build using the build-only command above. The signed bundle passed signature verification in a disposable copy. The connected iPhone app and its recordings were left untouched.
+
+## Independent scalar SOG and live Start position quality
+
+Implementation under test is `233c322663f107e13e769720b75dfaa8247146e4`.
+The Phase 2 worktree was based on `origin/main` at `7a7f7ef`.
+
+Position, scalar SOG, GPS COG and Core Motion HDG now have separate evidence
+and validity. Scalar SOG uses native speed with light elapsed-time filtering.
+Supported displacement can supply missing speed or correct sustained native
+disagreement. A held speed keeps its original observation timestamp and may
+remain visible for up to four seconds. VMG requires current speed and
+position-supported course and projects the same SOG as the Sailing display.
+Direction changes can restart course evidence while FART continues.
+
+Start uses current accepted GPS speed and its own responsive course policy.
+Useful uncertain projections, including every displayed crossing above 5 m
+through 8 m horizontal accuracy, show the approximate indication. Above 8 m
+the live position is rejected. Capture quality, finite A/B geometry, bow
+compensation, the 1 kn TTL floor and countdown minus displayed TTL all retain
+their existing rules.
+
+### Local export replay
+
+The available iPhone export contained 112 samples and 59 before the gun.
+It is a different recording from the reported 90-sample run (90 native SOG,
+4 filtered SOG, and no displayed TTL/BURN). The 90-sample export was not
+provided. The local replay used the saved positions, timestamps, accuracy,
+native GPS speed/course and line coordinates through the motion estimators
+and shared Start calculation. The export lacks the continuous HDG,
+native uncertainty, bow offset, render history and raw callback cadence.
+The replay used 0 m bow offset and no HDG. A separate sensitivity replay
+assigned 1.18 m/s and 42° to each fix as synthetic uncertainty assumptions.
+
+| Replay | Before SOG | After SOG | Before TTL | After TTL |
+| --- | ---: | ---: | ---: | ---: |
+| Export as observed, uncertainty omitted | 112/112 | 112/112 | 0/59 | 0/59 |
+| Injected reported-range uncertainty | 42/112 | 112/112 | 0/59 | 0/59 |
+
+Before the fix, the 5 m gate rejected 51 prestart fixes. After the fix,
+both replays rejected 42 as below the speed floor. In the observed replay,
+15 lacked supported course and two missed the finite line. In the uncertainty
+sensitivity replay, 13 lacked supported course and four missed the line.
+This export contains no supported crossing in the tested replay. The
+positive crossing evidence comes from independent synthetic tracks.
+Only aggregate results appear here.
+
+### Deterministic rendered checks
+
+The extended Start check tested 0, 0.5, 1, 1.5, 2, 2.5, 3, 4 and 6 kn
+at 3, 5, 6, 8 and 8.1 m horizontal accuracy, with 1.18 m/s and 42°
+reported native uncertainties. Clean and noisy runs each rendered 405 SOG
+observations, including late turns and irregular 0.8/1.1 second fixes.
+Availability was 405/405 in each run, with zero consecutive dropouts.
+Maximum displayed SOG error was 0 kn clean and 0.2 kn with correlated
+position noise, independent speed noise and bias, and course noise.
+There were zero observed crossings in the matrix below the speed floor,
+above 8 m, or without a forward finite-line crossing in synthetic truth.
+Existing Start cases recovered on fix 1 at 1.5 kn and fix 2 at 2.6, 4
+and 6 kn, within one second of synthetic TTL, with 5–15 seconds remaining.
+They include missing accuracy and native course, frozen COG and acceleration.
+
+The separate deterministic Sailing check retained the stationary, stale
+speed, missing COG, correlated noise, GPS gap, acceleration/deceleration,
+gradual turn, tack, gybe, and chronological batch controls. At 1.5 kn,
+VMG was available 61/61 in steady, reverse-sign, missing-native-COG and
+noisy steady tests. Tack and gybe recovery took 13 synthetic seconds.
+At 1 kn, steady availability was 61/61 and noisy was 58/61, with 19-second
+tack and gybe recovery. The checks found zero sign or displayed
+VMG/SOG bound violations on the applicable samples and no stationary VMG.
+
+### Native verification and iPhone artifact
+
+Xcode 27.3 built the app from `ios/App/App.xcodeproj` on the isolated
+iPhone 18 Pro simulator. Native race runs used the real AppShell, Course,
+Start and Sailing views, recording and ZIP serializer. A disposable
+simulator-only bundle supplied synthetic fixes at the existing GPS
+ingestion boundary, heading samples at the existing tactical heading
+reader, and an approved synthetic wind measurement via the Course control.
+Its virtual race clock advanced one second per step. It never entered
+the normal simulator or signed iPhone artifact. These runs exercise native
+WebKit rendering and integration; physical sensor accuracy and timing
+remain separate.
+
+| Native scenario | Bow offset | First TTL/BURN after late turn | Sailing SOG | Positive / negative VMG | Saved samples |
+| --- | ---: | --- | ---: | ---: | ---: |
+| 2.5 kn walking speed | 0 m | First fix, 11 s to gun, ≈6 s / ≈+5 s | 247/247 | 151 / 50 | 129 |
+| 5 kn sailing speed | 4 m | First fix, 11 s to gun, ≈8 s / ≈+3 s | 247/247 | 168 / 59 | 129 |
+| 1.5 kn with noise and interruptions | 0 m | Third fix, 9 s to gun, ≈4 s / ≈+5 s | 244/247 | 120 / 41 | 120 |
+
+Each race used captured A/B marks about 120 m apart and an approved Course
+wind reference. The sequence included an early straight approach, parallel
+or moving-away controls, the late turn, start gun, automatic Sailing view,
+upwind reference acquisition, multiple tacks, wind indicator and scale
+changes, downwind gybe, and confirmed End race. Each exact race ID had a
+saved start and end and produced a ZIP containing its export files. The
+noisy race lost GPS and heading during scripted interruptions. FART
+expired four seconds after the last accepted speed and had a three-second
+continuous dropout during the seven-second sailing gap. It returned at the
+first new fix while VMG waited for supported COG. Both clean races had zero
+SOG dropout during turns. All three had zero rendered VMG/SOG bound
+violations and all showed filled cues and a scale change. The time sequence
+of screenshots and per-second rendered values is available locally at
+`/private/tmp/tw-native-race-runner/evidence-run`.
+
+Final checks passed: 639 Vitest tests, TypeScript, all nine sailing simulation
+scenarios, eleven rendered checks, five pinned upload compatibility tests,
+production build, and the isolated simulation asset guard. The normal native
+app built and launched separately. The signed iPhone 15 Debug bundle was
+built with the following command and its signature verified. The command
+does not install the bundle.
+
+```sh
+TACKWISE_GPS_DIAGNOSTIC=1 TACKWISE_IOS_BUILD_ONLY=1 npm run ios:vmg-test
+```
+
+For an approved device installation, the same script uses its install and
+launch path when invoked as `TACKWISE_GPS_DIAGNOSTIC=1 npm run ios:vmg-test`.
+That path was not executed in this verification. It uses the existing app
+identifier. The missing 90-sample replay, physical sensor accuracy and
+on-water behavior remain open. The signed artifact is not a request for
+another physical walking test.
