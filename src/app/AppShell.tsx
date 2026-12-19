@@ -204,11 +204,12 @@ export function AppShell() {
   const [compassDisplayMode, setCompassDisplayMode] = useState<CompassDisplayMode>(() => loadAppSettings().compassDisplayMode)
   const [phoneToBowMeters, setPhoneToBowMeters] = useState(() => loadAppSettings().phoneToBowMeters)
   const [windShiftDegreesPerDot, setWindShiftDegreesPerDot] = useState(() => loadAppSettings().windShiftDegreesPerDot)
-  const nativeHeading = useTacticalHeading(!manualMode.enabled && !simulationMode.enabled && (activeView === 'race' || activeView === 'course' || activeView === 'timer' || activeRaceId !== null))
-  const { gps: liveGpsDevice, motion: deviceMotion } = useLiveGps(
+  const { heading: nativeHeading, maneuverHeading } = useTacticalHeading(!manualMode.enabled && !simulationMode.enabled && (activeView === 'race' || activeView === 'course' || activeView === 'timer' || activeRaceId !== null))
+  const { gps: liveGpsDevice, motion: deviceMotion, startMotion } = useLiveGps(
     !manualMode.enabled && (activeView !== 'analysis' || (activeRaceId !== null && !recoveryPending)),
     simulationGpsSource ?? (import.meta.env.DEV && import.meta.env.VITE_DEV_GPS_DIAGNOSTIC === 'true' ? developmentGpsSource : undefined),
     nativeHeading,
+    maneuverHeading,
   )
   const simulationTime = simulationGpsSource?.now?.()
   const filteredGpsDevice = useGpsPresentation(liveGpsDevice, deviceMotion, simulationTime)
@@ -567,7 +568,7 @@ export function AppShell() {
         selectedMinutes={selectedCountdownMinutes}
         course={course}
         gps={liveGps}
-        filteredGps={filteredGps}
+        startMotion={startMotion}
         heading={tacticalHeading}
         phoneToBowMeters={phoneToBowMeters}
         onSelectedMinutesChange={setSelectedCountdownMinutes}

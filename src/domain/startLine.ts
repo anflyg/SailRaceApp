@@ -122,7 +122,7 @@ export function calculateStartMetrics({
   countdownSeconds,
   heading = NO_TACTICAL_HEADING,
   phoneToBowMeters = 0,
-}: StartMetricsInput): StartMetrics {
+}: StartMetricsInput, now = Date.now()): StartMetrics {
   if (!boatPosition) {
     return {
       ttlSeconds: null,
@@ -166,7 +166,7 @@ export function calculateStartMetrics({
     return { ttlSeconds: null, burnSeconds: null, status: 'line_unreliable' }
   }
 
-  const bow = bowPosition(boatPosition, phoneToBowMeters, heading)
+  const bow = bowPosition(boatPosition, phoneToBowMeters, heading, now)
   if (!bow) return { ttlSeconds: null, burnSeconds: null, status: 'heading_unavailable' }
 
   const ttlSeconds = calculateTimeToLine({

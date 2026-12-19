@@ -65,9 +65,10 @@ try {
     const course = { points: { startA: point(-10,20), startB: point(10,22), kryss1: null, lans1: null }, windHeadingDegrees: 0, windMeasurement: measurement }
     const gps = { status: 'watching', latitude: 0, longitude: 0, accuracyMeters: 3, timestamp: Date.now(), courseReliable: true, courseDegrees: 0, nativeCourseDegrees: 0, positionCourseDegrees: 0, speedKnots: 2 / .514444, fusedSpeedKnots: 2 / .514444 }
     gps.presentationTimestamp = gps.timestamp
+    const startMotion = { timestamp: gps.timestamp, speedKnots: gps.speedKnots, courseDegrees: 0, speedError: 0.05, courseError: 2, approximate: false }
     const noop = () => {}
     window.phase1 = (view, patch = {}) => root.render(React.createElement(LanguageProvider, { language: 'en', setLanguage: noop }, React.createElement('main', { className: 'app-panel' },
-      view === 'course' ? React.createElement(CourseSetupView, { course: { ...course, ...patch }, gps, onToggleCoursePoint: noop, onWindHeadingChange: noop, onWindMeasurement: noop, onClearCourse: noop, gpsStatusMessage: null }) : view === 'race' ? React.createElement(RaceDashboardView, { course, gps, compassDisplayMode: 'normal', laylineAlphaDegrees: 90, ...patch }) : React.createElement(StartTimerView, { course, gps, filteredGps: gps, heading: { degrees: 0, timestamp: Date.now() }, selectedMinutes: 1, onSelectedMinutesChange: noop, phoneToBowMeters: 4, ...patch }))))
+      view === 'course' ? React.createElement(CourseSetupView, { course: { ...course, ...patch }, gps, onToggleCoursePoint: noop, onWindHeadingChange: noop, onWindMeasurement: noop, onClearCourse: noop, gpsStatusMessage: null }) : view === 'race' ? React.createElement(RaceDashboardView, { course, gps, compassDisplayMode: 'normal', laylineAlphaDegrees: 90, ...patch }) : React.createElement(StartTimerView, { course, gps, startMotion, heading: { degrees: 0, timestamp: Date.now() }, selectedMinutes: 1, onSelectedMinutesChange: noop, phoneToBowMeters: 4, ...patch }))))
     window.phase1('course')
   })
   await page.getByText('B end favored, 6°', { exact: false }).waitFor()

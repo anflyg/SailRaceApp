@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { GpsMotionEstimator, type GpsMotionEstimate } from '../domain/gpsMotion'
 import { NO_TACTICAL_HEADING, type TacticalHeading } from '../domain/tacticalHeading'
+import { StartMotionEstimator, type StartMotionEstimate } from '../domain/startMotion'
 import { normalizeDegrees } from '../domain/angles'
 import { capacitorGpsSource } from '../services/gps/capacitorGpsSource'
 import type { GpsPosition, GpsSource, GpsSourceOptions } from '../services/gps/gpsSource'
@@ -92,9 +93,14 @@ function getErrorMessage(error: unknown): string {
   return 'gps_unavailable'
 }
 
-export function useLiveGps(enabled = true, gpsSource: GpsSource = capacitorGpsSource, heading: TacticalHeading = NO_TACTICAL_HEADING) {
+export function useLiveGps(enabled = true, gpsSource: GpsSource = capacitorGpsSource, heading: TacticalHeading = NO_TACTICAL_HEADING, maneuverHeading: TacticalHeading = NO_TACTICAL_HEADING) {
   const [reading, setReading] = useState(initialReading)
   const [motion, setMotion] = useState<GpsMotionEstimate | null>(null)
+  const [startMotion, setStartMotion] = useState<StartMotionEstimate | null>(null)
+  const startEstimator = useRef<StartMotionEstimator | null>(null)
+  useEffect(() => {
+    if (startEstimator.current?.observeHeading(maneuverHeading, gpsSource.now?.() ?? Date.now())) setStartMotion(null)
+  }, [maneuverHeading, gpsSource])
   const headingRef = useRef(heading)
   useEffect(() => { headingRef.current = heading }, [heading])
 
@@ -102,6 +108,7 @@ export function useLiveGps(enabled = true, gpsSource: GpsSource = capacitorGpsSo
     if (!enabled) {
       setReading(initialReading)
       setMotion(null)
+      setStartMotion(null)
       return
     }
     let stop: (() => void) | null = null
@@ -112,6 +119,9 @@ export function useLiveGps(enabled = true, gpsSource: GpsSource = capacitorGpsSo
       let watchId: string | null = null
       let latestTimestamp: number | null = null
       const estimator = new GpsMotionEstimator()
+      const start = new StartMotionEstimator()
+      startEstimator.current = start
+      setStartMotion(null)
       setReading({ ...initialReading, status: 'requesting' })
       setMotion(null)
 
@@ -132,6 +142,7 @@ export function useLiveGps(enabled = true, gpsSource: GpsSource = capacitorGpsSo
         latestTimestamp = estimate.timestamp
         setReading(next)
         setMotion(estimate)
+        setStartMotion(start.add(next))
       }
       const watch = async () => {
         if (!gpsSource.isAvailable()) { updateStatus('unavailable', 'gps_unsupported'); return }
@@ -161,6 +172,7 @@ export function useLiveGps(enabled = true, gpsSource: GpsSource = capacitorGpsSo
       return () => {
         cancelled = true
         controller.abort()
+        if (startEstimator.current === start) startEstimator.current = null
         if (watchId !== null) void gpsSource.clearWatch(watchId).catch(() => undefined)
       }
     }
@@ -171,6 +183,7 @@ export function useLiveGps(enabled = true, gpsSource: GpsSource = capacitorGpsSo
         stop = null
         setReading(initialReading)
         setMotion(null)
+        setStartMotion(null)
       } else if (!stop) stop = start()
     }
     updateVisibility()
@@ -181,5 +194,5 @@ export function useLiveGps(enabled = true, gpsSource: GpsSource = capacitorGpsSo
     }
   }, [enabled, gpsSource])
 
-  return { gps: enabled ? reading : initialReading, motion: enabled ? motion : null }
+  return { gps: enabled ? reading : initialReading, motion: enabled ? motion : null, startMotion: enabled ? startMotion : null }
 }

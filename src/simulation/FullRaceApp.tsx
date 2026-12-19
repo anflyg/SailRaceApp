@@ -28,7 +28,7 @@ export function FullRaceApp() {
   const [gun, setGun] = useState<number | null>(null)
   const [showRace, setShowRace] = useState(false)
   const finished = useRef(false)
-  const { gps, motion } = useLiveGps(true, source)
+  const { gps, motion, startMotion } = useLiveGps(true, source)
   const filtered = useGpsPresentation(gps, motion)
   const syntheticHeading = { degrees: source.currentSample().targetCourseDegrees, timestamp: gps.timestamp }
   const heading = isFreshTacticalHeading(syntheticHeading) ? syntheticHeading : NO_TACTICAL_HEADING
@@ -53,11 +53,11 @@ export function FullRaceApp() {
   }, [elapsed, invalidate])
   useEffect(() => {
     const metrics = calculateLiveStartMetrics({ startA: course.points.startA, startB: course.points.startB,
-      countdownSeconds: 60 - elapsed, phoneToBowMeters: 0 }, gps, filtered)
+      countdownSeconds: 60 - elapsed, phoneToBowMeters: 0 }, gps, startMotion)
     window.__FULL_RACE_STATUS__ = { elapsed, active: raceId !== null, gun: gun !== null, vmg: vmg.value,
       wind: vmg.windReference, ttl: metrics.ttlSeconds, burn: metrics.burnSeconds }
     return () => { delete window.__FULL_RACE_STATUS__ }
-  }, [course, elapsed, filtered, gps, gun, raceId, vmg.value, vmg.windReference])
+  }, [course, elapsed, startMotion, gps, gun, raceId, vmg.value, vmg.windReference])
   const start = useCallback(() => {
     setRaceId(RACE_ID)
     return { raceId: RACE_ID, revision: 1 }
@@ -74,7 +74,7 @@ export function FullRaceApp() {
       {showRace ? <RaceDashboardView course={course} gps={filtered} heading={heading} compassDisplayMode="normal"
         laylineAlphaDegrees={90} windInstrumentOutput={wind} recordingActive={raceId !== null}
         liveRaceVmg={{ value: vmg.value }} raceWindReference={vmg.windReference} /> :
-        <StartTimerView autoStart selectedMinutes={1} course={course} gps={gps} filteredGps={filtered} heading={heading}
+        <StartTimerView autoStart selectedMinutes={1} course={course} gps={gps} startMotion={startMotion} heading={heading}
           onSelectedMinutesChange={() => {}} onCountdownStart={start} onStartGun={startGun}
           onFinish={finishCountdown} recordingActive={raceId !== null} />}
     </main></div>

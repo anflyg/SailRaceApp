@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { RaceVmgWind } from '../domain/raceVmgWind'
+import { StartMotionEstimator } from '../domain/startMotion'
 import { shortestAngleDeltaDegrees } from '../domain/angles'
 import { calculateLiveStartMetrics } from '../features/timer/liveStartMetrics'
 import type { FilteredGpsReading, LiveGpsReading } from '../types'
@@ -29,11 +30,11 @@ describe('full race track', () => {
     const sample = track[29]
     const raw = gpsReadingFromPosition(sampleToGpsPosition(sample), 'watching')
     const input = { startA: course.points.startA, startB: course.points.startB, countdownSeconds: 30, phoneToBowMeters: 0 }
-    const motion = filtered(raw)
+    const motion = new StartMotionEstimator().add(raw)
     const result = calculateLiveStartMetrics(input, raw, motion, sample.timestamp)
     expect(result.ttlSeconds).not.toBeNull()
     expect(result.burnSeconds).toBe(30 - result.ttlSeconds!)
-    expect(calculateLiveStartMetrics(input, raw, { ...motion, nativeCourseDegrees: 180, positionCourseDegrees: 180 }, sample.timestamp).ttlSeconds).toBeNull()
+    expect(calculateLiveStartMetrics(input, raw, { ...motion!, courseDegrees: 180 }, sample.timestamp).ttlSeconds).toBeNull()
     expect(calculateLiveStartMetrics(input, raw, motion, sample.timestamp).ttlSeconds).not.toBeNull()
   })
   it('executes two tacks, one gybe and continuous speed and heading transitions', () => {

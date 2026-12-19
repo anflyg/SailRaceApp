@@ -49,11 +49,14 @@ try {
       window.runtime = runtime
       const reference = state.race ? { id: state.race, course: { windDirectionDegrees: state.course.windHeadingDegrees }, windMeasurement: state.course.windMeasurement } : null
       const liveRaceVmg = state.development ? { value: runtime.value } : undefined
+      const startMotion = { timestamp: state.gps.timestamp, speedKnots: state.gps.fusedSpeedKnots,
+        courseDegrees: state.gps.nativeCourseDegrees ?? state.gps.positionCourseDegrees,
+        speedError: 0.05, courseError: 2, approximate: false }
       return React.createElement(LanguageProvider, { language: 'sv', setLanguage() {} },
         state.tab === 'race' ? React.createElement(RaceDashboardView, { course: state.course, gps: state.gps, compassDisplayMode: 'normal', laylineAlphaDegrees: 90,
           recordingActive: state.race !== null, raceReference: reference,
           liveRaceVmg, raceWindReference: runtime.windReference }) : null,
-        React.createElement(StartTimerView, { course: state.course, gps: state.gps, filteredGps: state.gps,
+        React.createElement(StartTimerView, { course: state.course, gps: state.gps, startMotion,
           phoneToBowMeters: state.offset, selectedMinutes: 1, onSelectedMinutesChange() {} }))
     }
     root.render(React.createElement(Harness))

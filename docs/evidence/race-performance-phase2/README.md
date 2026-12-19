@@ -123,3 +123,20 @@ TACKWISE_GPS_DIAGNOSTIC=1 TACKWISE_IOS_BUILD_ONLY=1 npm run ios:vmg-test
 ```
 
 This selects a physical iPhone, builds development web assets, copies them without regenerating the native Swift package, and builds the Debug app. Build-only mode leaves the installed app and its race recordings alone. On-water behavior and callback cadence of the correction require physical testing.
+
+## Latency-critical Start follow-up
+
+Start now uses a separate transient motion estimate from the shared GPS fixes and Core Motion samples. The [technical design](../../architecture/start-motion-estimation.md) and [product behavior](../../product/tackwise-race.md#race-performance-phase-1-d7d8d9) document position confidence, maneuver boundaries, finite-line projection and approximate TTL/BURN. Sailing still uses the established VMG motion estimator.
+
+| Approach SOG | Countdown remaining at maneuver | First usable post-turn fix |
+| --- | ---: | ---: |
+| 1.5 kn | 15 s | 1st |
+| 2.6 kn, native uncertainty unavailable | 10 s | 2nd |
+| 4 kn, position only | 8 s | 2nd |
+| 6 kn, first post-turn native COG frozen | 5 s | 2nd |
+
+The rendered Start regression used one-second GPS fixes and two simulated raw HDG observations between fixes. It verified that the maneuver boundary clears the displayed projection before the next GPS update and that the recovered TTL is within one second of synthetic ground truth. It also checked acceleration, explicit approximate labels, BURN math, and five-second GPS expiry. These results establish simulator behavior at the tested cadence. Hardware cadence and on-water reliability remain to be verified.
+
+The rendered instrument suite covered both Sailing VMG paths, W0/Wvmg changes, complete race and recovery, countdown resynchronization, Start rejection and expiry, Setup, and wind instruments. The production web build and simulator asset isolation check passed.
+
+Xcode 27.3 built and ran the follow-up on the isolated iPhone 18 Pro simulator. Setup showed 20 synthetic fixes at each stage (native, bridge, processed) with zero unaccounted bridge receipts. The same worktree produced a signed Debug iPhone 15 build using the build-only command above. The signed bundle passed signature verification in a disposable copy. The connected iPhone app and its recordings were left untouched.
