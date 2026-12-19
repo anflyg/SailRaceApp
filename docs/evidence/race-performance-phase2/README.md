@@ -261,3 +261,45 @@ That path was not executed in this verification. It uses the existing app
 identifier. The missing 90-sample replay, physical sensor accuracy and
 on-water behavior remain open. The signed artifact is not a request for
 another physical walking test.
+
+### Physical 90-sample export replay
+
+The supplied 1353 export contains 90 chronological samples and a saved
+finite start segment approximately 26.1 m long. Its recording has native SOG
+in 90/90 samples and recorded fused SOG in 4/90. It contains horizontal
+accuracy, but no per-sample native speed accuracy, course accuracy, or HDG.
+The stored endpoints contain coordinates without capture-quality metadata.
+The export does not establish phone-to-bow offset or the live instrument
+state. Replay uses zero bow offset and treats endpoint quality as unknown.
+It evaluates the saved finite segment using the actual sample positions,
+timestamps, native SOG and COG, and horizontal accuracy.
+
+| Replay at each sample | Old estimator 0316fac | Corrected estimator 233c322 |
+| --- | ---: | ---: |
+| SOG available, accuracy fields omitted | 90/90 | 90/90 |
+| SOG available, synthetic 1.18 m/s and 42° uncertainty | 14/90 | 90/90 |
+| Prestart approximate TTL/BURN, omitted accuracy | 5/61 | 5/61 |
+| Prestart outside finite line, omitted accuracy | 19/61 | 22/61 |
+| Prestart course unavailable, omitted accuracy | 9/61 | 14/61 |
+| Prestart below minimum speed, omitted accuracy | 0/61 | 20/61 |
+| Prestart position unreliable, omitted accuracy | 28/61 | 0/61 |
+
+The five approximate predictions are calculated forward-ray intersections
+with the saved 26.1 m segment, using the estimator's available motion
+evidence. The 22 outside-line outcomes are valid projections that miss
+the finite segment ahead. The remaining 34 corrected outcomes are
+unsupported course or speed below the TTL floor. No TTL was forced in
+those cases. Across all 90 fixes, 37 horizontal accuracies were at most
+5 m and 53 were above 5 m through 8 m. The replay cannot establish the
+physical accuracy of the predicted intersections or the effect of a
+positive bow offset without concurrent HDG. Its five predictions do not
+prove what the iPhone displayed during the original recording.
+
+The native uncertainty values used in the second SOG row are synthetic
+sensitivity inputs taken from an earlier reported observation, not values
+present in this export. The old omitted-accuracy replay therefore does not
+reproduce the four recorded fused speeds. Its uncertainty sensitivity run
+produced 14/90 SOG rather than 4/90. These differences leave the exact
+historical sensor inputs and live outage unreconstructed. The corrected
+results support the agreed synthetic and replay acceptance checks; actual
+device sensor behavior and crossing accuracy remain for physical testing.
