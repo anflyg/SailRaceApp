@@ -13,6 +13,22 @@ heading APIs or raw magnetometer vectors are not robust enough for wind capture.
 
 ## Strategy by Use Case
 
+### Approved foundational motion inputs
+
+Position, scalar speed over ground (SOG), course over ground (COG) and
+true-north heading (HDG) are separate estimates. Each has its own quality and
+freshness assessment. Position quality does not automatically qualify SOG or
+COG; a course change or an HDG-detected maneuver may invalidate course
+direction evidence, but must never reset or invalidate scalar SOG. HDG remains
+available and independently assessed even when SOG or COG is unavailable.
+Steady SOG has a product accuracy target of ±0.3 kn. This is a target for
+observed performance, not a hard rejection threshold for individual native
+samples.
+
+VMG, wind indicators and Start TTL/BURN consume these inputs. Each consumer
+applies its own quality and freshness policy; one consumer's invalidation does
+not redefine the foundational estimates or another consumer's policy.
+
 ### While sailing (boat moving)
 
 - Boat speed uses GPS speed.
@@ -26,7 +42,10 @@ heading APIs or raw magnetometer vectors are not robust enough for wind capture.
   - Course marks A/B/K1/L1 are saved from current live GPS latitude/longitude.
   - Each course mark stores GPS accuracy at set time and is marked good/poor.
   - If GPS position is unavailable, no fake coordinate is saved and the point remains unset.
-- Start uses current GPS accuracy plus filtered speed/course over ground for TTL/BURN.
+- Start TTL/BURN uses its start-specific policy in
+  [start motion estimation](architecture/start-motion-estimation.md). Live
+  crossing may use horizontal accuracy up to 8 m; estimates above 5 m carry an
+  approximate indication. These live limits do not change start-mark capture.
 - GPS speed and course are smoothed over about 3 seconds. Course smoothing uses circular averaging.
 - Live and recorded VMG also require recent position-displacement evidence for the filtered GPS course. A conflicting direction or expired evidence withholds VMG until course support returns. This evidence is transient; Start retains its existing GPS course gate.
 - Segling keeps the 1.5 knot threshold for GPS-based VMG.

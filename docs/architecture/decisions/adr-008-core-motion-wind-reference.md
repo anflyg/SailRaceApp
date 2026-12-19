@@ -4,6 +4,32 @@ Status: accepted; physical validation pending.
 
 The former CLHeading accuracy requirement rejected valid Core Motion samples and does not directly characterize the fused back vector. Use a shared foreground CMDeviceMotion stream and xTrueNorthZVertical, with a four-second capture, fresh unique samples, coverage and spread checks as documented in [sensors](../../sensors.md). Stability does not guarantee absolute directional accuracy. GPS is independently validated for VMG.
 
+## Approved independent motion-input architecture
+
+Position, SOG, COG and HDG are independently estimated foundational inputs,
+each with separate quality and freshness. Course changes and HDG maneuver
+detection may invalidate directional evidence, never scalar SOG. HDG has no
+SOG/COG prerequisite. VMG, wind indicators and TTL/BURN are consumers with
+their own gates; consumer-specific rejection must not mutate the underlying
+input estimates. The steady SOG accuracy target is ±0.3 kn and is not a hard
+native-sample rejection threshold. Start TTL/BURN may use horizontal accuracy
+through 8 m, with `≈` indication above 5 m. Existing mark-capture rules remain
+unchanged. Wind-reference semantics, recording/export contracts and privacy
+constraints remain unchanged.
+
+## Implementation and verification status
+
+The current implementation has independent scalar SOG and direction paths in
+the shared GPS processing, a speed-independent Core Motion HDG path, a
+stability-gated Sailing VMG consumer and a responsive Start-specific motion
+consumer. Its existing live Start position gate is still 5 m; extending live
+TTL/BURN to accept positions through 8 m (and mark values above 5 m
+approximate) is approved policy that remains to be implemented and verified.
+The ±0.3 kn target is not established by existing synthetic regressions.
+Physical sensor accuracy, quality behavior across 5–8 m and independent
+consumer behavior remain pending verification. No recording schema, export
+field, persistence, cloud flow or privacy treatment is authorized to change.
+
 Persist `qualityModel: core-motion-v1` with new local wind metadata and local race export. Unmarked historical wind references may require remeasurement; other race data remains intact. No migration or parallel legacy quality model is provided. Races retain their locked post-gun wind snapshot. The existing cloud upload format is unchanged.
 
 Security and privacy: motion and race data are processed locally, with no new cloud storage, telemetry, logs or dependencies. GPS, location and race telemetry remain personal data under existing GDPR controls. This change adds no new data category or retention policy. CRA evidence consists of automated tests and the documented physical-device validation still required before release; simulator validation remains separate. `systemUptime` remains declared in the privacy manifest.

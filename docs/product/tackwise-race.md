@@ -116,6 +116,26 @@ New wind measurements use four seconds of Core Motion data and require at least 
 
 ## Race recording
 
+### Approved sensor quality architecture and status
+
+Position, scalar SOG, COG and HDG are independently estimated foundational
+inputs with independent quality and freshness. A course change or an HDG
+maneuver boundary can invalidate directional evidence, never scalar SOG. HDG
+remains independent of SOG and COG availability. VMG, wind indicators and
+Start TTL/BURN are consumers and apply their own quality/freshness policies.
+The steady SOG accuracy target is ±0.3 kn; it is not a hard native-sample
+rejection threshold.
+
+For live TTL/BURN, horizontal accuracy up to 8 m is permitted by the approved
+policy. Above 5 m, any displayed prediction must be marked approximate. This
+policy is for live crossing only: the existing start-mark capture rules remain
+unchanged. Current Start implementation still gates live position at 5 m, so
+the 5–8 m behavior is pending implementation and rendered/device verification.
+The accuracy target and independent loss/recovery behavior also remain pending
+physical verification. Existing wind-reference meaning, race recording and
+export formats, and privacy protections remain unchanged; no new persisted
+telemetry is authorized.
+
 Race telemetry is recorded locally and must not depend on cloud availability. Recorded data may include timestamp, position, accuracy, speed, course over ground, heading, sensor-derived values, course configuration and race events.
 
 Raw recordings remain local until synchronization succeeds.
