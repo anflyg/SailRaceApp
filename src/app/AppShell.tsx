@@ -1,3 +1,4 @@
+import { updateSailingSpeed, type SailingSpeedState } from '../features/race/sailingSpeed'
 import { currentVmg } from '../features/race/vmgDisplay'
 import { useRaceVmgWind } from '../hooks/useRaceVmgWind'
 import { localRaceVmgEnabled } from '../domain/raceVmgWind'
@@ -216,6 +217,19 @@ export function AppShell() {
   const deviceAttitudeDevice = useDeviceAttitude(!manualMode.enabled && (activeView === 'setup' || activeView === 'course' || activeView === 'timer' || activeView === 'race' || activeRaceId !== null))
   const liveGps = manualMode.enabled ? MANUAL_FIXTURES.liveGps : liveGpsDevice
   const filteredGps = manualMode.enabled ? MANUAL_FIXTURES.filteredGps : filteredGpsDevice
+  const [sailingSpeed, setSailingSpeed] = useState<SailingSpeedState | null>(null)
+  const speedObservation = manualMode.enabled ? null : deviceMotion?.scalarSpeed
+  useEffect(() => {
+    if (!speedObservation) return
+    setSailingSpeed(previous => updateSailingSpeed(previous, speedObservation.speedKnots, speedObservation.observedAt))
+  }, [speedObservation])
+  const currentSailingSpeed = speedObservation
+    ? updateSailingSpeed(sailingSpeed, speedObservation.speedKnots, speedObservation.observedAt)
+    : sailingSpeed
+  const displayedSailingSpeed = filteredGps.speedKnots === null ? null :
+    filteredGps.speedKnots === 0 ? 0 :
+    manualMode.enabled ? filteredGps.speedKnots :
+    currentSailingSpeed?.speed ?? filteredGps.speedKnots
   const [manualHeadingTime, setManualHeadingTime] = useState(Date.now)
   useEffect(() => {
     if (!manualMode.enabled) return
@@ -587,6 +601,7 @@ export function AppShell() {
       <RaceDashboardView
         course={course}
         gps={filteredGps}
+        displayedSpeedKnots={displayedSailingSpeed}
         heading={tacticalHeading}
         rollPitch={rollPitch}
         compassDisplayMode={compassDisplayMode}

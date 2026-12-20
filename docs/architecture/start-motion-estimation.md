@@ -52,3 +52,7 @@ Mark both values with `≈` when horizontal accuracy exceeds 5 m, the selected v
 ## Verification
 
 Run `node scripts/check-start-motion-ui.mjs` to exercise shared GPS ingestion, live maneuver invalidation, late tacks, acceleration and expiry in the rendered Start view. It uses synthetic positions and explicitly exercises qualified native, unknown-quality native, frozen COG and short-position evidence. The target is a useful estimate within 1–3 seconds after the maneuver when the sensors support it. Device sensor cadence and on-water error remain distinct from the deterministic results.
+
+## Sailing speed presentation
+
+Sailing maintains a transient exponential speed presentation with a three-second time constant based on elapsed time between accepted scalar speed observations. An accepted zero is immediate, and an observation after the existing speed freshness window starts a new presentation. The state lives above tab views. Live VMG uses the same displayed speed while retaining its existing course and wind eligibility gates. GPS estimation, Start calculations, recording and export use their existing inputs.

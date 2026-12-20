@@ -14,6 +14,7 @@ import type { CourseState, FilteredGpsReading, Race, RollPitchValues } from '../
 
 interface RaceDashboardViewProps {
   motionTime?: number
+  displayedSpeedKnots?: number | null
   liveRaceVmg?: { value: number | null }
   raceWindReference?: { w0: number; wvmg: number } | null
   course: CourseState
@@ -31,6 +32,7 @@ interface RaceDashboardViewProps {
 export function RaceDashboardView({
   course,
   motionTime,
+  displayedSpeedKnots,
   liveRaceVmg,
   raceWindReference = null,
   gps,
@@ -44,7 +46,7 @@ export function RaceDashboardView({
   raceReference = null,
 }: RaceDashboardViewProps) {
   const { t } = useTranslation()
-  const speedKnots = gps.speedKnots
+  const speedKnots = displayedSpeedKnots === undefined ? gps.speedKnots : displayedSpeedKnots
   const windReferenceCompatible = isUsableWindReference(course.windHeadingDegrees, course.windMeasurement)
   const [freshnessTick, setFreshnessTick] = useState(0)
   useEffect(() => {
@@ -78,7 +80,9 @@ export function RaceDashboardView({
     course.windMeasurement && course.windMeasurement.referenceFrame !== 'true-north' ? 'sailing.vmgNorth' :
     !windReferenceCompatible ? 'sailing.vmgQuality' :
     !matchesRace ? 'sailing.vmgRaceMismatch' : !freshVmgCourse ? 'sailing.vmgGps' : null
-  const velocityMadeGood = currentVmg(course, gps, raceReference, liveRaceVmg, motionTime)
+  const rawVmg = currentVmg(course, gps, raceReference, liveRaceVmg, motionTime)
+  const velocityMadeGood = rawVmg === null || speedKnots === null || gps.speedKnots === null ? null :
+    gps.speedKnots === 0 ? 0 : rawVmg * speedKnots / gps.speedKnots
   const reason = liveRaceVmg ? (velocityMadeGood === null ? legacyReason ?? 'sailing.vmgRaceMismatch' : null) : legacyReason
   const velocityValue = velocityMadeGood !== null ? formatSignedKnots(velocityMadeGood) : '--'
   const velocityLabel = t('sailing.vmgWind')

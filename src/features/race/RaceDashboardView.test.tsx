@@ -31,6 +31,22 @@ const gps: FilteredGpsReading = {
 }
 
 describe('RaceDashboardView instrument layout', () => {
+  it('uses the displayed speed for live VMG while preserving the availability gate', () => {
+    const now = Date.now()
+    const fresh = { ...gps, timestamp: now, presentationTimestamp: now, speedKnots: 6, courseDegrees: 180 }
+    const valid = { ...course, windHeadingDegrees: 180, windMeasurement: measurement(180) }
+    const render = (reading: FilteredGpsReading, vmg: number | null) => renderToStaticMarkup(
+      <LanguageProvider language="en" setLanguage={() => {}}>
+        <RaceDashboardView course={valid} gps={reading} displayedSpeedKnots={3}
+          liveRaceVmg={{ value: vmg }} compassDisplayMode="normal" laylineAlphaDegrees={90} />
+      </LanguageProvider>)
+    const html = render(fresh, -6)
+    expect(html).toContain('>3,0</span>')
+    expect(html).toContain('>-3,0</span>')
+    expect(render(fresh, null)).toContain('>--</span>')
+    expect(render({ ...fresh, courseReliable: false }, -6)).toContain('>--</span>')
+  })
+
   it('explains unavailable VMG without changing the metric label', () => {
     const fresh = { ...gps, timestamp: Date.now(), presentationTimestamp: Date.now() }
     const render = (current: CourseState, currentGps = fresh) => renderToStaticMarkup(

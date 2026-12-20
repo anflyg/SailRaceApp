@@ -387,3 +387,28 @@ The iPhone 15 Debug artifact built and its code signature passed verification
 without installation. The existing synthetic native race results above used
 the same estimator implementation. The full tack-by-tack tactical indicator
 matrix remains a separate verification limitation.
+
+### Sailing speed presentation filter
+
+A three-second exponential presentation filter uses the elapsed time between
+accepted scalar speed observations. The state remains active across tab
+navigation. An accepted stop is immediate and a new observation after the
+existing speed freshness window starts a new presentation. Sailing VMG uses
+the same presented SOG while its existing availability checks remain in force.
+
+A local replay of the 1442 recording used its 116 recorded fused-speed
+samples as observations. For 79 adjacent pairs separated by at most four
+seconds, mean absolute successive speed change fell from 0.1524 kn to
+0.0620 kn. This is a replay of recorded values, not a reconstruction of
+missing sensor uncertainty or on-water instrument behavior. No recording
+or location data is included in this repository.
+
+The native iPhone 18 Pro simulator exercised synthetic speed and heading
+observations through the app shell. Acceleration showed 4.3 kn on the first
+accepted change from 3.9 kn toward 5.8 kn; after a tab change the value
+continued to 5.5 kn. A subsequent accepted deceleration showed 5.4 kn and
+an accepted stop immediately showed 0.0 kn. Displayed VMG stayed within
+displayed SOG in the measured acceleration and deceleration cases. The full
+tactical matrix passed 1,412 checks, including GPS gaps, both tacks, D12,
+and positive two-metre bow compensation. The native tests inject synthetic
+sensor observations and do not establish physical sensor or on-water behavior.
