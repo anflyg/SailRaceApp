@@ -5,6 +5,14 @@ Implemented from fresh main `7a7f7ef3a8224b8df1d923562b309bb26c6d3d30` in
 Authority: documentation-only PR #84, delivery-plan Phase 1 and D7/D8/D9/ADR-011.
 No changes to PR #84, Wvmg, race logging, cloud API or raw-v1 contracts.
 
+## Relation to the wind and speed follow-up
+
+This PR records Phase 1 behavior at its own head. [PR #84](https://github.com/anflyg/SailRaceApp/pull/84) contains the approved W0, Wtactical and Wvmg product decisions and proposed ADR-010. [PR #86](https://github.com/anflyg/SailRaceApp/pull/86), stacked on this PR, adds the development-only in-memory W0/Wvmg runtime and the approved three-second Sailing speed presentation filter. The latter uses elapsed time between accepted SOG observations and supplies the same displayed SOG to live VMG. The Phase 1 evidence below remains historical evidence for this branch.
+
+W0 is the first approved race-bound wind origin. Wtactical supports the existing tactical cues. Wvmg starts at W0 and changes on successful stable-tack acceptance; the D12 marker is the signed, clamped Wvmg − W0 difference. With W0 000°, alpha 80° and accepted port mean HDG 050°, Wvmg is 010° and D12 is +10°. At displayed SOG 4 kn and COG 045°, VMG is 2.83 kn using W0 and 3.28 kn using Wvmg.
+
+PR #86 reports synthetic and native-simulator verification of its live runtime and presentation. Production Wvmg activation, durable recovery/history, recording and analysis parity, and physical/on-water acceptance remain outstanding. This Phase 1 PR does not implement those later features.
+
 ## Local decisions and data boundary
 
 - Local existing app-settings storage: default 0 m, valid 0–15 m, 0.1 m entry.
