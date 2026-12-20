@@ -29,7 +29,7 @@ function fixture(wind = 180) {
   return { runtime, origin, step, feed }
 }
 
-describe('race-scoped development VMG wind', () => {
+describe('race-scoped VMG wind', () => {
   it.each([[145, 190], [235, 190], [359, 44], [1, 316]])('accepts circular mean HDG %s as %s on either tack', (hdg, expected) => {
     const wind = hdg === 359 ? 45 : hdg === 1 ? 315 : 180
     const f = fixture(wind)

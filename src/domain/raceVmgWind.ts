@@ -5,7 +5,7 @@ import { createWindInstrumentState, stepWindInstrument } from './windShiftInstru
 import { isFreshTacticalHeading, type TacticalHeading } from './tacticalHeading'
 import type { CourseState, FilteredGpsReading } from '../types'
 
-/** Development-only, transient state. No checkpoint/history or ownership inference on recovery. */
+/** Transient state. No checkpoint/history or ownership inference on recovery. */
 export class RaceVmgWind {
   private raceId: string | null = null
   private owner: string | null = null
