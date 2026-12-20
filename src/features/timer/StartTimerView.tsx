@@ -1,3 +1,4 @@
+import { countdownPhrase, speak, startSignal } from '../../services/spokenAccessibility'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { WatchCountdown, watchAvailable, type WatchAction, type WatchPhase } from '../../services/watchCountdown'
 import { runCountdownAction } from './countdownActions'
@@ -23,6 +24,7 @@ function formatTime(seconds: number) {
 }
 
 interface StartTimerViewProps {
+  spokenCountdown?: boolean
   heading?: TacticalHeading
   phoneToBowMeters?: number
   selectedMinutes: CountdownDuration
@@ -65,6 +67,7 @@ function formatBurnSeconds(value: number): string {
 
 export function StartTimerView({
   selectedMinutes,
+  spokenCountdown = false,
   heading = NO_TACTICAL_HEADING,
   phoneToBowMeters = 0,
   course,
@@ -82,9 +85,22 @@ export function StartTimerView({
   watchEnabled = false,
   autoStart = false,
 }: StartTimerViewProps) {
-  const { t } = useTranslation()
+  const { t, language } = useTranslation()
   const { seconds, status, toggle, pause, reset } = useCountdown(selectedMinutes * 60)
   const [, refreshMotionAge] = useState(0)
+  const previousCountdown = useRef({ seconds, status })
+  useEffect(() => {
+    const previous = previousCountdown.current
+    previousCountdown.current = { seconds, status }
+    if (!spokenCountdown || status !== 'running') return
+    const started = previous.status === 'stopped' && seconds > 0
+    if (!started && (previous.status !== 'running' || seconds >= previous.seconds)) return
+    if (seconds === 0) startSignal()
+    else {
+      const phrase = countdownPhrase(seconds, language)
+      if (phrase) speak(phrase, language)
+    }
+  }, [seconds, status, spokenCountdown, language])
   useEffect(() => {
     if (status !== 'running' || gps.timestamp === null) return
     const age = Date.now() - gps.timestamp

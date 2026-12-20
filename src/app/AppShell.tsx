@@ -205,6 +205,7 @@ export function AppShell() {
   const [language, setLanguage] = useState<AppLanguage>(() => loadAppSettings().language)
   const [compassDisplayMode, setCompassDisplayMode] = useState<CompassDisplayMode>(() => loadAppSettings().compassDisplayMode)
   const [phoneToBowMeters, setPhoneToBowMeters] = useState(() => loadAppSettings().phoneToBowMeters)
+  const [speechSettings, setSpeechSettings] = useState(() => loadAppSettings().speech)
   const [windShiftDegreesPerDot, setWindShiftDegreesPerDot] = useState(() => loadAppSettings().windShiftDegreesPerDot)
   const { heading: nativeHeading, maneuverHeading } = useTacticalHeading(!manualMode.enabled && !simulationMode.enabled && (activeView === 'race' || activeView === 'course' || activeView === 'timer' || activeRaceId !== null))
   const { gps: liveGpsDevice, motion: deviceMotion, startMotion } = useLiveGps(
@@ -345,8 +346,9 @@ export function AppShell() {
       compassDisplayMode,
       windShiftDegreesPerDot,
       phoneToBowMeters,
+      speech: speechSettings,
     })
-  }, [phoneToBowMeters, compassDisplayMode, language, laylineAlphaDegrees, laylineEnabled, manualMode.enabled, simulationLaylineSettings, windShiftDegreesPerDot])
+  }, [phoneToBowMeters, compassDisplayMode, language, laylineAlphaDegrees, laylineEnabled, manualMode.enabled, simulationLaylineSettings, windShiftDegreesPerDot, speechSettings])
 
   const handleManualViewChange = useCallback((nextView: AppView) => {
     if (isNavigationLocked && nextView !== activeView) {
@@ -550,6 +552,8 @@ export function AppShell() {
   const activeViewContent = {
     setup: (
       <SetupView
+        speechSettings={speechSettings}
+        onSpeechSettingsChange={setSpeechSettings}
         gps={liveGps}
         attitude={deviceAttitude}
         rollPitch={rollPitch}
@@ -578,6 +582,7 @@ export function AppShell() {
     ),
     timer: (
       <StartTimerView
+        spokenCountdown={speechSettings.countdown}
         key={timerResetVersion}
         watchEnabled={!recoveryPending && !endRaceDialogOpen}
         selectedMinutes={selectedCountdownMinutes}
@@ -600,6 +605,8 @@ export function AppShell() {
     ),
     race: (
       <RaceDashboardView
+        speechSettings={speechSettings}
+        windShiftDegreesPerDot={windShiftDegreesPerDot}
         course={course}
         gps={filteredGps}
         displayedSpeedKnots={displayedSailingSpeed}

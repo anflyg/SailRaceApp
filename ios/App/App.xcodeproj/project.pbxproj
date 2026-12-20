@@ -50,6 +50,7 @@ A82500000000000000000002 = {isa = PBXBuildFile; fileRef = A825000000000000000000
 A82500000000000000000003 = {isa = PBXBuildFile; fileRef = AA5541000000000000000009; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); };};
 A82500000000000000000004 = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = "$(CONTENTS_FOLDER_PATH)/Watch"; dstSubfolderSpec = 16; files = (A82500000000000000000003,); name = "Embed Watch Content"; runOnlyForDeploymentPostprocessing = 0;};
 /* Begin PBXBuildFile section */
+		A83300000000000000000001 /* CountdownZero.wav in Resources */ = {isa = PBXBuildFile; fileRef = AA5541000000000000000007 /* CountdownZero.wav */; };
 		A82400000000000000000001 /* WindHeadingMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = A82400000000000000000002 /* WindHeadingMath.swift */; };
 		A82300000000000000000001 /* WindSampleFreshness.swift in Sources */ = {isa = PBXBuildFile; fileRef = A82300000000000000000002 /* WindSampleFreshness.swift */; };
 		A82300000000000000000003 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A82300000000000000000004 /* PrivacyInfo.xcprivacy */; };
@@ -207,6 +208,7 @@ A82500000000000000000004 = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147
 			buildActionMask = 2147483647;
 			files = (
 				504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */,
+				A83300000000000000000001 /* CountdownZero.wav in Resources */,
 				A82300000000000000000003 /* PrivacyInfo.xcprivacy in Resources */,
 				50B271D11FEDC1A000F3C39B /* public in Resources */,
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,

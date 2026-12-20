@@ -2,6 +2,7 @@ export type AppLanguage = 'sv' | 'en'
 
 export const translations = {
   sv: {
+    'speech.title': 'HJÄLPMEDEL', 'speech.speed': 'Läs upp fart', 'speech.vmg': 'Läs upp VMG', 'speech.heading': 'Läs upp kurs', 'speech.interval': 'Intervall', 'speech.seconds': 'sekunder', 'speech.windShift': 'Läs upp lovning och fallning', 'speech.countdown': 'Läs upp startnedräkning',
     "setup.phoneToBow": "Telefon till för (m, 0–15)",
     "course.bowCapture": "Tryck A/B när fören är vid märket. Ändrat avstånd påverkar inte sparade punkter; radera och fånga dem igen vid behov. GPS-osäkerheten kvarstår.",
     "start.status.heading_unavailable": "Aktuell tillförlitlig HDG saknas",
@@ -93,6 +94,7 @@ export const translations = {
     'analysis.noStartTime': 'Ingen starttid beräknad', 'analysis.earlyRisk': 'tidig / risk för tjuvstart', 'analysis.late': 'sen', 'analysis.onLine': '0 s på linjen', 'analysis.startStatusOk': 'Tydlig linjepassage hittades i startfönstret.', 'analysis.startStatusUncertain': 'Passagen hittades, men sample-gap eller GPS accuracy gör resultatet osäkert.', 'analysis.startLineMissing': 'Startlinje saknas.', 'analysis.startGunMissing': 'Startskott saknas.', 'analysis.notEnoughSamples': 'För få datapunkter i startfönstret.', 'analysis.noCrossing': 'Ingen tydlig linjepassage hittades.',
   },
   en: {
+    'speech.title': 'ACCESSIBILITY', 'speech.speed': 'Speak speed', 'speech.vmg': 'Speak VMG', 'speech.heading': 'Speak heading', 'speech.interval': 'Interval', 'speech.seconds': 'seconds', 'speech.windShift': 'Speak lifts and headers', 'speech.countdown': 'Speak start countdown',
     "setup.phoneToBow": "Phone to bow (m, 0–15)",
     "course.bowCapture": "Tap A/B when the bow is at the mark. Changing distance leaves saved points unchanged; clear and recapture them if needed. GPS uncertainty remains.",
     "start.status.heading_unavailable": "Current reliable HDG unavailable",

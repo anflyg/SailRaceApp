@@ -1,6 +1,6 @@
 # TackWise Race — Accessibility and spoken sailing controls
 
-**Status:** Owner-approved product requirements for future implementation (2026-11-22). **Not implemented, verified or release-approved by this document.**
+**Status:** Owner-approved product requirements (2026-11-22). Automatic spoken Sailing and Start features are implemented in this draft; physical audio validation and release approval remain outstanding. Siri/App Intents remain unimplemented.
 
 **Scope:** TackWise Race on iPhone. The iPhone remains mounted on the mast in its normal orientation, which is required for the intended sensor/heading references. Apple Watch remains optional and is not required or part of this feature scope.
 
@@ -94,4 +94,4 @@ Before coding, inspect only relevant current UI/actions and the latest approved 
 5. AVSpeechSynthesizer speech queue behavior, selected intervals, fast wind-shift changes, language/decimal pronunciation, no uncontrolled audio backlog, and speaker/AirPods output and start-horn timing.
 6. Data-minimization, audio/privacy disclosures and any CRA/security evidence needed for the actual native implementation; physical-device verification is required for sensor and Siri behavior.
 
-**Implementation is intentionally deferred.** This document authorizes neither code work nor a release, merge, production deployment, extra data collection or an Apple Watch implementation. Changes to previously approved architecture require separate review.
+**Siri/App Intents implementation remains deferred.** This document does not authorize a release, merge, production deployment, extra data collection or an Apple Watch implementation. Changes to previously approved architecture require separate review.
