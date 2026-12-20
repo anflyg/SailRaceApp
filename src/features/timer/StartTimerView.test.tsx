@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { LanguageProvider } from '../../i18n/LanguageContext'
 import { translations } from '../../i18n/translations'
-import type { CourseState, FilteredGpsReading, LiveGpsReading } from '../../types'
+import type { CourseState, LiveGpsReading } from '../../types'
 import { StartTimerView } from './StartTimerView'
 
 const course: CourseState = {
@@ -13,17 +13,12 @@ const gps: LiveGpsReading = {
   status: 'idle', error: null, latitude: null, longitude: null, accuracyMeters: null,
   speedKnots: null, courseDegrees: null, courseReliable: false, timestamp: null,
 }
-const filteredGps: FilteredGpsReading = {
-  ...gps, nativeCourseDegrees: null, positionCourseDegrees: null, fusedCourseDegrees: null,
-  nativeSpeedKnots: null, positionSpeedKnots: null, fusedSpeedKnots: null,
-  sampleCount: 0, displayCourseDegrees: null, presentationTimestamp: null,
-}
 
 describe('StartTimerView recording controls', () => {
   it('shows the stop control without status while the timer is stopped and recording is active', () => {
     const html = renderToStaticMarkup(
       <LanguageProvider language="sv" setLanguage={() => {}}>
-        <StartTimerView selectedMinutes={5} course={course} gps={gps} filteredGps={filteredGps}
+        <StartTimerView selectedMinutes={5} course={course} gps={gps} startMotion={null}
           onSelectedMinutesChange={() => {}} recordingActive onStopRecording={() => {}} />
       </LanguageProvider>,
     )
@@ -36,7 +31,7 @@ describe('StartTimerView recording controls', () => {
   it('hides saved recording messages from Start while the timer is stopped', () => {
     const html = renderToStaticMarkup(
       <LanguageProvider language="sv" setLanguage={() => {}}>
-        <StartTimerView selectedMinutes={5} course={course} gps={gps} filteredGps={filteredGps}
+        <StartTimerView selectedMinutes={5} course={course} gps={gps} startMotion={null}
           onSelectedMinutesChange={() => {}} recordingMessageKey="recording.saved" />
       </LanguageProvider>,
     )

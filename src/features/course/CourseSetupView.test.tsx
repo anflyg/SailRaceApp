@@ -66,12 +66,17 @@ describe('wind VMG acceptance feedback in Course', () => {
     expect(html).toContain(language === 'sv' ? 'geografisk nord' : 'true north')
     expect(html).toContain(language === 'sv' ? 'För få giltiga' : 'Too few valid')
   })
-  it('clearly approves a good, consistent true-north measurement and separates the GPS check', () => {
+  it('keeps an approved measurement without rendering the removed VMG panel', () => {
     const html = renderCourse({ ...emptyCourse, windHeadingDegrees: 350.1, windMeasurement: measurement() })
-    expect(html).toContain('GODKÄND FÖR VMG')
-    expect(html).toContain('GPS-kurs och GPS-fart kontrolleras separat')
-    expect(html).toContain('Stabilitet/spridning 0,62°')
-    expect(html).toContain('Mät igen')
+    expect(html).not.toContain('GODKÄND FÖR VMG')
+    expect(html).not.toContain('APPROVED FOR VMG')
+    expect(html).not.toContain('GPS-kurs och GPS-fart kontrolleras separat')
+    expect(html).not.toContain('Stabilitet/spridning 0,62°')
+    expect(html).not.toContain('Mät igen')
+    expect(html).not.toContain('Measure again')
+    expect(html).not.toContain('course-wind-feedback')
+    expect(html).toContain('wind-arrow-button set')
+    expect(html).toContain('course-display-debug')
   })
 
   it('omits rejected wind feedback in English', () => {
@@ -105,18 +110,20 @@ describe('wind VMG acceptance feedback in Course', () => {
     expect(html).toContain('wind-arrow-button')
   })
 
-  it('accepts a short saved result with the new model', () => {
+  it('keeps a short saved result with the new model without adding a panel', () => {
     const html = renderCourse({ ...emptyCourse, windHeadingDegrees: 350.1, windMeasurement: measurement({ sampleCount: 12 }) })
-    expect(html).toContain('class="course-wind-feedback approved"')
+    expect(html).not.toContain('course-wind-feedback')
+    expect(html).toContain('wind-arrow-button set')
   })
 
-  it('shows the saved acceptance status after a recovered race restores its wind metadata', () => {
+  it('preserves restored wind metadata without rendering the removed panel', () => {
     // Recovery restores the persisted course and windMeasurement into CourseState.
     const restoredCourse = { ...emptyCourse, windHeadingDegrees: 350.1, windMeasurement: measurement() }
     const html = renderCourse(restoredCourse)
-    expect(html).toContain('GODKÄND FÖR VMG')
-    expect(html).toContain('350,1°')
-    expect(html).toContain('Spridning')
+    expect(html).not.toContain('GODKÄND FÖR VMG')
+    expect(html).not.toContain('Mät igen')
+    expect(html).not.toContain('course-wind-feedback')
+    expect(html).toContain('Vind satt: 350°')
   })
 
   it('rejects inconsistent saved direction and measurement metadata', () => {
@@ -124,5 +131,25 @@ describe('wind VMG acceptance feedback in Course', () => {
     expect(html).not.toContain('EJ GODKÄND FÖR VMG')
     expect(html).not.toContain('Mätningens riktning eller metadata är ofullständig eller stämmer inte överens.')
     expect(html).not.toContain('course-wind-feedback')
+  })
+})
+
+describe('Course start advantage', () => {
+  const course: CourseState = { points: { ...emptyCourse.points,
+    startA: { latitude: 0, longitude: 0, quality: 'good' },
+    startB: { latitude: Math.sin(Math.PI / 30) / 1113.2, longitude: Math.cos(Math.PI / 30) / 1113.2, quality: 'good' } },
+    windHeadingDegrees: 0, windMeasurement: measurement({ headingDegrees: 0, selectedHeadingDegrees: 0 }) }
+  it('shows original approved Course wind bias and bow-at-mark guidance', () => {
+    expect(renderCourse(course)).toContain('B-änden gynnad, 6°')
+    expect(renderCourse(course, 'en')).toContain('B end favored, 6°')
+    expect(renderCourse(course, 'en')).toContain('when the bow is at the mark')
+    expect(renderCourse(course, 'en')).toContain('Changing distance leaves saved points unchanged')
+    expect(renderCourse({ ...course, windHeadingDegrees: 180, windMeasurement: measurement({ headingDegrees: 180, selectedHeadingDegrees: 180 }) })).toContain('A-änden gynnad, 6°')
+  })
+  it('withholds rejected wind and warns for poor endpoints', () => {
+    expect(renderCourse({ ...course, windMeasurement: measurement({ quality: 'poor' }) })).not.toContain('class="start-advantage"')
+    const poor = { ...course, points: { ...course.points, startB: { ...course.points.startB!, quality: 'poor' as const } } }
+    expect(renderCourse(poor, 'en')).toContain('poor GPS endpoints')
+    expect(renderCourse(poor)).not.toContain('class="start-advantage"')
   })
 })

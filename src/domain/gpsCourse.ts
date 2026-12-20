@@ -1,5 +1,6 @@
 import { calculateBearingDegrees } from './navigation'
 import { normalizeDegrees, shortestAngleDeltaDegrees } from './angles'
+import { calculatePositionSpeedKnots } from './gpsSpeed'
 
 export const GPS_COURSE_MIN_DISPLACEMENT_METERS = 5
 export const GPS_COURSE_MIN_SPEED_KNOTS = 1.5
@@ -9,6 +10,39 @@ export const GPS_COURSE_MAX_BASELINE_MS = 5000
 export const GPS_COURSE_CONSISTENCY_DEGREES = 15
 export const GPS_COURSE_NATIVE_SPIKE_DEGREES = 45
 export const GPS_COURSE_OVERRIDE_OBSERVATIONS = 3
+export const GPS_VMG_COURSE_EVIDENCE_MAX_AGE_MS = 5000
+
+export interface VmgCourseEvidence { supportedAt: number | null; supportedCourse: number | null }
+
+/** Position evidence is independent of the reported speed and never persisted. */
+export function supportedPositionCourseDegrees(previous: GpsCoursePosition | null, current: GpsCoursePosition): number | null {
+  if (!isReliablePosition(previous) || !isReliablePosition(current)) return null
+  const elapsed = current.timestamp - previous.timestamp
+  if (elapsed < GPS_COURSE_MIN_BASELINE_MS || elapsed > GPS_COURSE_MAX_BASELINE_MS) return null
+  const positionSpeed = calculatePositionSpeedKnots(previous, current)
+  if (positionSpeed === null || positionSpeed / 1.943844 * elapsed / 1000 < GPS_COURSE_MIN_DISPLACEMENT_METERS) return null
+  return calculateBearingDegrees(previous, current)
+}
+
+export function updateVmgCourseEvidence(state: VmgCourseEvidence, timestamp: number | null, course: number | null, positionCourse: number | null): boolean {
+  if (timestamp === null || !Number.isFinite(timestamp) || course === null || !Number.isFinite(course)) {
+    state.supportedAt = null
+    state.supportedCourse = null
+    return false
+  }
+  if (positionCourse !== null) {
+    if (Math.abs(shortestAngleDeltaDegrees(positionCourse, course)) > GPS_COURSE_CONSISTENCY_DEGREES) {
+      state.supportedAt = null
+      state.supportedCourse = null
+      return false
+    }
+    state.supportedAt = timestamp
+    state.supportedCourse = positionCourse
+  }
+  return state.supportedAt !== null && state.supportedCourse !== null && timestamp >= state.supportedAt &&
+    timestamp - state.supportedAt <= GPS_VMG_COURSE_EVIDENCE_MAX_AGE_MS &&
+    Math.abs(shortestAngleDeltaDegrees(state.supportedCourse, course)) <= GPS_COURSE_CONSISTENCY_DEGREES
+}
 
 export interface GpsCoursePosition {
   latitude: number | null

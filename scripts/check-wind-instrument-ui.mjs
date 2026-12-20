@@ -15,28 +15,27 @@ try {
     const { default: React } = await import('/node_modules/.vite/deps/react.js')
     const { default: { createRoot } } = await import('/node_modules/.vite/deps/react-dom_client.js')
     const { useWindShiftInstrumentOutput } = await import('/src/features/race/WindShiftInstruments.tsx')
-    const measurement = () => ({ headingDegrees: 180, selectedHeadingDegrees: 180, selectedHeadingSource: 'back-vector-row', sampleCount: 40, referenceFrame: 'true-north', quality: 'good', accuracyDegrees: 2, spreadDegrees: 1, nativeDebug: null })
-    let props = { visible: true, raceId: 'race-1', gun: null, heading: 135, measurement: measurement() }
+    const measurement = () => ({ headingDegrees: 180, selectedHeadingDegrees: 180, selectedHeadingSource: 'back-vector-row', qualityModel: 'core-motion-v1', sampleCount: 40, referenceFrame: 'true-north', quality: 'good', accuracyDegrees: 2, spreadDegrees: 1, nativeDebug: null })
+    let props = { visible: true, raceId: 'race-1', gun: null, heading: 135, timestamp: Date.now(), measurement: measurement() }
     const container = document.createElement('div')
     container.id = 'wind-test'
     document.body.append(container)
     const root = createRoot(container)
     function App(p) {
-      const now = Date.now()
       const course = { points: { startA: null, startB: null, kryss1: null, lans1: null }, windHeadingDegrees: 180, windMeasurement: p.measurement }
-      const gps = { courseReliable: true, speedKnots: 6, displayCourseDegrees: p.heading, timestamp: now, presentationTimestamp: now }
-      const result = useWindShiftInstrumentOutput(course, gps, 90, p.gun, p.raceId)
+      const heading = { degrees: p.heading, timestamp: p.timestamp }
+      const result = useWindShiftInstrumentOutput(course, heading, 90, 5, p.gun, p.raceId)
       return React.createElement('div', { 'data-output': JSON.stringify({ position: result.scalePositionDegrees, phase: result.state.phase, referenced: result.isReferenced, lift: result.liftDots }) }, p.visible ? 'Sailing' : 'Course')
     }
     window.windTest = {
-      update: patch => { props = { ...props, ...patch }; root.render(React.createElement(App, props)) },
+      update: patch => { props = { ...props, ...patch, timestamp: Date.now() }; root.render(React.createElement(App, props)) },
       remeasure: () => { props = { ...props, measurement: measurement() }; root.render(React.createElement(App, props)) },
     }
     window.windTest.update({})
   })
   const output = async () => JSON.parse(await page.locator('#wind-test [data-output]').getAttribute('data-output'))
   const update = patch => page.evaluate(value => window.windTest.update(value), patch)
-  const tick = async () => { await page.clock.runFor(1000); await update({}) }
+  const tick = async () => { await page.clock.runFor(1000); await update({}); await page.waitForTimeout(1) }
   await page.waitForFunction(() => JSON.parse(document.querySelector('#wind-test [data-output]').dataset.output).position === 0)
   for (let i = 0; i < 10; i++) await tick()
   assert.equal((await output()).phase, 'seeking')

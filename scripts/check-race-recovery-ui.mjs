@@ -11,9 +11,13 @@ try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
   await context.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort())
   await context.addInitScript(() => {
-    const initial = Date.now()
-    const position = () => ({ timestamp: Date.now(), coords: { latitude: (Date.now() - initial) / 1000 * 3 / 111320,
-      longitude: 0, accuracy: 2, speed: 3, heading: 0, altitude: null, altitudeAccuracy: null } })
+    let initial
+    const position = () => {
+      const timestamp = Date.now()
+      initial ??= timestamp
+      return { timestamp, coords: { latitude: (timestamp - initial) / 1000 * 3 / 111320,
+        longitude: 0, accuracy: 2, speed: 3, heading: 0, altitude: null, altitudeAccuracy: null } }
+    }
     Object.defineProperty(navigator, 'geolocation', { value: {
       getCurrentPosition: success => success(position()),
       watchPosition: success => { success(position()); return setInterval(() => success(position()), 1000) },
@@ -24,7 +28,12 @@ try {
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') })
-  const advance = seconds => page.clock.runFor(seconds * 1000)
+  const advance = async seconds => {
+    for (let second = 0; second < seconds; second++) {
+      await page.clock.runFor(1000)
+      await page.waitForTimeout(1)
+    }
+  }
   const navigate = name => page.getByRole('button', { name, exact: true }).click()
   const timer = page.locator('.timer-display')
   const stop = page.locator('.recording-stop-button')
@@ -35,7 +44,14 @@ try {
     logger: JSON.parse(localStorage.getItem('aster-race:race-logger:v1') || '{"activeRaceId":null}'),
     races: JSON.parse(localStorage.getItem('aster-race:race-storage:v1') || '{"racesById":{}}').racesById,
   }))
-  const reopen = async () => { await page.reload(); await advance(2); await page.locator('.aster-race-splash').waitFor({ state: 'detached' }); await recovery.waitFor({ state: 'visible' }) }
+  const reopen = async () => {
+    // Emulate termination without the background callback that would close a checkpointed race on restart.
+    await page.evaluate(() => Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' }))
+    await page.reload()
+    await advance(2)
+    await page.locator('.aster-race-splash').waitFor({ state: 'detached' })
+    await recovery.waitFor({ state: 'visible' })
+  }
 
   await page.goto('http://127.0.0.1:5190/')
   await advance(12)
@@ -56,7 +72,7 @@ try {
     const key = 'aster-race:race-storage:v1'
     const storage = JSON.parse(localStorage.getItem(key))
     storage.racesById[id].course = { startLine: { port: { latitude: 0, longitude: 0 }, starboard: { latitude: 0, longitude: 0.001 } }, windDirectionDegrees: 0 }
-    storage.racesById[id].windMeasurement = { headingDegrees: 0, selectedHeadingDegrees: 0, selectedHeadingSource: 'back-vector-row', sampleCount: 40, referenceFrame: 'true-north', quality: 'good', accuracyDegrees: 2, spreadDegrees: 1, nativeDebug: null }
+    storage.racesById[id].windMeasurement = { qualityModel: 'core-motion-v1', headingDegrees: 0, selectedHeadingDegrees: 0, selectedHeadingSource: 'back-vector-row', sampleCount: 40, referenceFrame: 'true-north', quality: 'good', accuracyDegrees: 2, spreadDegrees: 1, nativeDebug: null }
     localStorage.setItem(key, JSON.stringify(storage))
   }, first)
   await reopen()

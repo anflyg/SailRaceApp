@@ -1,6 +1,7 @@
 import UIKit
 import Capacitor
 import CoreMotion
+import CoreLocation
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -61,9 +62,134 @@ class AppBridgeViewController: CAPBridgeViewController {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(WindHeadingPlugin())
         bridge?.registerPluginInstance(TackWiseAuthPlugin())
+        bridge?.registerPluginInstance(WatchCountdownPlugin())
         bridge?.registerPluginInstance(TackWiseAppInfoPlugin())
+        #if DEBUG
+        bridge?.registerPluginInstance(TackWiseGpsDiagnosticPlugin())
+        #endif
     }
 }
+
+#if DEBUG
+@objc(TackWiseGpsDiagnosticPlugin)
+public class TackWiseGpsDiagnosticPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDelegate {
+    public let identifier = "TackWiseGpsDiagnosticPlugin"
+    public let jsName = "TackWiseGpsDiagnostic"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "permission", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "stats", returnType: CAPPluginReturnPromise)
+    ]
+    private lazy var manager = CLLocationManager()
+    private var permissionCalls: [CAPPluginCall] = []
+    private var session: String?
+    private var callbacks = 0
+    private var samples = 0
+    private var batches = 0
+    private var activeSince: TimeInterval?
+    private var activeSeconds: TimeInterval = 0
+
+    public override func load() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            manager.delegate = self
+            manager.desiredAccuracy = kCLLocationAccuracyBest
+            NotificationCenter.default.addObserver(self, selector: #selector(pauseLocation),
+                                                   name: UIApplication.didEnterBackgroundNotification, object: nil)
+            NotificationCenter.default.addObserver(self, selector: #selector(resumeLocation),
+                                                   name: UIApplication.didBecomeActiveNotification, object: nil)
+        }
+    }
+
+    @objc func permission(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            if self.manager.authorizationStatus == .notDetermined {
+                self.permissionCalls.append(call)
+                if self.permissionCalls.count == 1 { self.manager.requestWhenInUseAuthorization() }
+            } else {
+                call.resolve(["granted": self.authorized])
+            }
+        }
+    }
+
+    private var authorized: Bool {
+        manager.authorizationStatus == .authorizedAlways || manager.authorizationStatus == .authorizedWhenInUse
+    }
+
+    public func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        guard manager.authorizationStatus != .notDetermined else { return }
+        let pending = permissionCalls
+        permissionCalls.removeAll()
+        for call in pending { call.resolve(["granted": authorized]) }
+        if !authorized { pauseLocation() }
+    }
+
+    @objc func start(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard let session = call.getString("session"), self.authorized else { call.reject("gps_permission_denied"); return }
+            self.session = session
+            self.resumeLocation()
+            call.resolve()
+        }
+    }
+
+    @objc func stop(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            if self.session == call.getString("session") {
+                self.session = nil
+                self.pauseLocation()
+            }
+            call.resolve()
+        }
+    }
+
+    @objc private func pauseLocation() {
+        guard let since = activeSince else { return }
+        activeSeconds += ProcessInfo.processInfo.systemUptime - since
+        activeSince = nil
+        manager.stopUpdatingLocation()
+    }
+
+    @objc private func resumeLocation() {
+        guard session != nil, activeSince == nil, authorized, UIApplication.shared.applicationState != .background else { return }
+        activeSince = ProcessInfo.processInfo.systemUptime
+        manager.startUpdatingLocation()
+    }
+
+    @objc func stats(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let elapsed = self.activeSeconds + (self.activeSince.map { ProcessInfo.processInfo.systemUptime - $0 } ?? 0)
+            call.resolve(["callbacks": self.callbacks, "samples": self.samples, "batches": self.batches, "elapsedSeconds": elapsed])
+        }
+    }
+
+    public func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        guard let session, activeSince != nil else { return }
+        callbacks += 1
+        samples += locations.count
+        if locations.count > 1 { batches += 1 }
+        for location in locations.sorted(by: { $0.timestamp < $1.timestamp }) {
+            notifyListeners("location", data: [
+                "session": session,
+                "latitude": location.coordinate.latitude,
+                "longitude": location.coordinate.longitude,
+                "accuracyMeters": location.horizontalAccuracy,
+                "speedMetersPerSecond": location.speed >= 0 ? location.speed as Any : NSNull(),
+                "courseDegrees": location.course >= 0 ? location.course as Any : NSNull(),
+                "speedAccuracyMetersPerSecond": location.speedAccuracy >= 0 ? location.speedAccuracy as Any : NSNull(),
+                "courseAccuracyDegrees": location.courseAccuracy >= 0 ? location.courseAccuracy as Any : NSNull(),
+                "timestamp": location.timestamp.timeIntervalSince1970 * 1000
+            ])
+        }
+    }
+
+    public func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        guard let session, activeSince != nil else { return }
+        notifyListeners("gpsError", data: ["message": "location_unavailable", "session": session])
+    }
+}
+#endif
 
 @objc(TackWiseAppInfoPlugin)
 public class TackWiseAppInfoPlugin: CAPPlugin, CAPBridgedPlugin {

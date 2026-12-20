@@ -30,9 +30,13 @@ export interface LiveGpsReading {
   courseDegrees: number | null
   courseReliable: boolean
   timestamp: number | null
+  speedAccuracyMetersPerSecond?: number | null
+  courseAccuracyDegrees?: number | null
 }
 
 export interface FilteredGpsReading extends LiveGpsReading {
+  /** Transient evidence that the current course is supported by displacement. */
+  vmgCourseReliable?: boolean
   nativeCourseDegrees: number | null
   positionCourseDegrees: number | null
   fusedCourseDegrees: number | null

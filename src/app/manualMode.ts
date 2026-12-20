@@ -63,6 +63,7 @@ const manualLiveGps: LiveGpsReading = {
 
 const manualFilteredGps: FilteredGpsReading = {
   ...manualLiveGps,
+  vmgCourseReliable: true,
   nativeSpeedKnots: 6.4,
   positionSpeedKnots: 6.4,
   fusedSpeedKnots: 6.4,

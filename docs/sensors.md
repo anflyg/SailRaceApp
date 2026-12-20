@@ -13,26 +13,46 @@ heading APIs or raw magnetometer vectors are not robust enough for wind capture.
 
 ## Strategy by Use Case
 
-### While sailing (boat moving)
+### Approved foundational motion inputs
 
-- Boat speed uses GPS speed.
-- Tactical boat direction uses fresh true-north Core Motion back-vector heading (HDG), independent of GPS speed.
-- Step 1 live GPS integration is implemented for the Segling view:
-  - GPS speed is converted from meters per second to knots and shown as Fart when available.
-  - Riktning and the tactical wind instruments use filtered HDG, including at rest and at 0.5 knots.
-  - VMG Vind and VMG Bana calculations use filtered live GPS speed/course when both are available and reliable.
-  - VMG Bana bearing-to-target uses the live GPS position when K1/L1 are set.
-- Step 2 live GPS integration is implemented for the Bana view:
-  - Course marks A/B/K1/L1 are saved from current live GPS latitude/longitude.
-  - Each course mark stores GPS accuracy at set time and is marked good/poor.
-  - If GPS position is unavailable, no fake coordinate is saved and the point remains unset.
-- Start uses current GPS accuracy plus filtered speed/course over ground for TTL/BURN.
-- GPS speed and course are smoothed over about 3 seconds. Course smoothing uses circular averaging.
-- Segling keeps the 1.5 knot threshold for GPS-based VMG.
-- TTL/BURN intentionally uses a lower 1.0 knot threshold so start-line timing can
-  appear earlier during slow pre-start movement.
+Position, scalar speed over ground (SOG), course over ground (COG) and
+true-north heading (HDG) are separate estimates. Each has its own quality and
+freshness assessment. Position quality does not automatically qualify SOG or
+COG; a course change or an HDG-detected maneuver may invalidate course
+direction evidence, but must never reset or invalidate scalar SOG. HDG remains
+available and independently assessed even when SOG or COG is unavailable.
+Steady SOG has a product accuracy target of ±0.3 kn. This is a target for
+observed performance, not a hard rejection threshold for individual native
+samples.
 
-GPS course remains the over-ground direction for VMG, start-line timing, BURN and distance; HDG reflects boat orientation and may differ due to leeway or current.
+VMG, wind indicators and Start TTL/BURN consume these inputs. Each consumer
+applies its own quality and freshness policy; one consumer's invalidation does
+not redefine the foundational estimates or another consumer's policy.
+
+### Current instrument implementation
+
+- FART uses a light, elapsed-time filter over native Core Location scalar SOG.
+  Reported speed uncertainty accompanies the observation. SOG may briefly use
+  a supported position-speed estimate or retain the last accepted observation
+  for up to four seconds from its original timestamp.
+- RIKTNING uses fresh filtered Core Motion HDG, including at rest and in the
+  existing wind-relative mode. Red and green indicators use existing HDG and
+  tack references. The bottom scale retains the existing W0/Wvmg semantics.
+- Sailing VMG projects the displayed SOG along a fresh, position-supported COG
+  onto the applicable wind reference. Direction and speed can be available
+  separately. A gap or a maneuver can clear directional evidence without
+  clearing SOG. Reliable steady VMG from 1.5 kn is required when the evidence
+  supports it. Availability at 1 kn remains an aspiration.
+- Start has its own responsive [TTL/BURN policy](architecture/start-motion-estimation.md).
+  Its live position limit is 8 m. A displayed crossing above 5 m is approximate.
+  A/B capture keeps its existing quality and bow compensation rules.
+- GPS course describes the track over ground and can differ from HDG with
+  leeway or current. HDG detects maneuver boundaries and provides bow
+  orientation. COG always comes from GPS.
+
+Controlled synthetic observations test timing, accuracy and availability.
+Physical verification of the steady ±0.3 kn target and on-water crossing
+quality remains open.
 
 ### Wind direction capture (low speed / mark setup)
 

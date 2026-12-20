@@ -1,13 +1,18 @@
-import { getStartLineQuality, GOOD_GPS_ACCURACY_METERS } from './gps'
+import { bowPosition, validPosition } from './bowGeometry'
+import { NO_TACTICAL_HEADING, type TacticalHeading } from './tacticalHeading'
+import { getStartLineQuality } from './gps'
 import type { CoursePoint, GeoPoint } from '../types'
 
 export const MIN_TTL_SPEED_KNOTS = 1
 export const KNOTS_TO_METERS_PER_SECOND = 0.514444
 
 export type StartMetricStatus =
+  | 'heading_unavailable'
   | 'gps_missing'
   | 'line_missing'
   | 'gps_unreliable'
+  | 'speed_unavailable'
+  | 'course_unavailable'
   | 'speed_too_low'
   | 'outside_line'
   | 'line_unreliable'
@@ -25,7 +30,11 @@ export interface TimeToLineInput {
   speedKnots: number
 }
 
+export const MAX_LIVE_START_ACCURACY_METERS = 8
+
 export interface StartMetricsInput {
+  heading?: TacticalHeading
+  phoneToBowMeters?: number
   boatPosition: GeoPoint | null
   currentAccuracyMeters: number | null
   startA: CoursePoint | null
@@ -68,7 +77,9 @@ export function calculateTimeToLine({
 }: TimeToLineInput): number | null {
   const speedMetersPerSecond = speedKnots * KNOTS_TO_METERS_PER_SECOND
 
-  if (speedMetersPerSecond <= 0) {
+  if (!validPosition(boatPosition) || !validPosition(startA) || !validPosition(startB) ||
+      !Number.isFinite(speedKnots) || !Number.isFinite(courseDegrees) || courseDegrees < 0 || courseDegrees > 360 ||
+      Math.abs(startA.longitude - startB.longitude) > 180 || speedMetersPerSecond <= 0) {
     return null
   }
 
@@ -111,7 +122,9 @@ export function calculateStartMetrics({
   courseDegrees,
   speedKnots,
   countdownSeconds,
-}: StartMetricsInput): StartMetrics {
+  heading = NO_TACTICAL_HEADING,
+  phoneToBowMeters = 0,
+}: StartMetricsInput, now = Date.now()): StartMetrics {
   if (!boatPosition) {
     return {
       ttlSeconds: null,
@@ -128,7 +141,7 @@ export function calculateStartMetrics({
     }
   }
 
-  if (currentAccuracyMeters === null || currentAccuracyMeters > GOOD_GPS_ACCURACY_METERS) {
+  if (!validPosition(boatPosition) || currentAccuracyMeters === null || !Number.isFinite(currentAccuracyMeters) || currentAccuracyMeters < 0 || currentAccuracyMeters > MAX_LIVE_START_ACCURACY_METERS) {
     return {
       ttlSeconds: null,
       burnSeconds: null,
@@ -136,7 +149,10 @@ export function calculateStartMetrics({
     }
   }
 
-  if (speedKnots === null || speedKnots < MIN_TTL_SPEED_KNOTS) {
+  if (speedKnots === null || !Number.isFinite(speedKnots) || speedKnots < 0) {
+    return { ttlSeconds: null, burnSeconds: null, status: 'speed_unavailable' }
+  }
+  if (speedKnots < MIN_TTL_SPEED_KNOTS) {
     return {
       ttlSeconds: null,
       burnSeconds: null,
@@ -144,16 +160,19 @@ export function calculateStartMetrics({
     }
   }
 
-  if (courseDegrees === null) {
-    return {
-      ttlSeconds: null,
-      burnSeconds: null,
-      status: 'outside_line',
-    }
+  if (courseDegrees === null || !Number.isFinite(courseDegrees) || courseDegrees < 0 || courseDegrees > 360) {
+    return { ttlSeconds: null, burnSeconds: null, status: 'course_unavailable' }
+  }
+  if (!validPosition(startA) || !validPosition(startB) || Math.abs(startA.longitude - startB.longitude) > 180 ||
+      (startA.latitude === startB.latitude && startA.longitude === startB.longitude)) {
+    return { ttlSeconds: null, burnSeconds: null, status: 'line_unreliable' }
   }
 
+  const bow = bowPosition(boatPosition, phoneToBowMeters, heading, now)
+  if (!bow) return { ttlSeconds: null, burnSeconds: null, status: 'heading_unavailable' }
+
   const ttlSeconds = calculateTimeToLine({
-    boatPosition,
+    boatPosition: bow,
     startA,
     startB,
     courseDegrees,
@@ -170,7 +189,7 @@ export function calculateStartMetrics({
 
   return {
     ttlSeconds,
-    burnSeconds: calculateBurn(countdownSeconds, ttlSeconds),
+    burnSeconds: Number.isFinite(countdownSeconds) ? calculateBurn(countdownSeconds, ttlSeconds) : null,
     status: getStartLineQuality(startA, startB) === 'poor' ? 'line_unreliable' : null,
   }
 }
