@@ -7,7 +7,7 @@
 
 ## Implementation status across PRs
 
-PR #85 implements the Phase 1 local features. PR #86 implements a development-only, race-scoped in-memory W0/Wvmg runtime and the approved three-second Sailing SOG presentation filter. Its accepted wind references are transient, acquisition is independent of the existing Wtactical runtime, and fresh eligible GPS COG and the displayed SOG determine live VMG. The logger, exports and downstream analysis continue their existing reference behavior.
+PR #85 implements the Phase 1 local features. PR #86 implements the race-scoped in-memory W0/Wvmg runtime and the approved three-second Sailing SOG presentation filter. Its initial development-only activation is extended to ordinary iOS builds under the owner approval above. Its accepted wind references are transient, acquisition is independent of the existing Wtactical runtime, and fresh eligible GPS COG and the displayed SOG determine live VMG. The logger, exports and downstream analysis continue their existing reference behavior.
 
 PR #86's synthetic, rendered and native-simulator checks cover reference acquisition, wind-scale transitions, tacks, GPS interruptions, the speed presentation and VMG bounds. The recording replay measures reduced variation in recorded fused-speed observations. These checks do not establish physical sensor or on-water performance. On process restart or explicit Continue the development race runtime fails closed instead of restoring derived Wvmg. Backgrounding discards pending acquisition while the accepted in-memory reference remains available subject to existing gates.
 
