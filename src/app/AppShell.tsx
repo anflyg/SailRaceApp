@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core'
 import { updateSailingSpeed, type SailingSpeedState } from '../features/race/sailingSpeed'
 import { currentVmg } from '../features/race/vmgDisplay'
 import { useRaceVmgWind } from '../hooks/useRaceVmgWind'
@@ -243,7 +244,7 @@ export function AppShell() {
     return heading.degrees === null ? heading : { degrees: heading.degrees, timestamp: Date.now() }
   }, [filteredGps, manualHeadingTime, manualMode.enabled, simulationTime])
   const tacticalHeading = developmentHeading ?? nativeHeading
-  const raceVmg = useRaceVmgWind(activeRaceId, course, tacticalHeading, laylineAlphaDegrees, filteredGps, localRaceVmgEnabled(import.meta.env.DEV))
+  const raceVmg = useRaceVmgWind(activeRaceId, course, tacticalHeading, laylineAlphaDegrees, filteredGps, localRaceVmgEnabled(import.meta.env.DEV, Capacitor.getPlatform()))
   const windInstrumentOutput = useWindShiftInstrumentOutput(course, tacticalHeading, laylineAlphaDegrees, windShiftDegreesPerDot, recoveryPending || activeRaceId === null ? null : startGunTimeMs, activeRaceId)
   const simulationUsesCourseWind = simulationMode.scenario === 'wind-vmg'
   const simulationAppVmgKnots = simulationUsesCourseWind ? currentVmg(course, filteredGps, null, undefined, simulationTime) : null
@@ -610,7 +611,7 @@ export function AppShell() {
         recordingActive={activeRaceId !== null}
         raceReference={activeRaceReference}
         motionTime={simulationTime}
-        liveRaceVmg={localRaceVmgEnabled(import.meta.env.DEV) && !simulationUsesCourseWind ? { value: raceVmg.value } : undefined}
+        liveRaceVmg={localRaceVmgEnabled(import.meta.env.DEV, Capacitor.getPlatform()) && !simulationUsesCourseWind ? { value: raceVmg.value } : undefined}
         raceWindReference={raceVmg.windReference}
         onStopRecording={() => setEndRaceDialogOpen(true)}
       />

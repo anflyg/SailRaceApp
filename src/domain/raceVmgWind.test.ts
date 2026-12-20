@@ -208,8 +208,10 @@ describe('race-scoped development VMG wind', () => {
     expect(raceVmgOwnerContext({ status: 'restoring' })).toBe('unavailable')
   })
 
-  it('blocks production activation', () => {
-    expect(localRaceVmgEnabled(false)).toBe(false)
-    expect(localRaceVmgEnabled(true)).toBe(true)
+  it('enables ordinary iOS and development builds while preserving the web production gate', () => {
+    expect(localRaceVmgEnabled(false, 'ios')).toBe(true)
+    expect(localRaceVmgEnabled(false, 'web')).toBe(false)
+    expect(localRaceVmgEnabled(true, 'web')).toBe(true)
+    expect(localRaceVmgEnabled(false, 'android')).toBe(false)
   })
 })

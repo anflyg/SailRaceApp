@@ -9,7 +9,7 @@ import { isExpectedCapacitorSyncChange } from './ios-device-safety.mjs'
 import { resolveAppProductPath } from './ios-device-build.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-// Explicit opt-in for the Phase 2 physical-device development build. Ordinary npm run ios is unchanged.
+// Explicit opt-in for the Phase 2 physical-device diagnostic development build.
 const phase2VmgTest = process.argv.slice(2).length === 1 && process.argv[2] === '--phase2-vmg-test'
 const gpsDiagnostic = phase2VmgTest && process.env.TACKWISE_GPS_DIAGNOSTIC === '1'
 const buildOnly = phase2VmgTest && process.env.TACKWISE_IOS_BUILD_ONLY === '1'
@@ -99,7 +99,7 @@ try {
   console.log(`Repository: ${root}\nBranch: ${branch}\nCommit: ${commit}\nGit-status:\n${beforeStatus || '(ren)'}`)
 
   if (process.platform !== 'darwin') throw new Error('iPhone-testbygget kräver macOS med Xcode och lokal utvecklingssignering.')
-  if (phase2VmgTest && (!exists('src/domain/raceVmgWind.ts') || !readFileSync(path.join(root, 'src/app/AppShell.tsx'), 'utf8').includes('localRaceVmgEnabled(import.meta.env.DEV)'))) {
+  if (phase2VmgTest && (!exists('src/domain/raceVmgWind.ts') || !readFileSync(path.join(root, 'src/app/AppShell.tsx'), 'utf8').includes('localRaceVmgEnabled(import.meta.env.DEV, Capacitor.getPlatform())'))) {
     throw new Error('Phase 2 VMG-kod saknas i denna checkout. Bygg från PR #86:s branch (med Fas 1 inbakad).')
   }
   if (!existsSync(project)) throw new Error(`Xcode-projektet saknas: ${project}`)
@@ -124,7 +124,7 @@ try {
   const protectedFiles = [...new Set([...nativeFiles, ...generatedPaths])]
   const before = new Map(protectedFiles.map((relative) => [relative, snapshot(relative)]))
   if (phase2VmgTest) {
-    console.log('FAS 1 + 2: LOKALT DEV-TEST. VMG i Fas 2 aktiveras genom NODE_ENV=development i webbbygget. Ingen release/archive/TestFlight.')
+    console.log('FAS 1 + 2: LOKALT DEV-TEST. Diagnostik använder NODE_ENV=development i webbbygget. Ingen release/archive/TestFlight.')
     if (!buildOnly) console.log('OBS: samma Bundle ID som befintliga TackWise Race. En installation kan ersätta en befintlig app; säkerställ lokal racedatabackup innan du fortsätter.')
     if (process.env.TACKWISE_NATIVE_TEST_BUILD) throw new Error('Isolerade native-test assets får inte kombineras med Phase 2-testbygget.')
   }

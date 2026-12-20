@@ -1,10 +1,14 @@
-# Phase 2 — local race-scoped VMG (development only)
+# Phase 2 — local race-scoped VMG
 
 Worktree: `/private/tmp/tackwise-performance-phase2`; branch:
 `feat/race-performance-phase2`. Stacked on PR #85 / `4821a5ddd15bc46678ad30c12dff073188989609`.
 Freshly fetched main: `7a7f7ef3a8224b8df1d923562b309bb26c6d3d30`.
 Inputs: PR #84 at `0e4480e362935b6dff4fafef37a3b470fcd46c3e`, D1–D5/D11,
 proposed ADR-010 and Phase 2 delivery plan. Neither PR #84 nor #85 is modified.
+
+## Owner approval and ordinary iOS activation — 2026-12-20
+
+The owner approves the tested live Wvmg runtime for the ordinary iOS build for the next TestFlight version, accepting the outstanding on-water and live-versus-recorded VMG limitations. The runtime remains transient and recovery fails closed. No new history, persistence, telemetry, API, recording or export changes are authorized. The earlier development-only activation statements below describe the historical builds when they were tested.
 
 ## Behavior and deliberate live-only limits
 

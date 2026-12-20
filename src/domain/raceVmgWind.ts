@@ -111,8 +111,8 @@ export class RaceVmgWind {
   }
 }
 
-// Production builds cannot opt in through an environment flag. Recovery and logger parity remain gates.
-export function localRaceVmgEnabled(development: boolean): boolean { return development }
+// Owner-approved for ordinary iOS builds. Other production platforms retain their existing path.
+export function localRaceVmgEnabled(development: boolean, platform: string): boolean { return development || platform === 'ios' }
 
 /** A same-account validation on Setup remount is not an owner switch. */
 export function raceVmgOwnerContext(snapshot: { status: string; ownerId?: string } | null | undefined, previous = 'unavailable'): string {
