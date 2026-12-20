@@ -1,3 +1,4 @@
+import { useSpokenInstruments } from './useSpokenInstruments'
 import { currentVmg } from './vmgDisplay'
 import { formatSignedDegrees, formatDegrees, formatKnots, formatSignedKnots } from '../../domain/format'
 import { useTranslation } from '../../i18n/LanguageContext'
@@ -9,10 +10,12 @@ import { RecordingControl } from '../../components/RecordingControl'
 import { WindShiftDots, WindShiftScale, emptyOutput } from './WindShiftInstruments'
 import type { WindInstrumentOutput } from '../../domain/windShiftInstrument'
 import { isFreshTacticalHeading, NO_TACTICAL_HEADING, type TacticalHeading } from '../../hooks/useTacticalHeading'
-import type { CompassDisplayMode } from '../../services/appSettingsStorage'
+import type { CompassDisplayMode, SpeechSettings } from '../../services/appSettingsStorage'
 import type { CourseState, FilteredGpsReading, Race, RollPitchValues } from '../../types'
 
 interface RaceDashboardViewProps {
+  speechSettings?: SpeechSettings
+  windShiftDegreesPerDot?: number
   motionTime?: number
   displayedSpeedKnots?: number | null
   liveRaceVmg?: { value: number | null }
@@ -31,6 +34,8 @@ interface RaceDashboardViewProps {
 
 export function RaceDashboardView({
   course,
+  speechSettings,
+  windShiftDegreesPerDot = 5,
   motionTime,
   displayedSpeedKnots,
   liveRaceVmg,
@@ -45,7 +50,7 @@ export function RaceDashboardView({
   onStopRecording = () => {},
   raceReference = null,
 }: RaceDashboardViewProps) {
-  const { t } = useTranslation()
+  const { t, language } = useTranslation()
   const speedKnots = displayedSpeedKnots === undefined ? gps.speedKnots : displayedSpeedKnots
   const windReferenceCompatible = isUsableWindReference(course.windHeadingDegrees, course.windMeasurement)
   const [freshnessTick, setFreshnessTick] = useState(0)
@@ -87,6 +92,12 @@ export function RaceDashboardView({
   const velocityValue = velocityMadeGood !== null ? formatSignedKnots(velocityMadeGood) : '--'
   const velocityLabel = t('sailing.vmgWind')
   const velocityClassName = course.windHeadingDegrees !== null ? 'velocity-mode-vmg' : 'velocity-mode-unset'
+  const validDots = matchingWindReference && freshDisplayCourse
+  useSpokenInstruments(speechSettings, {
+    speed: speedKnots !== null && Number.isFinite(speedKnots) ? formatKnots(speedKnots) : null,
+    vmg: velocityMadeGood !== null && Number.isFinite(velocityMadeGood) ? velocityValue : null,
+    heading: courseHeading !== null && Number.isFinite(courseHeading) ? formatDegrees(courseHeading).replace('°', '') : null,
+  }, language, validDots ? windInstrumentOutput.liftDots : 0, validDots ? windInstrumentOutput.headerDots : 0, windShiftDegreesPerDot)
 
   return (
     <section className="view-section race-view">

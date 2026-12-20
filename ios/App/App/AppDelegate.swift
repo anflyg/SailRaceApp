@@ -2,6 +2,7 @@ import UIKit
 import Capacitor
 import CoreMotion
 import CoreLocation
+import AVFoundation
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -63,6 +64,7 @@ class AppBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(WindHeadingPlugin())
         bridge?.registerPluginInstance(TackWiseAuthPlugin())
         bridge?.registerPluginInstance(WatchCountdownPlugin())
+        bridge?.registerPluginInstance(SpokenAccessibilityPlugin())
         bridge?.registerPluginInstance(TackWiseAppInfoPlugin())
         #if DEBUG
         bridge?.registerPluginInstance(TackWiseGpsDiagnosticPlugin())
@@ -547,5 +549,40 @@ public class WindHeadingPlugin: CAPPlugin, CAPBridgedPlugin {
         }
 
         return NSNull()
+    }
+}
+
+// One native synthesizer owns the standard utterance queue. The signal is independent
+// of that queue so the existing countdown, rather than speech duration, drives zero.
+@objc(SpokenAccessibilityPlugin)
+public final class SpokenAccessibilityPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "SpokenAccessibilityPlugin"
+    public let jsName = "SpokenAccessibility"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "speak", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "startSignal", returnType: CAPPluginReturnPromise)
+    ]
+    private let synthesizer = AVSpeechSynthesizer()
+    private var signalPlayer: AVAudioPlayer?
+
+    @objc func speak(_ call: CAPPluginCall) {
+        guard let text = call.getString("text"), !text.isEmpty else { call.reject("Missing text"); return }
+        let language = call.getString("language") == "en" ? "en-US" : "sv-SE"
+        DispatchQueue.main.async {
+            let utterance = AVSpeechUtterance(string: text)
+            utterance.voice = AVSpeechSynthesisVoice(language: language)
+            self.synthesizer.speak(utterance)
+            call.resolve()
+        }
+    }
+    @objc func startSignal(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard let url = Bundle.main.url(forResource: "CountdownZero", withExtension: "wav") else { call.reject("Signal unavailable"); return }
+            do {
+                self.signalPlayer = try AVAudioPlayer(contentsOf: url)
+                guard self.signalPlayer?.play() == true else { call.reject("Signal could not play"); return }
+                call.resolve()
+            } catch { call.reject("Signal unavailable") }
+        }
     }
 }

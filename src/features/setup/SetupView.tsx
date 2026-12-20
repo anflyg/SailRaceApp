@@ -10,6 +10,8 @@ import {
   MAX_WIND_SHIFT_DEGREES_PER_DOT,
   MIN_WIND_SHIFT_DEGREES_PER_DOT,
   type CompassDisplayMode,
+  type SpeechSettings,
+  SPEECH_INTERVALS,
 } from '../../services/appSettingsStorage'
 import {
   MAX_LAYLINE_ALPHA_DEGREES,
@@ -23,6 +25,8 @@ import type {
 } from '../../types'
 
 interface SetupViewProps {
+  speechSettings?: SpeechSettings
+  onSpeechSettingsChange?: (settings: SpeechSettings) => void
   phoneToBowMeters?: number
   onPhoneToBowMetersChange?: (meters: number) => void
   gps: LiveGpsReading
@@ -39,6 +43,8 @@ interface SetupViewProps {
 }
 
 export function SetupView({
+  speechSettings,
+  onSpeechSettingsChange,
   phoneToBowMeters = 0,
   onPhoneToBowMetersChange,
   gps,
@@ -195,6 +201,17 @@ export function SetupView({
         </div>
       </div>
 
+      {speechSettings && onSpeechSettingsChange && <section aria-labelledby="speech-settings-heading">
+        <h2 className="setup-section-heading" id="speech-settings-heading">{t('speech.title')}</h2>
+        {(['speed', 'vmg', 'heading'] as const).map(key => <div key={key}>
+          <label><input type="checkbox" checked={speechSettings[key].enabled} onChange={event => onSpeechSettingsChange({ ...speechSettings, [key]: { ...speechSettings[key], enabled: event.target.checked } })} /> {t(`speech.${key}`)}</label>{' '}
+          <label>{t('speech.interval')} <select aria-label={`${t(`speech.${key}`)} ${t('speech.interval')}`} value={speechSettings[key].interval} onChange={event => {
+            const interval = SPEECH_INTERVALS.find(option => option === Number(event.target.value))
+            if (interval) onSpeechSettingsChange({ ...speechSettings, [key]: { ...speechSettings[key], interval } })
+          }}>{SPEECH_INTERVALS.map(option => <option key={option} value={option}>{option} {t('speech.seconds')}</option>)}</select></label>
+        </div>)}
+        {(['windShift', 'countdown'] as const).map(key => <div key={key}><label><input type="checkbox" checked={speechSettings[key]} onChange={event => onSpeechSettingsChange({ ...speechSettings, [key]: event.target.checked })} /> {t(`speech.${key}`)}</label></div>)}
+      </section>}
       <div className="setup-language">
         <h2 className="setup-section-heading">{t('setup.language')}</h2>
         <div className="analysis-segmented-control" role="group" aria-label={t('setup.language')}>

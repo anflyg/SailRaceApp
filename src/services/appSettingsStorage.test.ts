@@ -167,3 +167,17 @@ describe('local phone-to-bow setting compatibility', () => {
     }
   })
 })
+
+describe('spoken accessibility settings', () => {
+  it('defaults off, persists independent intervals, and rejects invalid stored settings', () => {
+    const storage = new MockStorage()
+    vi.stubGlobal('localStorage', storage)
+    expect(loadAppSettings().speech).toEqual({ speed: { enabled: false, interval: 15 }, vmg: { enabled: false, interval: 15 }, heading: { enabled: false, interval: 15 }, windShift: false, countdown: false })
+    const settings = loadAppSettings()
+    settings.speech = { speed: { enabled: true, interval: 30 }, vmg: { enabled: true, interval: 120 }, heading: { enabled: false, interval: 240 }, windShift: true, countdown: true }
+    saveAppSettings(settings)
+    expect(loadAppSettings().speech).toEqual(settings.speech)
+    storage.setItem(STORAGE_KEY, JSON.stringify({ speech: { speed: { enabled: 'true', interval: 16 }, vmg: { enabled: true, interval: 60 }, countdown: 1 } }))
+    expect(loadAppSettings().speech).toEqual({ speed: { enabled: false, interval: 15 }, vmg: { enabled: true, interval: 60 }, heading: { enabled: false, interval: 15 }, windShift: false, countdown: false })
+  })
+})
