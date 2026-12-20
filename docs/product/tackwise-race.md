@@ -76,7 +76,7 @@ W0 is the first approved race-bound true-north wind origin. Wtactical is the con
 
 With W0 000°, alpha 80°, and an accepted stable port mean HDG 050°, Wvmg is 010° and the marker is +10°. At displayed SOG 4 kn and GPS COG 045°, VMG changes from 2.83 kn using W0 to 3.28 kn using Wvmg. The approved Sailing presentation uses a three-second exponential SOG filter based on elapsed time between accepted speed observations; displayed live VMG uses that same SOG. Accepted stops are immediate and existing availability gates remain in force.
 
-PR #86 implements the race-scoped W0/Wvmg path in development builds and the Sailing speed presentation. The separately proposed persistence and recovery architecture in ADR-010 is not implemented by that runtime, and production Wvmg activation, recording/analysis parity and physical validation remain outstanding.
+The owner approved the tested race-scoped W0/Wvmg live path for the ordinary iOS build for the next TestFlight version on 2026-12-20, accepting the remaining on-water and live-versus-recorded limitations. Recovery remains fail-closed. The separately proposed persistence and recovery architecture in ADR-010 and recording/analysis parity remain outstanding.
 
 ### Wind-shift scale
 

@@ -1,6 +1,6 @@
 # ADR-010: Separate accepted VMG wind from tactical wind
 
-**Status: PROPOSED — durable lifecycle and production activation remain unapproved.**
+**Status: PROPOSED — durable lifecycle remains unapproved; ordinary iOS live runtime approved for the next TestFlight version on 2026-12-20.**
 **Date:** 2026-11-26.
 **Product authority:** PR #84 D1–D5; D3/D6 for downstream evidence.
 **Approvals needed:** G1 and relevant G3 in the [technical design](../race-performance-technical-design.md).
@@ -11,7 +11,7 @@ PR #85 implements the Phase 1 local features. PR #86 implements a development-on
 
 PR #86's synthetic, rendered and native-simulator checks cover reference acquisition, wind-scale transitions, tacks, GPS interruptions, the speed presentation and VMG bounds. The recording replay measures reduced variation in recorded fused-speed observations. These checks do not establish physical sensor or on-water performance. On process restart or explicit Continue the development race runtime fails closed instead of restoring derived Wvmg. Backgrounding discards pending acquisition while the accepted in-memory reference remains available subject to existing gates.
 
-The durable checkpoint, history and recovery lifecycle in the proposal below remains subject to G1/G3 review. Production activation, logger and analysis parity, privacy/data lifecycle review and physical validation remain outstanding. The proposed durable publication and recovery rules below describe future work, not the current in-memory runtime.
+The durable checkpoint, history and recovery lifecycle in the proposal below remains subject to G1/G3 review. The owner approved ordinary iOS activation for the next TestFlight version on 2026-12-20 and accepted the remaining on-water and live-versus-recorded VMG limitations. Logger and analysis parity, durable recovery, and privacy/data lifecycle review remain outstanding. The proposed durable publication and recovery rules below describe future work, not the current in-memory runtime.
 
 **Owner-confirmed example:** W0 = 000°, alpha = 80°, and an accepted stable port mean HDG = 050° produce Wvmg = 010° and D12 = +10°. With displayed SOG 4 kn and GPS COG 045°, VMG changes from 2.83 kn at W0 to 3.28 kn at Wvmg, assuming the existing eligibility gates pass.
 
