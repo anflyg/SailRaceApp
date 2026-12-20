@@ -1,9 +1,19 @@
 # ADR-010: Separate accepted VMG wind from tactical wind
 
-**Status: PROPOSED — not accepted or implemented.**  
-**Date:** 2026-11-26.  
-**Product authority:** PR #84 D1–D5; D3/D6 for downstream evidence.  
+**Status: PROPOSED — durable lifecycle and production activation remain unapproved.**
+**Date:** 2026-11-26.
+**Product authority:** PR #84 D1–D5; D3/D6 for downstream evidence.
 **Approvals needed:** G1 and relevant G3 in the [technical design](../race-performance-technical-design.md).
+
+## Implementation status across PRs
+
+PR #85 implements the Phase 1 local features. PR #86 implements a development-only, race-scoped in-memory W0/Wvmg runtime and the approved three-second Sailing SOG presentation filter. Its accepted wind references are transient, acquisition is independent of the existing Wtactical runtime, and fresh eligible GPS COG and the displayed SOG determine live VMG. The logger, exports and downstream analysis continue their existing reference behavior.
+
+PR #86's synthetic, rendered and native-simulator checks cover reference acquisition, wind-scale transitions, tacks, GPS interruptions, the speed presentation and VMG bounds. The recording replay measures reduced variation in recorded fused-speed observations. These checks do not establish physical sensor or on-water performance. On process restart or explicit Continue the development race runtime fails closed instead of restoring derived Wvmg. Backgrounding discards pending acquisition while the accepted in-memory reference remains available subject to existing gates.
+
+The durable checkpoint, history and recovery lifecycle in the proposal below remains subject to G1/G3 review. Production activation, logger and analysis parity, privacy/data lifecycle review and physical validation remain outstanding. The proposed durable publication and recovery rules below describe future work, not the current in-memory runtime.
+
+**Owner-confirmed example:** W0 = 000°, alpha = 80°, and an accepted stable port mean HDG = 050° produce Wvmg = 010° and D12 = +10°. With displayed SOG 4 kn and GPS COG 045°, VMG changes from 2.83 kn at W0 to 3.28 kn at Wvmg, assuming the existing eligibility gates pass.
 
 ## Context
 
@@ -13,7 +23,7 @@ ADR-008 establishes native true-north W0 and transient filtered HDG. The existin
 
 Keep three distinct values: immutable race origin W0, unchanged Wtactical, and race-scoped Wvmg. Initialize Wvmg only from usable W0, including an owner-approved first late origin after the gun (Decision 11). Expose a once-only reference-acceptance event from the existing tactical acceptance seam, carrying race/sequence, effective time, locked true-north mean, tack, alpha at acceptance and minimal quality evidence. Compute Wvmg from that mean plus alpha/2 on starboard or minus alpha/2 on port. Normal steering, failed acquisition and sensor loss do not replace accepted Wvmg.
 
-Validate derived wind by its accepted origin/evidence chain, separately from the existing native capture equality gate. Reuse existing GPS freshness/reliability and speed guards for live VMG; retain the current tactical state machine/visual behavior. A reference acceptance must be idempotent and must never cross race/session boundaries. No new live controls, labels or telemetry are selected by this ADR. Decision 12 changes only the green marker source and update timing; all other Sailing presentation remains unchanged.
+Validate derived wind by its accepted origin/evidence chain, separately from the existing native capture equality gate. Reuse existing GPS freshness/reliability and speed guards for live VMG; retain the current tactical state machine/visual behavior. A reference acceptance must be idempotent and must never cross race/session boundaries. The owner-approved three-second Sailing speed presentation filter uses elapsed time between accepted speed observations, passes accepted stops immediately and supplies displayed SOG to live VMG. No new live controls, labels or telemetry are selected by this ADR. Decision 12 changes only the green marker source and update timing; all other Sailing presentation remains unchanged.
 
 Own state above tabs. Proposed recovery persists a minimal versioned local checkpoint atomically with the accepted-reference history after G3 review. Continue explicitly restores only a matching race/origin/derivation version and permitted local ownership context. Pending windows are discarded after restart/backgrounding, fresh HDG/GPS must be reacquired, and no samples are recorded before Continue. Tabs preserve runtime acquisition. New race clears the state; End stops updates. Missing/corrupt/incompatible checkpoints fall back to that race's valid W0 or unavailable, never another race's acceptance.
 

@@ -1,7 +1,7 @@
 # Race performance — change decisions (working document)
 
-**Owner-approved product direction:** 2026-11-26.  
-**Document status:** Draft PR; decisions below are approved at product level but **not implemented, technically approved, or released**. This file is a working register to extend with later explicitly approved decisions before review/merge.  
+**Owner-approved product direction:** 2026-11-26.
+**Document status:** Draft product decision register. The decisions are approved product direction; implementation and release status differ by feature and are described in the delivery plan. This file is a working register to extend with later explicitly approved decisions before review/merge.
 **Scope:** TackWise Race live VMG, wind-shift instruments, tack-angle feedback, start geometry and start-line bias, calibrated attitude display, and later race analysis including tacks and gybes. Watch and unrelated product areas remain outside this draft.
 
 ## Decision 1 — Separate the three wind references
@@ -12,7 +12,7 @@ Keep distinct values with distinct purposes:
 - **Tactical wind-shift estimate (Wtactical):** retain the existing continuously updated HDG/tack/half-tack-angle estimate for the six red/green lift/header indicators. The red/green dots continue to use Wtactical with their existing real-time tactical behavior. Wtactical is not directly fed to VMG or to the green scale marker.
 - **Accepted VMG wind (Wvmg):** initialize to W0, then replace only at successful stable-tack reference establishment. Hold its most recently accepted value until the next successful calibration. Normal steering corrections between calibrations must not move Wvmg.
 
-Live VMG continues to use reliable **GPS SOG and COG**, not boat HDG, in `SOG_knots * cos(COG - Wvmg)`. Keep the existing GPS freshness/reliability guards and unavailable behavior. Initial wind must still pass the existing native true-north/quality gate.
+Live VMG uses reliable **GPS SOG and COG**, with the approved Sailing presentation-filtered SOG in `SOG_knots * cos(COG - Wvmg)`. Boat HDG supplies tack-reference acquisition, while GPS COG supplies the VMG projection. Keep the existing GPS freshness/reliability guards and unavailable behavior. Initial wind must still pass the existing native true-north/quality gate.
 
 ## Decision 2 — One stable tack is sufficient to recalibrate VMG wind
 
@@ -25,6 +25,8 @@ Use the **existing** post-gun, upwind-only stable-tack acquisition; do not intro
    - Port: `normalize(meanHDG - alpha / 2)`.
 4. Freeze that Wvmg until the next eligible stable-tack reference is successfully accepted. Rejecting a reference, tacking, reaching/downwind sailing, or losing HDG must **not** rewrite Wvmg.
 5. Keep W0 and Wtactical separate. Red/green dots continue following Wtactical. The green scale marker follows accepted Wvmg relative to fixed W0 only as specified in Decision 12; it does not track steering or other live Wtactical changes.
+
+**Owner-confirmed reference example:** W0 = 000°, alpha = 80°, and an accepted stable port HDG mean = 050° give Wvmg = 050° − 40° = 010°. The D12 marker is +10° relative to W0. At displayed SOG = 4 kn and GPS COG = 045°, VMG changes from `4 × cos(45°) = 2.83 kn` using W0 to `4 × cos(35°) = 3.28 kn` using the accepted Wvmg. This example assumes the wind and GPS eligibility gates pass.
 
 This is a **course-derived estimate**, not an independently measured instantaneous wind direction. Errors from inconsistent sailing angle, compass bias, leeway, or wind changes during sampling remain possible and require on-water verification.
 
@@ -42,7 +44,7 @@ The exact confidence criteria, treatment of wind shifts between the two legs, an
 
 ## Decision 4 — No changes to the live wind/VMG presentation
 
-Retain the existing Sailing presentation: main FART/RIKTNING/VMG figures, six lift/header dots, wind-shift scale, captions, colors and wind-specific interactions. The green marker behavior is specifically governed by Decision 12; red/green dots retain their existing Wtactical behavior. No other Sailing presentation changes are included.
+Retain the existing Sailing presentation: main FART/RIKTNING/VMG figures, six lift/header dots, wind-shift scale, captions, colors and wind-specific interactions. The green marker behavior is specifically governed by Decision 12; red/green dots retain their existing Wtactical behavior. The separately approved three-second Sailing speed presentation filter applies to displayed SOG and live VMG, without adding a setting.
 
 The only new wind-calibration-related presentation is **post-race tack-angle feedback in Settings and Analysis**. No live wind/VMG badges, labels, extra VMG values, or new wind controls are approved. The separate owner decision below to restore **R/S (roll/pitch)** to Sailing is an explicit, independent addition. Its placement and style were specified by the owner on 2026-11-26.
 
@@ -181,7 +183,7 @@ The following are **explicit product-level confirmations** to decisions D1–D10
 
 - The six red/green lift/header dots continue to use Wtactical and retain their existing real-time tactical behavior.
 - Live VMG continues to use Wvmg.
-- Do not change any other Sailing presentation, including the marker's existing scale, colors, labels, layout, dot calculations, or wind-specific interactions.
+- Keep the marker's existing scale, colors, labels, layout, dot calculations, and wind-specific interactions. The separately approved three-second Sailing speed presentation filter applies to SOG and live VMG.
 - This supersedes the earlier Wtactical-based green-marker decision in Decision 1 and related proposed wording. It does not accept ADR-010 or authorize implementation, persistence, collection, release or deployment.
 
 ## Further approved decisions
