@@ -1,6 +1,6 @@
 import { calculateBearingDegrees, calculateVelocityMadeGood } from '../domain/navigation'
 import { shortestAngleDeltaDegrees } from '../domain/angles'
-import { isFreshReliableGps, isUsableWindReference } from '../domain/windReference'
+import { isFreshReliableVmgGps, isUsableWindReference } from '../domain/windReference'
 import {
   appendRaceEvent,
   appendRaceSample,
@@ -456,6 +456,7 @@ function calculateSampleVelocityMadeGood(
   if (gps.speedKnots === null || gps.courseDegrees === null) {
     return {}
   }
+  if (!isFreshReliableVmgGps(gps, now.getTime())) return {}
 
   const vmgCourseReference = getCourseReferenceHeading(gps, course)
   const vmgWindReference = course?.windDirectionDegrees
@@ -466,8 +467,7 @@ function calculateSampleVelocityMadeGood(
       : undefined,
     vmgWindKnots: isUsableWindReference(vmgWindReference, windMeasurement) &&
       isUsableWindReference(vmgWindReference, race.windMeasurement, race.id) &&
-      isUsableWindReference(race.course?.windDirectionDegrees, race.windMeasurement, race.id) &&
-      isFreshReliableGps(gps, gps.courseDegrees, gps.timestamp, now.getTime())
+      isUsableWindReference(race.course?.windDirectionDegrees, race.windMeasurement, race.id)
       ? calculateVelocityMadeGood(gps.speedKnots, gps.courseDegrees, vmgWindReference)
       : undefined,
   }

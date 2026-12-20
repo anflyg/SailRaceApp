@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { AccountPanel } from '../../components/AccountPanel'
 import { formatSignedDegrees } from '../../domain/format'
 import { getGpsStatusDisplay } from '../../domain/gps'
+import { accuracyStats, gpsDiagnostics, nativeGpsStats } from '../../services/gps/developmentGpsSource'
 import { formatInstalledAppVersion, getInstalledAppInfo } from '../../services/installedAppInfo'
 import {
   clampLaylineAlphaDegrees,
@@ -54,6 +55,39 @@ export function SetupView({
 }: SetupViewProps) {
   const { language, setLanguage, t } = useTranslation()
   const [installedAppVersion, setInstalledAppVersion] = useState<string | null>(null)
+  const [diagnostics, setDiagnostics] = useState('')
+  useEffect(() => {
+    if (!import.meta.env.DEV || import.meta.env.VITE_DEV_GPS_DIAGNOSTIC !== 'true') return
+    let disposed = false
+    let pending = false
+    const average = (sum: number, count: number, digits: number) => count ? (sum / count).toFixed(digits) : '—'
+    const update = async () => {
+      if (pending || document.visibilityState !== 'visible') return
+      pending = true
+      try {
+        const native = await nativeGpsStats()
+        const stats = gpsDiagnostics.snapshot(performance.now())
+        const rows = Object.entries(accuracyStats).map(([name, a]) =>
+          `${name}: n=${a.count}, position ±${average(a.horizontalSum, a.horizontalCount, 1)} m, ` +
+          `speed ±${average(a.speedAccuracySum, a.speedAccuracyCount, 2)} m/s, course ±${average(a.courseAccuracySum, a.courseAccuracyCount, 1)}°`)
+        if (!disposed) setDiagnostics([
+          `Native: ${native.samples} samples, ${native.callbacks} callbacks, ${native.batches} batches`,
+          `Native samples/s: ${average(native.samples, native.elapsedSeconds, 2)} (active time)`,
+          `Bridge: ${stats.received}, ${stats.receivedHz?.toFixed(2) ?? '—'}/s`,
+          `Processed: ${stats.processed}, ${stats.processedHz?.toFixed(2) ?? '—'}/s`,
+          `Duplicates: ${stats.duplicate}, out of order: ${stats.outOfOrder}, invalid/stale: ${stats.invalid}`,
+          `Delayed >2 s: ${stats.delayed}, longest processed gap: ${(stats.longestGapMs / 1000).toFixed(1)} s`,
+          `Native minus bridge: ${native.samples - stats.received}, unaccounted bridge receipts: ${stats.unaccounted}`,
+          ...rows,
+        ].join('\n'))
+      } catch {
+        if (!disposed) setDiagnostics('GPS diagnostic unavailable')
+      } finally { pending = false }
+    }
+    void update()
+    const timer = window.setInterval(() => { void update() }, 1000)
+    return () => { disposed = true; window.clearInterval(timer) }
+  }, [])
   const gpsStatus = getGpsStatusDisplay(gps)
   const canCalibrate = attitude.rollDegrees !== null && attitude.pitchDegrees !== null
   const systemStatusIssues = [
@@ -75,6 +109,7 @@ export function SetupView({
 
   return (
     <section className="view-section setup-view">
+      {diagnostics && <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: '0.8rem' }} aria-label="GPS diagnostics">{diagnostics}</pre>}
       <h2 className="setup-section-heading">{t('setup.calibration')}</h2>
       <div className="setup-calibration-panel">
         <div className="setup-roll-pitch">
@@ -94,14 +129,16 @@ export function SetupView({
         </p>
       </div>
 
-      <label className="bow-distance-setting">
-        {t('setup.phoneToBow')}
-        <input type="number" min="0" max="15" step="0.1" value={phoneToBowMeters}
-          onChange={event => {
-            if (event.target.value !== '' && event.target.validity.valid) onPhoneToBowMetersChange?.(Number(event.target.value))
-          }} />
-      </label>
-      <p className="course-status">{t('course.bowCapture')}</p>
+      <div className="setup-bow-distance">
+        <label className="bow-distance-setting">
+          {t('setup.phoneToBow')}
+          <input type="number" aria-describedby="bow-offset-guidance" min="0" max="15" step="0.1" value={phoneToBowMeters}
+            onChange={event => {
+              if (event.target.value !== '' && event.target.validity.valid) onPhoneToBowMetersChange?.(Number(event.target.value))
+            }} />
+        </label>
+        <p className="course-status" id="bow-offset-guidance">{t('course.bowCapture')}</p>
+      </div>
       <h2 className="setup-section-heading">{t('sailing.windShiftInstruments')}</h2>
       <div className="setup-layline-panel" aria-label={t('setup.alpha')}>
         <div className="setup-layline-alpha-row">

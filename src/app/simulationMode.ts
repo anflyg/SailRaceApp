@@ -102,7 +102,7 @@ export function getSimulationCourseState(scenario: SimulationScenario | null): C
   if (scenario === 'wind-vmg') {
     return { points: createEmptyCoursePoints(), windHeadingDegrees: 0, windMeasurement: {
       headingDegrees: 0, selectedHeadingDegrees: 0, selectedHeadingSource: 'back-vector-row',
-      sampleCount: 40, referenceFrame: 'true-north', quality: 'good', accuracyDegrees: 2, spreadDegrees: 1, nativeDebug: null,
+      qualityModel: 'core-motion-v1', sampleCount: 40, referenceFrame: 'true-north', quality: 'good', accuracyDegrees: 2, spreadDegrees: 1, nativeDebug: null,
     } }
   }
 

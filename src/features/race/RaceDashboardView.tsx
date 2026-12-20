@@ -1,9 +1,9 @@
+import { currentVmg } from './vmgDisplay'
 import { formatSignedDegrees, formatDegrees, formatKnots, formatSignedKnots } from '../../domain/format'
-import { calculateVelocityMadeGood } from '../../domain/navigation'
 import { useTranslation } from '../../i18n/LanguageContext'
 import { normalizeDegrees } from '../../domain/angles'
 import { COURSE_SAMPLE_MAX_AGE_MS, getWindRelativeCourseDegrees } from '../../domain/windShiftInstrument'
-import { isFreshReliableGps, isUsableWindReference } from '../../domain/windReference'
+import { isFreshReliableVmgGps, isUsableWindReference } from '../../domain/windReference'
 import { useEffect, useState } from 'react'
 import { RecordingControl } from '../../components/RecordingControl'
 import { WindShiftDots, WindShiftScale, emptyOutput } from './WindShiftInstruments'
@@ -13,6 +13,10 @@ import type { CompassDisplayMode } from '../../services/appSettingsStorage'
 import type { CourseState, FilteredGpsReading, Race, RollPitchValues } from '../../types'
 
 interface RaceDashboardViewProps {
+  motionTime?: number
+  displayedSpeedKnots?: number | null
+  liveRaceVmg?: { value: number | null }
+  raceWindReference?: { w0: number; wvmg: number } | null
   course: CourseState
   gps: FilteredGpsReading
   rollPitch?: RollPitchValues | null
@@ -27,6 +31,10 @@ interface RaceDashboardViewProps {
 
 export function RaceDashboardView({
   course,
+  motionTime,
+  displayedSpeedKnots,
+  liveRaceVmg,
+  raceWindReference = null,
   gps,
   heading = NO_TACTICAL_HEADING,
   rollPitch = null,
@@ -38,10 +46,11 @@ export function RaceDashboardView({
   raceReference = null,
 }: RaceDashboardViewProps) {
   const { t } = useTranslation()
-  const speedKnots = gps.speedKnots
+  const speedKnots = displayedSpeedKnots === undefined ? gps.speedKnots : displayedSpeedKnots
   const windReferenceCompatible = isUsableWindReference(course.windHeadingDegrees, course.windMeasurement)
   const [freshnessTick, setFreshnessTick] = useState(0)
   useEffect(() => {
+    if (motionTime !== undefined) return
     const now = Date.now()
     const times = [gps.timestamp, gps.presentationTimestamp].filter((value): value is number =>
       typeof value === 'number' && Number.isFinite(value) && value + COURSE_SAMPLE_MAX_AGE_MS + 1 > now)
@@ -49,9 +58,9 @@ export function RaceDashboardView({
     const remaining = Math.min(...times) + COURSE_SAMPLE_MAX_AGE_MS + 1 - now
     const timeout = window.setTimeout(() => setFreshnessTick((tick) => tick + 1), remaining)
     return () => window.clearTimeout(timeout)
-  }, [gps.timestamp, gps.presentationTimestamp, freshnessTick])
+  }, [gps.timestamp, gps.presentationTimestamp, freshnessTick, motionTime])
   const freshDisplayCourse = isFreshTacticalHeading(heading)
-  const freshVmgCourse = isFreshReliableGps(gps, gps.courseDegrees, gps.timestamp)
+  const freshVmgCourse = isFreshReliableVmgGps(gps, motionTime)
   const matchingWindReference = windReferenceCompatible && course.windHeadingDegrees !== null &&
     windInstrumentOutput.state.originWindHeadingDegrees === normalizeDegrees(course.windHeadingDegrees) &&
     windInstrumentOutput.state.alphaDegrees === laylineAlphaDegrees
@@ -64,13 +73,17 @@ export function RaceDashboardView({
   const hasDisplayCourse = courseHeading !== null
   const matchesRace = !raceReference || (isUsableWindReference(raceReference.course?.windDirectionDegrees, raceReference.windMeasurement, raceReference.id) &&
     isUsableWindReference(course.windHeadingDegrees, raceReference.windMeasurement, raceReference.id))
-  const reason = course.windHeadingDegrees === null ? 'sailing.vmgMissingWind' :
+  const scaleOrigin = raceReference
+    ? (isUsableWindReference(raceReference.course?.windDirectionDegrees, raceReference.windMeasurement, raceReference.id) ? raceReference.course!.windDirectionDegrees! : null)
+    : (windReferenceCompatible ? course.windHeadingDegrees : null)
+  const legacyReason = course.windHeadingDegrees === null ? 'sailing.vmgMissingWind' :
     course.windMeasurement && course.windMeasurement.referenceFrame !== 'true-north' ? 'sailing.vmgNorth' :
     !windReferenceCompatible ? 'sailing.vmgQuality' :
     !matchesRace ? 'sailing.vmgRaceMismatch' : !freshVmgCourse ? 'sailing.vmgGps' : null
-  const velocityMadeGood = windReferenceCompatible && matchesRace && freshVmgCourse && speedKnots !== null && gps.courseDegrees !== null && course.windHeadingDegrees !== null
-    ? calculateVelocityMadeGood(speedKnots, gps.courseDegrees, course.windHeadingDegrees)
-    : null
+  const rawVmg = currentVmg(course, gps, raceReference, liveRaceVmg, motionTime)
+  const velocityMadeGood = rawVmg === null || speedKnots === null || gps.speedKnots === null ? null :
+    gps.speedKnots === 0 ? 0 : rawVmg * speedKnots / gps.speedKnots
+  const reason = liveRaceVmg ? (velocityMadeGood === null ? legacyReason ?? 'sailing.vmgRaceMismatch' : null) : legacyReason
   const velocityValue = velocityMadeGood !== null ? formatSignedKnots(velocityMadeGood) : '--'
   const velocityLabel = t('sailing.vmgWind')
   const velocityClassName = course.windHeadingDegrees !== null ? 'velocity-mode-vmg' : 'velocity-mode-unset'
@@ -81,10 +94,10 @@ export function RaceDashboardView({
         <div className="metric-box speed-with-attitude" aria-label={t('sailing.speed')}>
           <div className="speed-secondary-row">
             <span className="sailing-roll"><small>R</small> {rollPitch && Number.isFinite(rollPitch.rollDegrees) ? formatSignedDegrees(rollPitch.rollDegrees) : '—'}</span>
-            <span className="speed-caption">{t('sailing.speed')}</span>
             <span className="sailing-pitch"><small>S</small> {rollPitch && Number.isFinite(rollPitch.pitchDegrees) ? formatSignedDegrees(rollPitch.pitchDegrees) : '—'}</span>
           </div>
           <span className="metric-value">{speedKnots !== null ? formatKnots(speedKnots) : '--'}</span>
+          <span className="metric-label">{t('sailing.speed')}</span>
         </div>
 
         <WindShiftDots validReference={matchingWindReference && freshDisplayCourse} output={windInstrumentOutput} />
@@ -102,11 +115,7 @@ export function RaceDashboardView({
       </div>
 
       <div className="race-instrument-footer with-wind-scale">
-        <WindShiftScale
-          validReference={matchingWindReference}
-          output={windInstrumentOutput}
-          windHeadingDegrees={windReferenceCompatible ? course.windHeadingDegrees : null}
-        />
+        <WindShiftScale windReference={raceWindReference} originWindDegrees={scaleOrigin} />
       </div>
       {recordingActive ? <RecordingControl active onStop={onStopRecording} compact showStatus={false} /> : null}
     </section>

@@ -26,6 +26,7 @@ simulation-results/
 
 # Dedicated non-distributable synthetic native test assets
 dist-native-test
+dist-race-simulation
 
 # Machine-local Apple credentials and accidental duplicate native configs
 # Keep Apple auth keys and local development artifacts out of commits.

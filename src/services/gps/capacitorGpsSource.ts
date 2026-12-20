@@ -21,7 +21,7 @@ function positionFromCapacitor(position: Position): GpsPosition {
   }
 }
 
-export const capacitorGpsSource: GpsSource = {
+export const capacitorGpsSource = {
   isAvailable: () => (
     Capacitor.isPluginAvailable('Geolocation') ||
     (typeof navigator !== 'undefined' && typeof navigator.geolocation !== 'undefined')
@@ -49,4 +49,4 @@ export const capacitorGpsSource: GpsSource = {
   async clearWatch(watchId: string) {
     await Geolocation.clearWatch({ id: watchId })
   },
-}
+} satisfies GpsSource

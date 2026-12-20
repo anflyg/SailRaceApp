@@ -23,7 +23,7 @@ const course: CourseState = {
 
 const gps: FilteredGpsReading = {
   status: 'watching', error: null, latitude: 59.3, longitude: 18,
-  accuracyMeters: 2, speedKnots: 5.5, courseDegrees: 42, courseReliable: true,
+  accuracyMeters: 2, speedKnots: 5.5, courseDegrees: 42, courseReliable: true, vmgCourseReliable: true,
   timestamp: 1_700_000_000_000, nativeCourseDegrees: 42, positionCourseDegrees: 42,
   fusedCourseDegrees: 42, nativeSpeedKnots: 5.5, positionSpeedKnots: 5.5,
   fusedSpeedKnots: 5.5, sampleCount: 1, displayCourseDegrees: 42,
@@ -31,6 +31,22 @@ const gps: FilteredGpsReading = {
 }
 
 describe('RaceDashboardView instrument layout', () => {
+  it('uses the displayed speed for live VMG while preserving the availability gate', () => {
+    const now = Date.now()
+    const fresh = { ...gps, timestamp: now, presentationTimestamp: now, speedKnots: 6, courseDegrees: 180 }
+    const valid = { ...course, windHeadingDegrees: 180, windMeasurement: measurement(180) }
+    const render = (reading: FilteredGpsReading, vmg: number | null) => renderToStaticMarkup(
+      <LanguageProvider language="en" setLanguage={() => {}}>
+        <RaceDashboardView course={valid} gps={reading} displayedSpeedKnots={3}
+          liveRaceVmg={{ value: vmg }} compassDisplayMode="normal" laylineAlphaDegrees={90} />
+      </LanguageProvider>)
+    const html = render(fresh, -6)
+    expect(html).toContain('>3,0</span>')
+    expect(html).toContain('>-3,0</span>')
+    expect(render(fresh, null)).toContain('>--</span>')
+    expect(render({ ...fresh, courseReliable: false }, -6)).toContain('>--</span>')
+  })
+
   it('explains unavailable VMG without changing the metric label', () => {
     const fresh = { ...gps, timestamp: Date.now(), presentationTimestamp: Date.now() }
     const render = (current: CourseState, currentGps = fresh) => renderToStaticMarkup(
@@ -110,6 +126,16 @@ describe('RaceDashboardView instrument layout', () => {
     expect(html).not.toContain('wind-shift-marker')
   })
 
+  it('keeps the accepted race marker and origin when current Course and sensors change', () => {
+    const html = renderToStaticMarkup(<LanguageProvider language="sv" setLanguage={() => {}}>
+      <RaceDashboardView course={{ ...course, windHeadingDegrees: 210, windMeasurement: measurement(210) }}
+        gps={{ ...gps, courseReliable: false }} heading={{ degrees: null, timestamp: null }}
+        raceWindReference={{ w0: 180, wvmg: 190 }} compassDisplayMode="normal" laylineAlphaDegrees={90} />
+    </LanguageProvider>)
+    expect(html).toContain('wind-shift-origin">180°')
+    expect(html).toContain('class="wind-shift-marker" style="left:66.66666666666666%"')
+  })
+
   it('uses wind-relative course only with a true-north origin and otherwise keeps the ordinary compass', () => {
     const renderHeading = (compassDisplayMode: 'normal' | 'wind-relative', windReferenceFrame: string) => renderToStaticMarkup(
       <LanguageProvider language="sv" setLanguage={() => {}}>
@@ -164,7 +190,7 @@ describe('RaceDashboardView instrument layout', () => {
 })
 
 describe('wind-only VMG', () => {
-  it.each(['magnetic-north', 'mock', 'missing', 'poor', 'unknown', 'ok', 'unstable', 'mismatch', 'stale', 'unreliable'])('hides wind VMG and invalid scale for %s', (condition) => {
+  it.each(['magnetic-north', 'mock', 'missing', 'poor', 'unknown', 'ok', 'unstable', 'mismatch', 'stale', 'unreliable', 'unsupported'])('hides wind VMG and invalid scale for %s', (condition) => {
     const good = measurement(90)
     const windMeasurement = condition === 'missing' ? undefined : {
       ...good,
@@ -174,7 +200,7 @@ describe('wind-only VMG', () => {
     } as WindHeadingMeasurementResult
     const currentTime = Date.now()
     const currentGps = { ...gps, courseDegrees: 90, displayCourseDegrees: 90,
-      courseReliable: condition !== 'unreliable', timestamp: currentTime - (condition === 'stale' ? 5_001 : 0),
+      courseReliable: condition !== 'unreliable', vmgCourseReliable: condition !== 'unsupported', timestamp: currentTime - (condition === 'stale' ? 5_001 : 0),
       presentationTimestamp: currentTime - (condition === 'stale' ? 5_001 : 0) }
     const html = renderToStaticMarkup(
       <LanguageProvider language="sv" setLanguage={() => {}}>
@@ -183,7 +209,7 @@ describe('wind-only VMG', () => {
       </LanguageProvider>,
     )
     expect(html).toContain('<span class="metric-value">--</span><span class="metric-label">VMG</span>')
-    if (condition !== 'stale' && condition !== 'unreliable') {
+    if (condition !== 'stale' && condition !== 'unreliable' && condition !== 'unsupported') {
       expect(html).toContain('wind-shift-origin">—°')
       expect(html).toContain('<span class="metric-value">090°</span>')
     }
@@ -236,7 +262,7 @@ describe('tactical heading source', () => {
 })
 
 describe('restored calibrated attitude', () => {
-  it('flanks FART with signed existing R/S before the speed value and keeps missing placeholders', () => {
+  it('places FART below the large speed value and keeps signed R/S above it', () => {
     const render = (rollPitch: { rollDegrees: number; pitchDegrees: number } | null) => renderToStaticMarkup(
       <LanguageProvider language="sv" setLanguage={() => {}}><RaceDashboardView course={course} gps={gps}
         compassDisplayMode="normal" laylineAlphaDegrees={90} rollPitch={rollPitch} /></LanguageProvider>)
@@ -245,11 +271,27 @@ describe('restored calibrated attitude', () => {
     const html = render(calibrated)
     expect(html).toContain('<small>R</small> -6°')
     expect(html).toContain('<small>S</small> +18°')
-    expect(html.indexOf('sailing-roll')).toBeLessThan(html.indexOf('speed-caption'))
-    expect(html.indexOf('speed-caption')).toBeLessThan(html.indexOf('sailing-pitch'))
-    expect(html.indexOf('sailing-pitch')).toBeLessThan(html.indexOf('metric-value'))
+    expect(html.indexOf('sailing-roll')).toBeLessThan(html.indexOf('sailing-pitch'))
+    expect(html.indexOf('sailing-pitch')).toBeLessThan(html.indexOf('class="metric-value">5,5'))
+    expect(html).toContain('<span class="metric-value">5,5</span><span class="metric-label">Fart</span>')
     expect(render(calculateRollPitchRelativeToCalibration(attitude, null))).toContain('<small>R</small> —')
     expect(render(calculateRollPitchRelativeToCalibration({ ...attitude, pitchDegrees: null }, { rollDegrees: 10, pitchDegrees: 20 }))).toContain('<small>S</small> —')
     expect(render(null)).toContain('<small>S</small> —')
+  })
+})
+
+
+describe('development race VMG projection', () => {
+  it('renders the accepted runtime value even with a missing gun wind snapshot (D11)', () => {
+    const now = Date.now()
+    const render = (value: number | null) => renderToStaticMarkup(
+      <LanguageProvider language="en" setLanguage={() => {}}><RaceDashboardView
+        course={{ ...course, windHeadingDegrees: 180, windMeasurement: measurement(180) }}
+        gps={{ ...gps, timestamp: now, presentationTimestamp: now }} raceReference={{ id: 'race', course: {} }}
+        compassDisplayMode="normal" laylineAlphaDegrees={90} liveRaceVmg={{ value }} />
+      </LanguageProvider>)
+    expect(render(4.2)).toContain('<span class="metric-value">4,2</span>')
+    expect(render(4.2)).not.toContain('vmg-unavailable-reason')
+    expect(render(null)).toContain('<span class="metric-value">--</span><span class="metric-label">VMG</span>')
   })
 })

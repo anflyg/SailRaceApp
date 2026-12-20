@@ -31,7 +31,7 @@ function toFilteredGpsReading(elapsedSeconds: number): FilteredGpsReading {
   const courseDegrees = elapsedSeconds >= 6 ? 45 : 0
 
   return {
-    status: 'watching', error: null, ...position, accuracyMeters: 2, speedKnots: 6, courseDegrees, courseReliable: true,
+    status: 'watching', error: null, ...position, accuracyMeters: 2, speedKnots: 6, courseDegrees, courseReliable: true, vmgCourseReliable: true,
     timestamp: START_GUN_TIME + elapsedSeconds * 1000,
     nativeCourseDegrees: courseDegrees, positionCourseDegrees: courseDegrees, fusedCourseDegrees: courseDegrees,
     nativeSpeedKnots: 6, positionSpeedKnots: 6, fusedSpeedKnots: 6, sampleCount: 1,

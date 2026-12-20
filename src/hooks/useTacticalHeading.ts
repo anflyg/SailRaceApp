@@ -7,18 +7,24 @@ export { isFreshTacticalHeading, NO_TACTICAL_HEADING, TACTICAL_HEADING_MAX_AGE_M
 interface Sample { valid?: boolean; headingDegrees?: number; motionTimestamp?: number; ageMs?: number }
 const native = registerPlugin<{ getTacticalHeading(): Promise<Sample> }>('WindHeading')
 
+function readHeading(sample: Sample, now: number): TacticalHeading {
+  const { headingDegrees: degrees, motionTimestamp, ageMs } = sample
+  if (sample.valid !== true || typeof degrees !== 'number' || !Number.isFinite(degrees) || degrees < 0 || degrees >= 360 ||
+      typeof motionTimestamp !== 'number' || !Number.isFinite(motionTimestamp) || motionTimestamp < 0 ||
+      typeof ageMs !== 'number' || !Number.isFinite(ageMs) || ageMs < 0 || ageMs > 1000) return NO_TACTICAL_HEADING
+  return { degrees, timestamp: now - ageMs }
+}
+
 // A short circular window suppresses wave-induced oscillation without using GPS speed.
 export class TacticalHeadingFilter {
   private samples: Array<{ degrees: number; motionTimestamp: number; timestamp: number }> = []
   add(sample: Sample, now: number): TacticalHeading {
-    const { headingDegrees: degrees, motionTimestamp, ageMs } = sample
-    if (sample.valid !== true || typeof degrees !== 'number' || !Number.isFinite(degrees) || degrees < 0 || degrees >= 360 ||
-        typeof motionTimestamp !== 'number' || !Number.isFinite(motionTimestamp) || motionTimestamp < 0 ||
-        typeof ageMs !== 'number' || !Number.isFinite(ageMs) || ageMs < 0 || ageMs > 1000) {
+    const { degrees, timestamp } = readHeading(sample, now)
+    if (timestamp === null || degrees === null) {
       this.samples = []
       return NO_TACTICAL_HEADING
     }
-    const timestamp = now - ageMs
+    const motionTimestamp = sample.motionTimestamp!
     const last = this.samples.at(-1)
     if (last && motionTimestamp < last.motionTimestamp) return NO_TACTICAL_HEADING
     if (!last || motionTimestamp > last.motionTimestamp) this.samples.push({ degrees, motionTimestamp, timestamp })
@@ -29,16 +35,24 @@ export class TacticalHeadingFilter {
   }
 }
 
-export function useTacticalHeading(enabled: boolean, developmentHeading: TacticalHeading = NO_TACTICAL_HEADING): TacticalHeading {
+export function useTacticalHeading(enabled: boolean) {
   const [heading, setHeading] = useState<TacticalHeading>(NO_TACTICAL_HEADING)
+  const [maneuverHeading, setManeuverHeading] = useState<TacticalHeading>(NO_TACTICAL_HEADING)
   useEffect(() => {
     if (!enabled || !Capacitor.isNativePlatform()) return
     let cancelled = false
     let pending = false
     let generation = 0
     let filter = new TacticalHeadingFilter()
+    let lastMotionTimestamp: number | undefined
+    const reset = () => {
+      filter = new TacticalHeadingFilter()
+      lastMotionTimestamp = undefined
+      setHeading(NO_TACTICAL_HEADING)
+      setManeuverHeading(NO_TACTICAL_HEADING)
+    }
     const update = async () => {
-      if (document.visibilityState !== 'visible') { filter = new TacticalHeadingFilter(); setHeading(NO_TACTICAL_HEADING); return }
+      if (document.visibilityState !== 'visible') { reset(); return }
       if (pending) return
       pending = true
       const requestGeneration = generation
@@ -47,16 +61,25 @@ export function useTacticalHeading(enabled: boolean, developmentHeading: Tactica
         const sample = await native.getTacticalHeading()
         const bridgeDelay = performance.now() - requestStarted
         if (typeof sample.ageMs === 'number') sample.ageMs += bridgeDelay
-        if (!cancelled && requestGeneration === generation && document.visibilityState === 'visible') setHeading(filter.add(sample, Date.now()))
+        if (!cancelled && requestGeneration === generation && document.visibilityState === 'visible') {
+          const now = Date.now()
+          setHeading(filter.add(sample, now))
+          const raw = readHeading(sample, now)
+          if (raw.timestamp === null) setManeuverHeading(NO_TACTICAL_HEADING)
+          else if (lastMotionTimestamp === undefined || sample.motionTimestamp! > lastMotionTimestamp) {
+            lastMotionTimestamp = sample.motionTimestamp
+            setManeuverHeading(raw)
+          }
+        }
       } catch {
-        if (!cancelled && requestGeneration === generation) { filter = new TacticalHeadingFilter(); setHeading(NO_TACTICAL_HEADING) }
+        if (!cancelled && requestGeneration === generation) reset()
       } finally { pending = false }
     }
     void update()
     const interval = window.setInterval(() => { setHeading((h) => isFreshTacticalHeading(h) ? h : NO_TACTICAL_HEADING); void update() }, 250)
-    const visibility = () => { if (document.visibilityState !== 'visible') { generation++; filter = new TacticalHeadingFilter(); setHeading(NO_TACTICAL_HEADING) } else void update() }
+    const visibility = () => { if (document.visibilityState !== 'visible') { generation++; reset() } else void update() }
     document.addEventListener('visibilitychange', visibility)
-    return () => { cancelled = true; window.clearInterval(interval); document.removeEventListener('visibilitychange', visibility); setHeading(NO_TACTICAL_HEADING) }
+    return () => { cancelled = true; window.clearInterval(interval); document.removeEventListener('visibilitychange', visibility); reset() }
   }, [enabled])
-  return enabled ? heading : developmentHeading
+  return enabled ? { heading, maneuverHeading } : { heading: NO_TACTICAL_HEADING, maneuverHeading: NO_TACTICAL_HEADING }
 }

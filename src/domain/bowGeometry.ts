@@ -12,7 +12,9 @@ export function validPosition(p: GeoPoint): boolean {
 
 // Transform only the current phone position, never an already saved endpoint.
 export function bowPosition(phone: GeoPoint, distance: number, heading: TacticalHeading, now = Date.now()): GeoPoint | null {
-  if (!validPosition(phone) || !isValidBowDistance(distance) || !isFreshTacticalHeading(heading, now)) return null
+  if (!validPosition(phone) || !isValidBowDistance(distance)) return null
+  if (distance === 0) return { ...phone }
+  if (!isFreshTacticalHeading(heading, now)) return null
   const radians = heading.degrees! * Math.PI / 180
   const position = {
     latitude: phone.latitude + distance * Math.cos(radians) / 111320,
@@ -22,7 +24,7 @@ export function bowPosition(phone: GeoPoint, distance: number, heading: Tactical
 }
 
 // Called only for a new tap while the bow is at the physical mark. At zero,
-// GPS alone suffices for capture; live TTL/BURN still requires heading.
+// GPS alone suffices for both capture and live TTL/BURN.
 export function captureStartPoint(phone: CoursePoint, distance: number, heading: TacticalHeading, now = Date.now()): CoursePoint | null {
   if (!validPosition(phone) || !isValidBowDistance(distance)) return null
   const position = distance === 0 ? phone : bowPosition(phone, distance, heading, now)
