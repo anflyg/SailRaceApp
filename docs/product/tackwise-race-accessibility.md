@@ -24,7 +24,7 @@ Only while the **Sailing** tab is displayed, allow independent on/off and config
 
 - **Do not append units** to these three spoken values.
 - Speak the values already accepted by the existing Sailing instruments; do not compute speech-only values, substitute invalid readings, or announce an unavailable value as valid.
-- Frequency options, defaults and detailed wording for unavailable data are to be specified/confirmed before implementation; no interval or default was approved in this decision.
+- Each value has its own interval: **15, 30, 60, 120 or 240 seconds**, with **15 seconds** as the default. All spoken features are disabled by default. Skip unavailable instrument values.
 - Use the normal AVSpeechSynthesizer utterance queue (one shared instance for these announcements). Let queued messages play sequentially. **Do not build a custom speech-priority scheduler or interrupt policy.** Test whether frequent announcements can cause unacceptable backlog; address only an observed issue with the smallest possible change.
 - Do not schedule new instrument announcements when another tab is displayed.
 
