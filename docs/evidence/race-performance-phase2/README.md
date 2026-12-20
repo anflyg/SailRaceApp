@@ -417,3 +417,22 @@ displayed SOG in the measured acceleration and deceleration cases. The full
 tactical matrix passed 1,412 checks, including GPS gaps, both tacks, D12,
 and positive two-metre bow compensation. The native tests inject synthetic
 sensor observations and do not establish physical sensor or on-water behavior.
+
+### Ordinary iOS Release verification — 2026-12-20
+
+The integrated candidate passed 644 Vitest tests, the production web build,
+all nine sailing simulations, rendered Start, wind, GPS, lifecycle, recovery
+and instrument checks, and five pinned upload compatibility tests. Xcode
+built the ordinary App scheme in Release configuration and launched it on an
+isolated iPhone 18 Pro / iOS 27.3 simulator. Capacitor sync generated its normal
+local Package.swift during the build; that generated change is not committed.
+
+A separate copy of the Release simulator app ran a production-mode JavaScript
+harness with synthetic GPS, HDG and wind inputs. The harness verified
+`PROD=true`, `DEV=false`, and native platform `ios`. All 1,413 assertions
+passed, including a W0 of 180° initializing Wvmg at 180°, an accepted tack
+reference moving Wvmg and D12 to +5°, a subsequent port reference at −3°,
+both tack cues and thresholds, GPS gaps, and zero/positive-offset TTL/BURN.
+This demonstrates activation in the ordinary iOS production path. The sensor
+inputs were synthetic, and physical and on-water behavior remains subject to
+the limitations accepted by the owner.
