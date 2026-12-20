@@ -153,3 +153,13 @@ See the [technical design and acceptance matrix](../architecture/race-performanc
 ### Ban- och vindmetadata för en inspelning
 
 Under förstarten uppdateras det aktiva racets sparade startlinje och vindmätning när användaren ändrar eller rensar Bana, även när nedräkningen är pausad. Omsynkronisering behåller race och prover. Efter startskottet låses racets referens; aktuell vind som skiljer sig från den sparade referensen ger ingen vind-VMG i nya prover. Efter appomstart återställs den sparade banan först när användaren väljer Fortsätt, och inga prover registreras före valet. VMG-vyn visar en kort orsak när vind eller GPS inte kan användas. En godkänd mätning garanterar inte vinkelprecision.
+
+### Race performance Phase 1 (D7/D8/D9)
+
+Setup provides a locally saved phone-to-bow distance of 0–15 m (default 0, entry step 0.1 m). Tap A/B when the **bow** is at the physical mark. New captures save phone GPS plus the forward offset along current reliable true-north HDG once; at zero distance capture needs GPS only. Positive-distance captures fail without that HDG. GPS must be at most five seconds old, and HDG uses the existing 1.5-second expiry and three-second filter. These limits do not guarantee simultaneous or accurate physical observations.
+
+Saved and recovered coordinates are used as stored, including legacy endpoints. Distance edits never move them: clear and recapture A/B if correction is needed. No automatic endpoint migration or track correction occurs. TTL/BURN use the live bow position, preserving GPS COG/SOG projection. The owner-approved rule from 2026-12-20 allows GPS position, SOG and COG without HDG at zero offset; a positive offset requires fresh reliable true-north HDG. Phase 1 alone still requires HDG at zero offset; PR #86 implements the approved zero-offset behavior.
+
+Course uses its original approved true-north wind-FROM measurement and A/B geometry for Start advantage. Show the upwind A/B end and rounded whole-degree bias; bias <=2° is neutral. Withhold missing, rejected or poor-quality inputs, degenerate lines (<1 m) and unsupported geometry (>10 km, near-polar or dateline-spanning). Poor endpoint quality receives recapture guidance. This does not remove GPS uncertainty or guarantee a legal start.
+
+Sailing restores calibrated R left and S right above speed, flanking FART, with plain secondary text and placeholders before calibration or without values. It reuses Setup's session zero and gravity-axis signs. No extra sensor stream, R/S persistence, logging, Wvmg change or raw-v1 change is introduced. Native mounted-device and on-water verification remains required before release.
