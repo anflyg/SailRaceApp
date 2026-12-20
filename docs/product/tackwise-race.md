@@ -70,6 +70,14 @@ The indicators show change relative to a reference locked for the current tack. 
 
 Use the wind heading set in Course as the original wind reference. For the first upwind leg, use the same 30-second reference-establishment process as after subsequent tacks. After a detected tack, turn off all dots. Once the tack is complete, wait 30 seconds before setting a new tack reference: seconds 0–20 allow the course to settle; seconds 20–30 provide samples for a circular mean using the filtered HDG. At 30 seconds, lock that mean as the new tack reference and reactivate the dots from zero. Keep the reference fixed for that tack. A further tack before completion restarts the process.
 
+### Race wind references and live VMG
+
+W0 is the first approved race-bound true-north wind origin. Wtactical is the continuously updated heading-derived tactical estimate used by the existing tack and red/green cue logic. Wvmg initializes from W0 and changes only when an eligible stable-tack reference is accepted. On starboard, add half the configured full tack angle to the accepted mean HDG; on port, subtract it. Ordinary steering and rejected or interrupted acquisition leave the accepted Wvmg in place.
+
+The owner-confirmed example uses W0 = 000°, alpha = 80°, and an accepted stable port mean HDG = 050°. Wvmg = 010°, so the D12 marker is +10°. With displayed SOG = 4 kn and GPS COG = 045°, VMG changes from `4 × cos(45°) = 2.83 kn` using W0 to `4 × cos(35°) = 3.28 kn` using Wvmg. These values assume the existing wind and GPS eligibility gates pass.
+
+PR #86 implements the race-scoped W0/Wvmg live path in development builds. Its state is in memory and recovery fails closed. Production Wvmg activation, durable origin and reference history, approved recovery, and recording/export/analysis parity remain outstanding. The approved three-second Sailing presentation filter applies to displayed SOG and both live VMG paths; the GPS estimator, logging and Start use their existing inputs. Synthetic and native-simulator checks are documented in the Phase 2 evidence; physical sensor and on-water validation remain outstanding.
+
 ### Wind-shift scale (D12)
 
 The bottom scale shows the original accepted race wind heading, W0, at its center and spans ±30°. Once the race has initialized its VMG wind reference, the green marker shows the signed circular difference Wvmg − W0, clamped to the scale. The marker stays at its last accepted position as the boat steers or tacks, including when a GPS outage hides the VMG value. Before initialization the scale can show the approved Course heading as its origin. The marker appears when the race wind reference exists. This follows the behavior at `9d76ff1`.

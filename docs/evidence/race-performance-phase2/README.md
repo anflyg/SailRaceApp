@@ -15,12 +15,13 @@ proposed ADR-010 and Phase 2 delivery plan. Neither PR #84 nor #85 is modified.
   tack confirmation, 20-second settling / 10-second circular-mean sampling,
   sample count, spread, sector and timestamp gates. Consume only the successful
   establishment-to-steady transition, once per fresh acceptance timestamp.
-  Starboard adds current alpha/2; port subtracts it. Wtactical's implementation,
-  hook, visual scale and dots remain unchanged.
+  Starboard adds current alpha/2; port subtracts it. Wtactical's implementation
+  and red/green cues remain unchanged; the D12 scale uses accepted Wvmg − W0.
 - A changed alpha resets pending acquisition through the existing engine;
   accepted Wvmg stays frozen. A no-op write does not reset. Steering, tack,
   downwind, HDG loss and rejected acquisitions preserve accepted Wvmg.
-- Live VMG uses only the existing filtered GPS SOG/COG and existing reliability,
+- Live VMG uses GPS SOG/COG with the approved Sailing speed presentation filter
+  and existing reliability,
   freshness and speed gating. HDG drives acquisition, never the VMG projection.
   Delayed GPS older than the current accepted reference is withheld; no reference
   history is invented to calculate earlier samples. Nothing is backfilled.
