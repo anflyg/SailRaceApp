@@ -198,6 +198,8 @@ export function sampleToGpsPosition(sample: SailingSimulationSample): GpsPositio
     speedMetersPerSecond: sample.reportedSpeedKnots == null ? sample.speedMetersPerSecond : sample.reportedSpeedKnots / KNOTS_PER_METER_PER_SECOND,
     courseDegrees: sample.courseDegrees,
     headingDegrees: sample.courseDegrees,
+    speedAccuracyMetersPerSecond: 0.15,
+    courseAccuracyDegrees: 5,
     timestamp: sample.timestamp,
   }
 }

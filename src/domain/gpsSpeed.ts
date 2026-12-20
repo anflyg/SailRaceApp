@@ -197,3 +197,108 @@ export function keepLastKnownGpsSpeedKnots(
     ? lastKnownSpeed.speedKnots
     : null
 }
+
+
+export interface ScalarGpsSpeed {
+  speedKnots: number
+  observedAt: number
+  uncertaintyKnots: number | null
+  source: 'native' | 'position'
+}
+
+type SpeedFix = GpsSpeedPosition & {
+  speedKnots: number | null
+  speedAccuracyMetersPerSecond?: number | null
+}
+
+const SCALAR_POSITION_HISTORY_MS = 24000
+
+// Compare independent sub-baselines before treating a long chord as current
+// scalar evidence. Acceleration and curved tracks can make a long chord lag.
+function steadyPositionSpeed(history: GpsSpeedPosition[], current: GpsSpeedPosition, timestamp: number): ScalarGpsSpeed | null {
+  const first = history[0]
+  if (!first || timestamp - first.timestamp! < 8000) return null
+  const third = (timestamp - first.timestamp!) / 3
+  const middle1 = history.find(point => point.timestamp! - first.timestamp! >= third)
+  const middle2 = history.find(point => point.timestamp! - first.timestamp! >= 2 * third)
+  if (!middle1 || !middle2) return null
+  const intervals = [first, middle1, middle2, current]
+  const speeds = intervals.slice(1).map((point, index) => calculatePositionSpeedKnots(intervals[index], point))
+  const speed = calculatePositionSpeedKnots(first, current)
+  if (speed === null || speeds.some(value => value === null || Math.abs(value - speed) > 0.25)) return null
+  const error = (first.accuracyMeters! + current.accuracyMeters!) /
+    ((timestamp - first.timestamp!) / 1000) * METERS_PER_SECOND_TO_KNOTS
+  return speed > 1.5 * error ? { speedKnots: speed, observedAt: timestamp, uncertaintyKnots: error, source: 'position' } : null
+}
+
+/** Chronological scalar observations. Course and heading never enter this state. */
+export class ScalarGpsSpeedEstimator {
+  private last: ScalarGpsSpeed | null = null
+  private lastNative: ScalarGpsSpeed | null = null
+  private pending: ScalarGpsSpeed | null = null
+  private positions: GpsSpeedPosition[] = []
+  private higherPositionCount = 0
+  private lastFixAt: number | null = null
+
+  add(fix: SpeedFix, timestamp: number): ScalarGpsSpeed | null {
+    if (this.last && timestamp - this.last.observedAt > GPS_SPEED_LAST_KNOWN_GRACE_MS) {
+      this.last = this.lastNative = this.pending = null
+    }
+    if (this.lastFixAt !== null && timestamp - this.lastFixAt > GPS_SPEED_LAST_KNOWN_GRACE_MS) {
+      this.positions = []
+      this.higherPositionCount = 0
+    }
+    this.lastFixAt = timestamp
+    this.positions = this.positions.filter(point => timestamp - point.timestamp! <= SCALAR_POSITION_HISTORY_MS)
+    let positionSpeed: ScalarGpsSpeed | null = null
+    if (isReliableGpsSpeedPosition(fix)) {
+      const previous = this.positions.find(point => timestamp - point.timestamp! <= GPS_SPEED_MAX_POSITION_BASELINE_MS &&
+        timestamp - point.timestamp! >= GPS_SPEED_MIN_POSITION_BASELINE_MS)
+      const speed = calculatePositionSpeedKnots(previous ?? null, fix)
+      if (previous && speed !== null) {
+        const error = (previous.accuracyMeters! + fix.accuracyMeters) /
+          ((timestamp - previous.timestamp!) / 1000) * METERS_PER_SECOND_TO_KNOTS
+        if (speed > 1.5 * error) positionSpeed = {
+          speedKnots: speed, observedAt: timestamp, uncertaintyKnots: error, source: 'position',
+        }
+      }
+    }
+    const error = fix.speedAccuracyMetersPerSecond
+    const native: ScalarGpsSpeed | null = isReasonableSpeed(fix.speedKnots) ? {
+      speedKnots: fix.speedKnots, observedAt: timestamp, source: 'native',
+      uncertaintyKnots: error != null && Number.isFinite(error) && error >= 0 ? error * METERS_PER_SECOND_TO_KNOTS : null,
+    } : null
+    // A turn shortens the position chord. Only repeated, clearly faster
+    // displacement can override native speed, and a native stop takes effect immediately.
+    const nativeUnderreports = native && native.speedKnots > 0 && positionSpeed &&
+      positionSpeed.speedKnots - native.speedKnots >
+        Math.max(1.5, 1.5 * positionSpeed.uncertaintyKnots!, native.uncertaintyKnots ?? 0)
+    this.higherPositionCount = nativeUnderreports ? this.higherPositionCount + 1 : 0
+    const steady = isReliableGpsSpeedPosition(fix) ? steadyPositionSpeed(this.positions, fix, timestamp) : null
+    if (isReliableGpsSpeedPosition(fix)) this.positions.push(fix)
+    const corroboratedDisagreement = native && native.speedKnots > 0 && steady &&
+      native.uncertaintyKnots !== null && steady.uncertaintyKnots! < native.uncertaintyKnots * 0.5 &&
+      Math.abs(steady.speedKnots - native.speedKnots) > 0.15
+    const observation = corroboratedDisagreement ? steady :
+      this.higherPositionCount >= 3 ? positionSpeed : native ?? positionSpeed
+    if (!observation) return this.last
+
+    const previous = this.lastNative
+    const elapsed = previous ? (timestamp - previous.observedAt) / 1000 : Infinity
+    const jump = previous && Math.abs(observation.speedKnots - previous.speedKnots) > Math.max(2.5, 3 * elapsed)
+    if (jump && observation.speedKnots > 0 && (!this.pending ||
+        Math.abs(observation.speedKnots - this.pending.speedKnots) > 1)) {
+      this.pending = observation
+      return this.last
+    }
+    this.pending = null
+    this.lastNative = observation
+    const alpha = 1 - Math.exp(-elapsed / 0.55)
+    this.last = {
+      ...observation,
+      speedKnots: !this.last || observation.speedKnots === 0 || jump ? observation.speedKnots :
+        this.last.speedKnots + alpha * (observation.speedKnots - this.last.speedKnots),
+    }
+    return this.last
+  }
+}

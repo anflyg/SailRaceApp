@@ -2,15 +2,15 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { WatchCountdown, watchAvailable, type WatchAction, type WatchPhase } from '../../services/watchCountdown'
 import { runCountdownAction } from './countdownActions'
 import { formatMeters } from '../../domain/format'
-import { calculateStartMetrics } from '../../domain/startLine'
+import { calculateLiveStartMetrics } from './liveStartMetrics'
+import { START_FIX_APPROXIMATE_AGE_MS, START_FIX_MAX_AGE_MS, type StartMotionEstimate } from '../../domain/startMotion'
 import { useCountdown } from '../../hooks/useCountdown'
-import type { CountdownDuration, CourseState, FilteredGpsReading, GeoPoint, LiveGpsReading } from '../../types'
+import type { CountdownDuration, CourseState, LiveGpsReading } from '../../types'
 import { useTranslation } from '../../i18n/LanguageContext'
 import type { TranslationKey } from '../../i18n/translations'
 import { RecordingControl } from '../../components/RecordingControl'
 import type { CountdownToken } from '../../services/raceLogger'
 
-import { isFreshReliableGps } from '../../domain/windReference'
 import { NO_TACTICAL_HEADING, type TacticalHeading } from '../../hooks/useTacticalHeading'
 
 const durations: CountdownDuration[] = [5, 4, 3, 2, 1]
@@ -28,7 +28,7 @@ interface StartTimerViewProps {
   selectedMinutes: CountdownDuration
   course: CourseState
   gps: LiveGpsReading
-  filteredGps: FilteredGpsReading
+  startMotion: StartMotionEstimate | null
   onSelectedMinutesChange: (minutes: CountdownDuration) => void
   onCountdownStart?: (durationSeconds: number) => CountdownToken | null
   onCountdownResume?: (remainingSeconds: number) => CountdownToken | null
@@ -40,17 +40,7 @@ interface StartTimerViewProps {
   recordingMessageKey?: TranslationKey | null
   onStopRecording?: () => void
   watchEnabled?: boolean
-}
-
-function getGpsPosition(gps: LiveGpsReading): GeoPoint | null {
-  if (gps.latitude === null || gps.longitude === null) {
-    return null
-  }
-
-  return {
-    latitude: gps.latitude,
-    longitude: gps.longitude,
-  }
+  autoStart?: boolean
 }
 
 function formatGpsLabel(gps: LiveGpsReading): string {
@@ -79,7 +69,7 @@ export function StartTimerView({
   phoneToBowMeters = 0,
   course,
   gps,
-  filteredGps,
+  startMotion,
   onSelectedMinutesChange,
   onCountdownStart,
   onCountdownResume,
@@ -90,9 +80,20 @@ export function StartTimerView({
   recordingActive = false,
   onStopRecording = () => {},
   watchEnabled = false,
+  autoStart = false,
 }: StartTimerViewProps) {
   const { t } = useTranslation()
   const { seconds, status, toggle, pause, reset } = useCountdown(selectedMinutes * 60)
+  const [, refreshMotionAge] = useState(0)
+  useEffect(() => {
+    if (status !== 'running' || gps.timestamp === null) return
+    const age = Date.now() - gps.timestamp
+    const timers = [START_FIX_APPROXIMATE_AGE_MS, START_FIX_MAX_AGE_MS]
+      .filter(limit => age <= limit)
+      .map(limit => window.setTimeout(() => refreshMotionAge(value => value + 1), limit + 1 - age))
+    return () => timers.forEach(timer => window.clearTimeout(timer))
+  }, [gps.timestamp, status])
+
   const longPressRef = useRef<number | null>(null)
   const longPressTriggered = useRef(false)
   const startGunMarkedRef = useRef(false)
@@ -162,6 +163,14 @@ export function StartTimerView({
       onRunningChange?.(true)
       toggle()
     },
+  })
+
+  const autoStarted = useRef(false)
+  useEffect(() => {
+    if (autoStart && !autoStarted.current) {
+      autoStarted.current = true
+      executeAction('start')
+    }
   })
 
   const phase: WatchPhase = status === 'stopped' ? 'ready' : status
@@ -259,17 +268,14 @@ export function StartTimerView({
     : seconds < 0
       ? 'timer-negative'
       : 'timer-running'
-  const startMetrics = calculateStartMetrics({
+  const startMetrics = calculateLiveStartMetrics({
     heading,
     phoneToBowMeters,
-    boatPosition: gps.timestamp !== null && Number.isFinite(gps.timestamp) && gps.timestamp <= Date.now() && Date.now() - gps.timestamp <= 5000 ? getGpsPosition(gps) : null,
-    currentAccuracyMeters: gps.accuracyMeters,
     startA: course.points.startA,
     startB: course.points.startB,
-    speedKnots: filteredGps.speedKnots,
-    courseDegrees: isFreshReliableGps(filteredGps, filteredGps.courseDegrees, filteredGps.timestamp) ? filteredGps.courseDegrees : null,
     countdownSeconds: seconds,
-  })
+  }, gps, startMotion)
+  const approximation = startMetrics.approximate ? '≈' : ''
   const isTimerRunning = status === 'running'
 
   return (
@@ -292,13 +298,13 @@ export function StartTimerView({
         <div className="start-run-panel">
           <div className="start-metric-row">
             <span>TTL</span>
-            <strong>{startMetrics.ttlSeconds !== null ? formatSeconds(startMetrics.ttlSeconds) : '—'}</strong>
+            <strong>{startMetrics.ttlSeconds !== null ? approximation + formatSeconds(startMetrics.ttlSeconds) : '—'}</strong>
           </div>
           <div className="start-metric-row">
             <span>BURN</span>
             <strong>
               {startMetrics.burnSeconds !== null
-                ? formatBurnSeconds(startMetrics.burnSeconds)
+                ? approximation + formatBurnSeconds(startMetrics.burnSeconds)
                 : '—'}
             </strong>
           </div>
@@ -306,9 +312,11 @@ export function StartTimerView({
             <span>GPS</span>
             <strong>{formatGpsLabel(gps)}</strong>
           </div>
-          {startMetrics.status ? (
+          {startMetrics.approximate || startMetrics.status ? (
             <p className="start-status" role="status">
-              {t((`start.status.${startMetrics.status}`) as TranslationKey)}
+              {startMetrics.approximate ? t('start.approximate') : null}
+              {startMetrics.approximate && startMetrics.status ? ' · ' : null}
+              {startMetrics.status ? t((`start.status.${startMetrics.status}`) as TranslationKey) : null}
             </p>
           ) : null}
         </div>
