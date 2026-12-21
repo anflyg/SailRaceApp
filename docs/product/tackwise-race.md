@@ -10,7 +10,7 @@ The existing application and current code are more evolved than the original con
 
 Use a pure white (`#FFFFFF`) canvas across Setup, Course, Start, Sailing and Analysis. Use near-black primary text, neutral dark-gray secondary text and restrained neutral rules. Remove decorative page slabs, gradients, shadows and warm off-white surfaces. Retain semantic status colors and outlined, accessible control hit areas.
 
-The five top-level destinations remain Setup, Course, Start, Sailing and Analysis. Present them as plain text tabs with a subtle blue underline on the selected tab. Preserve the navigation behavior and touch targets.
+The five top-level destinations are Settings, Course, Start, Sailing and Race/Races. Present them as plain text tabs with a subtle blue underline on the selected tab. Preserve the navigation behavior and touch targets.
 
 In Sailing, FART, RIKTNING and VMG remain the dominant values and retain their existing numeric font family, weight, form and responsive size. Remove separate metric tiles. Set each small, consistently styled label left-aligned below its value in a reserved row, so it cannot overlap the number. Keep the six wind-shift indicators and their established order, outlines, colors and calculations. The bottom wind scale spans the available content width and retains its original wind degree and ±30° range. Start, Sailing and Analysis offer the confirmed End race control while recording is active, regardless of countdown state. Analysis also shows recording status. Recording continues independently of the selected view.
 
@@ -186,3 +186,16 @@ Saved and recovered coordinates are used as stored, including legacy endpoints. 
 Course uses its original approved true-north wind-FROM measurement and A/B geometry for Start advantage. Show the upwind A/B end and rounded whole-degree bias; bias <=2° is neutral. Withhold missing, rejected or poor-quality inputs, degenerate lines (<1 m) and unsupported geometry (>10 km, near-polar or dateline-spanning). Poor endpoint quality receives recapture guidance. This does not remove GPS uncertainty or guarantee a legal start.
 
 Sailing restores calibrated R left and S right above speed, flanking FART, with plain secondary text and placeholders before calibration or without values. It reuses Setup's session zero and gravity-axis signs. No extra sensor stream, R/S persistence, logging, Wvmg change or raw-v1 change is introduced. Native mounted-device and on-water verification remains required before release.
+
+
+## Race library presentation (owner-approved)
+
+The iPhone navigation calls the saved-race destination Race (Swedish) or Races
+(English). It presents the library directly in date groups with name, date,
+start time, duration, distance and the existing per-race synchronization state
+and action. Rename, export and delete remain available in each race's action
+menu. Favorite metadata and analysis implementations remain intact while their
+controls are hidden from this presentation. Recording controls, offline behavior,
+local data, sync permissions and warnings remain unchanged. Global synchronization
+and web-analysis navigation are not presented unless already supported by an
+approved implementation.

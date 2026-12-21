@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { LanguageProvider } from '../../i18n/LanguageContext'
-import { SetupView } from './SetupView'
+import { SetupView, stepBowDistance } from './SetupView'
 import { defaultSpeechSettings } from '../../services/appSettingsStorage'
 
-function renderSetup(language: 'sv' | 'en') {
+function renderSetup(language: 'sv' | 'en', enabled = false) {
+  const speech = defaultSpeechSettings()
+  if (enabled) for (const key of ['speed', 'vmg', 'heading'] as const) speech[key].enabled = true
   return renderToStaticMarkup(
     <LanguageProvider language={language} setLanguage={() => {}}>
       <SetupView
-        speechSettings={defaultSpeechSettings()}
+        speechSettings={speech}
         onSpeechSettingsChange={() => {}}
         gps={{ status: 'watching', error: null, latitude: null, longitude: null, accuracyMeters: null, speedKnots: null, courseDegrees: null, courseReliable: false, timestamp: null }}
         attitude={{ status: 'watching', error: null, rollDegrees: null, pitchDegrees: null, motionAvailable: true, headingAvailable: true, timestamp: null }}
@@ -29,31 +31,33 @@ function renderSetup(language: 'sv' | 'en') {
 describe('SetupView settings', () => {
   it('renders independent accessible speech controls with the approved intervals', () => {
     const html = renderSetup('sv')
-    expect(html).toContain('HJÄLPMEDEL')
+    expect(html).toContain('Röstmeddelanden')
     for (const label of ['Läs upp fart', 'Läs upp VMG', 'Läs upp kurs', 'Läs upp lovning och fallning', 'Läs upp startnedräkning']) expect(html).toContain(label)
     expect(html.match(/type="checkbox"/g)).toHaveLength(5)
-    expect(html.match(/<select/g)).toHaveLength(3)
-    for (const interval of [15, 30, 60, 120, 240]) expect(html.match(new RegExp(`value="${interval}"`, 'g'))).toHaveLength(3)
+    expect(html.match(/<select/g)).toBeNull()
+    const enabledHtml = renderSetup('sv', true)
+    expect(enabledHtml.match(/<select/g)).toHaveLength(3)
+    for (const interval of [15, 30, 60, 120, 240]) expect(enabledHtml.match(new RegExp(`value="${interval}"`, 'g'))).toHaveLength(3)
     expect(html).not.toContain('checked=')
   })
-  it('places the existing calibration button between R and S and retains its status', () => {
+  it('shows both calibrated axes, the existing calibration button and status', () => {
     const html = renderSetup('sv')
-    const rollIndex = html.indexOf('R —')
+    const rollIndex = html.indexOf('Rullning (R)')
     const buttonIndex = html.indexOf('Kalibrera nolläge')
-    const pitchIndex = html.indexOf('S —')
+    const pitchIndex = html.indexOf('Stampning (S)')
 
     expect(rollIndex).toBeGreaterThan(-1)
-    expect(rollIndex).toBeLessThan(buttonIndex)
-    expect(buttonIndex).toBeLessThan(pitchIndex)
+    expect(pitchIndex).toBeGreaterThan(rollIndex)
+    expect(buttonIndex).toBeGreaterThan(pitchIndex)
     expect(html).toContain('Ej kalibrerad')
   })
 
   it('shows Swedish compass options and the Slagvinkel label', () => {
     const html = renderSetup('sv')
-    expect(html).toContain('KOMPASS')
+    expect(html).toContain('Kompass')
     expect(html).toContain('Vanlig')
     expect(html).toContain('Vindrelativ')
-    expect(html).toContain('SLAGVINKEL')
+    expect(html).toContain('Slagvinkel')
     expect(html).toContain('90°')
     expect(html).not.toContain('setup-layline-toggle')
     expect(html).not.toContain('LAYLINE')
@@ -62,10 +66,10 @@ describe('SetupView settings', () => {
 
   it('shows English compass options and tack-angle accessibility labels', () => {
     const html = renderSetup('en')
-    expect(html).toContain('COMPASS')
+    expect(html).toContain('Compass')
     expect(html).toContain('Normal')
     expect(html).toContain('Wind-relative')
-    expect(html).toContain('TACK ANGLE')
+    expect(html).toContain('Tack angle')
     expect(html).toContain('Decrease tack angle')
   })
 
@@ -77,6 +81,14 @@ describe('SetupView settings', () => {
     expect(sv.match(/class="setup-layline-alpha-row"/g)).toHaveLength(2)
     expect(sv.match(/class="setup-layline-alpha-control"/g)).toHaveLength(2)
     expect(sv).toContain('<strong>5</strong>')
+  })
+
+  it('steps bow distance by tenths within the existing range', () => {
+    expect(stepBowDistance(0, -1)).toBe(0)
+    expect(stepBowDistance(0.2, 1)).toBe(0.3)
+    expect(stepBowDistance(15, 1)).toBe(15)
+    expect(renderSetup('sv')).toContain('aria-label="Öka avståndet till för"')
+    expect(renderSetup('en')).toContain('aria-label="Decrease distance to bow"')
   })
 
   it('shows the About section after account controls in Swedish without inventing an app version', () => {

@@ -42,6 +42,10 @@ interface SetupViewProps {
   onCompassDisplayModeChange: (mode: CompassDisplayMode) => void
 }
 
+export function stepBowDistance(value: number, direction: -1 | 1): number {
+  return Math.min(15, Math.max(0, Number((value + direction * 0.1).toFixed(10))))
+}
+
 export function SetupView({
   speechSettings,
   onSpeechSettingsChange,
@@ -97,9 +101,9 @@ export function SetupView({
   const gpsStatus = getGpsStatusDisplay(gps)
   const canCalibrate = attitude.rollDegrees !== null && attitude.pitchDegrees !== null
   const systemStatusIssues = [
-    !gpsStatus.isGood ? t(gpsStatus.status === 'missing' ? 'status.gpsUnavailable' : 'status.gpsUnreliable') : null,
-    !attitude.motionAvailable ? t('status.motionUnavailable') : null,
-    !attitude.headingAvailable ? t('status.headingUnavailable') : null,
+    !gpsStatus.isGood ? t(gpsStatus.status === 'missing' ? 'setup.gpsUnavailable' : 'setup.gpsUnreliable') : null,
+    !attitude.motionAvailable ? t('setup.motionUnavailable') : null,
+    !attitude.headingAvailable ? t('setup.headingUnavailable') : null,
   ].filter((issue): issue is string => issue !== null)
   const systemStatusLabel = systemStatusIssues.length === 0
     ? t('status.allSensorsOk')
@@ -116,36 +120,41 @@ export function SetupView({
   return (
     <section className="view-section setup-view">
       {diagnostics && <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: '0.8rem' }} aria-label="GPS diagnostics">{diagnostics}</pre>}
-      <h2 className="setup-section-heading">{t('setup.calibration')}</h2>
+      <section className="settings-card" aria-labelledby="boat-heading">
+        <h2 className="settings-card-heading" id="boat-heading"><svg className="settings-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v15M11 3 3 16h8M13 5l7 11h-7M2 19h20l-3 3H5z" /></svg> {t('setup.boatGroup')}</h2>
       <div className="setup-calibration-panel">
-        <div className="setup-roll-pitch">
-          <span>R {rollPitch ? formatSignedDegrees(rollPitch.rollDegrees) : '—'}</span>
-          <button
-            type="button"
-            className="primary-button setup-calibrate-button"
-            onClick={onCalibrate}
-            disabled={!canCalibrate}
-          >
+        <div className="settings-attitude-values">
+          <div><span>{t('setup.roll')} (R)</span><strong>{rollPitch ? formatSignedDegrees(rollPitch.rollDegrees) : '—'}</strong></div>
+          <div><span>{t('setup.pitch')} (S)</span><strong>{rollPitch ? formatSignedDegrees(rollPitch.pitchDegrees) : '—'}</strong></div>
+        </div>
+        <div className="settings-calibration-actions">
+          <p className={`setup-calibration-status ${isCalibrated ? 'calibrated' : ''}`}>
+            {isCalibrated ? t('setup.calibrated') : t('setup.notCalibrated')}
+          </p>
+          <button type="button" className="primary-button setup-calibrate-button" onClick={onCalibrate} disabled={!canCalibrate}>
             {t('setup.calibrate')}
           </button>
-          <span>S {rollPitch ? formatSignedDegrees(rollPitch.pitchDegrees) : '—'}</span>
         </div>
-        <p className={`setup-calibration-status ${isCalibrated ? 'calibrated' : ''}`}>
-          {isCalibrated ? t('setup.calibrated') : t('setup.notCalibrated')}
-        </p>
       </div>
 
       <div className="setup-bow-distance">
-        <label className="bow-distance-setting">
-          {t('setup.phoneToBow')}
-          <input type="number" aria-describedby="bow-offset-guidance" min="0" max="15" step="0.1" value={phoneToBowMeters}
-            onChange={event => {
-              if (event.target.value !== '' && event.target.validity.valid) onPhoneToBowMetersChange?.(Number(event.target.value))
-            }} />
-        </label>
-        <p className="course-status" id="bow-offset-guidance">{t('course.bowCapture')}</p>
+        <div className="bow-distance-setting">
+          <label htmlFor="phone-to-bow">{t('setup.phoneToBow')} <span className="bow-distance-range">{t('setup.bowRange')}</span></label>
+          <div className="setup-layline-alpha-control bow-distance-control">
+            <button type="button" aria-label={t('setup.decreaseBowDistance')} disabled={phoneToBowMeters <= 0}
+              onClick={() => onPhoneToBowMetersChange?.(stepBowDistance(phoneToBowMeters, -1))}>−</button>
+            <input id="phone-to-bow" type="number" min="0" max="15" step="0.1" value={phoneToBowMeters}
+              onChange={event => {
+                if (event.target.value !== '' && event.target.validity.valid) onPhoneToBowMetersChange?.(Number(event.target.value))
+              }} />
+            <button type="button" aria-label={t('setup.increaseBowDistance')} disabled={phoneToBowMeters >= 15}
+              onClick={() => onPhoneToBowMetersChange?.(stepBowDistance(phoneToBowMeters, 1))}>+</button>
+          </div>
+        </div>
       </div>
-      <h2 className="setup-section-heading">{t('sailing.windShiftInstruments')}</h2>
+      </section>
+      <section className="settings-card" aria-labelledby="instruments-heading">
+      <h2 className="settings-card-heading" id="instruments-heading"><svg className="settings-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 8h13c4 0 4-5 1-5-2 0-3 1-3 2M2 12h18c3 0 3 5 0 5-2 0-3-1-3-2M2 16h9" /></svg> {t('setup.instrumentsGroup')}</h2>
       <div className="setup-layline-panel" aria-label={t('setup.alpha')}>
         <div className="setup-layline-alpha-row">
           <span>{t('setup.alpha')}</span>
@@ -201,33 +210,27 @@ export function SetupView({
         </div>
       </div>
 
-      {speechSettings && onSpeechSettingsChange && <section aria-labelledby="speech-settings-heading">
-        <h2 className="setup-section-heading" id="speech-settings-heading">{t('speech.title')}</h2>
-        {(['speed', 'vmg', 'heading'] as const).map(key => <div key={key}>
-          <label><input type="checkbox" checked={speechSettings[key].enabled} onChange={event => onSpeechSettingsChange({ ...speechSettings, [key]: { ...speechSettings[key], enabled: event.target.checked } })} /> {t(`speech.${key}`)}</label>{' '}
-          <label>{t('speech.interval')} <select aria-label={`${t(`speech.${key}`)} ${t('speech.interval')}`} value={speechSettings[key].interval} onChange={event => {
+      </section>
+      {speechSettings && onSpeechSettingsChange && <section className="settings-card settings-speech" aria-labelledby="speech-settings-heading">
+        <h2 className="settings-card-heading" id="speech-settings-heading"><svg className="settings-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8c2 2 2 6 0 8M19 5c4 4 4 10 0 14" /></svg> {t('setup.speechGroup')}</h2>
+        {(['speed', 'vmg', 'heading'] as const).map(key => <div key={key} className="settings-speech-row">
+          <label className="settings-switch-label"><input role="switch" type="checkbox" checked={speechSettings[key].enabled} onChange={event => onSpeechSettingsChange({ ...speechSettings, [key]: { ...speechSettings[key], enabled: event.target.checked } })} /> <span>{t(`speech.${key}`)}</span></label>
+          {speechSettings[key].enabled && <label className="settings-interval">{t('speech.interval')} <select aria-label={`${t(`speech.${key}`)} ${t('speech.interval')}`} value={speechSettings[key].interval} onChange={event => {
             const interval = SPEECH_INTERVALS.find(option => option === Number(event.target.value))
             if (interval) onSpeechSettingsChange({ ...speechSettings, [key]: { ...speechSettings[key], interval } })
-          }}>{SPEECH_INTERVALS.map(option => <option key={option} value={option}>{option} {t('speech.seconds')}</option>)}</select></label>
+          }}>{SPEECH_INTERVALS.map(option => <option key={option} value={option}>{option} {t('speech.seconds')}</option>)}</select></label>}
         </div>)}
-        {(['windShift', 'countdown'] as const).map(key => <div key={key}><label><input type="checkbox" checked={speechSettings[key]} onChange={event => onSpeechSettingsChange({ ...speechSettings, [key]: event.target.checked })} /> {t(`speech.${key}`)}</label></div>)}
+        {(['windShift', 'countdown'] as const).map(key => <div key={key} className="settings-speech-row"><label className="settings-switch-label"><input role="switch" type="checkbox" checked={speechSettings[key]} onChange={event => onSpeechSettingsChange({ ...speechSettings, [key]: event.target.checked })} /> <span>{t(`speech.${key}`)}</span></label></div>)}
       </section>}
-      <div className="setup-language">
-        <h2 className="setup-section-heading">{t('setup.language')}</h2>
+      <div className="setup-language settings-card">
+        <h2 className="settings-card-heading"><svg className="settings-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 4-5 14 0 18M12 3c5 4 5 14 0 18M5 7h14M5 17h14"/></svg> {t('setup.language')}</h2>
         <div className="analysis-segmented-control" role="group" aria-label={t('setup.language')}>
           <button type="button" className={language === 'sv' ? 'active' : ''} aria-pressed={language === 'sv'} onClick={() => setLanguage('sv')}>{t('language.swedish')}</button>
           <button type="button" className={language === 'en' ? 'active' : ''} aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>{t('language.english')}</button>
         </div>
       </div>
 
-      <div className="setup-system-status" aria-live="polite">
-        <h2 className="setup-section-heading">{t('setup.status')}</h2>
-        <div className="setup-system-status-panel">
-          <strong className={systemStatusIssues.length === 0 ? 'ready' : ''}>
-            {systemStatusLabel}
-          </strong>
-        </div>
-      </div>
+      {systemStatusIssues.length > 0 && <p className="settings-sensor-warning" role="status">{systemStatusLabel}</p>}
       <AccountPanel />
       <section className="setup-about" aria-labelledby="setup-about-heading">
         <h2 className="setup-section-heading" id="setup-about-heading">{t('setup.aboutTitle')}</h2>

@@ -12,7 +12,17 @@ describe('NavigationBar', () => {
     )
     const labels = [...html.matchAll(/<button[^>]*>(.*?)<\/button>/g)].map(match => match[1])
 
-    expect(labels).toEqual(['Bana', 'Start', 'Segling', 'Setup', 'Analys'])
-    expect(html).toContain('class="nav-button active">Setup</button>')
+    expect(labels).toEqual(['Inställningar', 'Bana', 'Start', 'Segling', 'Race'])
+    expect(html).toContain('class="nav-button active">Inställningar</button>')
+  })
+
+  it('places Settings first in English', () => {
+    const html = renderToStaticMarkup(
+      <LanguageProvider language="en" setLanguage={() => {}}>
+        <NavigationBar currentView="setup" onChange={() => {}} />
+      </LanguageProvider>,
+    )
+    const labels = [...html.matchAll(/<button[^>]*>(.*?)<\/button>/g)].map(match => match[1])
+    expect(labels).toEqual(['Settings', 'Course', 'Start', 'Sailing', 'Races'])
   })
 })
