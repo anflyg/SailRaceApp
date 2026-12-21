@@ -143,7 +143,7 @@ export function SetupView({
           <div className="setup-layline-alpha-control bow-distance-control">
             <button type="button" aria-label={t('setup.decreaseBowDistance')} disabled={phoneToBowMeters <= 0}
               onClick={() => onPhoneToBowMetersChange?.(stepBowDistance(phoneToBowMeters, -1))}>−</button>
-            <input id="phone-to-bow" type="number" aria-describedby="bow-offset-guidance" min="0" max="15" step="0.1" value={phoneToBowMeters}
+            <input id="phone-to-bow" type="number" min="0" max="15" step="0.1" value={phoneToBowMeters}
               onChange={event => {
                 if (event.target.value !== '' && event.target.validity.valid) onPhoneToBowMetersChange?.(Number(event.target.value))
               }} />
@@ -151,7 +151,6 @@ export function SetupView({
               onClick={() => onPhoneToBowMetersChange?.(stepBowDistance(phoneToBowMeters, 1))}>+</button>
           </div>
         </div>
-        <details className="settings-info"><summary aria-label={t('setup.bowInfo')}>ⓘ</summary><p id="bow-offset-guidance">{t('course.bowCapture')}</p></details>
       </div>
       </section>
       <section className="settings-card" aria-labelledby="instruments-heading">

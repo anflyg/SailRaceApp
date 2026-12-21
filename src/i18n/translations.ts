@@ -2,7 +2,7 @@ export type AppLanguage = 'sv' | 'en'
 
 export const translations = {
   sv: {
-    'setup.boatGroup': 'Båt och kalibrering', 'setup.instrumentsGroup': 'Seglingsinstrument', 'setup.speechGroup': 'Röstmeddelanden', 'setup.roll': 'Rullning', 'setup.pitch': 'Stampning', 'setup.bowInfo': 'Information om avstånd till för', 'setup.gpsUnavailable': 'GPS saknas', 'setup.gpsUnreliable': 'GPS osäker', 'setup.motionUnavailable': 'Motion saknas', 'setup.headingUnavailable': 'Heading saknas',
+    'setup.boatGroup': 'Båt och kalibrering', 'setup.instrumentsGroup': 'Seglingsinstrument', 'setup.speechGroup': 'Röstmeddelanden', 'setup.roll': 'Rullning', 'setup.pitch': 'Stampning', 'setup.gpsUnavailable': 'GPS saknas', 'setup.gpsUnreliable': 'GPS osäker', 'setup.motionUnavailable': 'Motion saknas', 'setup.headingUnavailable': 'Heading saknas',
     'speech.title': 'HJÄLPMEDEL', 'speech.speed': 'Läs upp fart', 'speech.vmg': 'Läs upp VMG', 'speech.heading': 'Läs upp kurs', 'speech.interval': 'Intervall', 'speech.seconds': 'sekunder', 'speech.windShift': 'Läs upp lovning och fallning', 'speech.countdown': 'Läs upp startnedräkning',
     "setup.phoneToBow": "Telefon till för", 'setup.bowRange': '(m)', 'setup.decreaseBowDistance': 'Minska avståndet till för', 'setup.increaseBowDistance': 'Öka avståndet till för',
     "course.bowCapture": "Tryck A/B när fören är vid märket. Ändrat avstånd påverkar inte sparade punkter; radera och fånga dem igen vid behov. GPS-osäkerheten kvarstår.",
@@ -95,7 +95,7 @@ export const translations = {
     'analysis.noStartTime': 'Ingen starttid beräknad', 'analysis.earlyRisk': 'tidig / risk för tjuvstart', 'analysis.late': 'sen', 'analysis.onLine': '0 s på linjen', 'analysis.startStatusOk': 'Tydlig linjepassage hittades i startfönstret.', 'analysis.startStatusUncertain': 'Passagen hittades, men sample-gap eller GPS accuracy gör resultatet osäkert.', 'analysis.startLineMissing': 'Startlinje saknas.', 'analysis.startGunMissing': 'Startskott saknas.', 'analysis.notEnoughSamples': 'För få datapunkter i startfönstret.', 'analysis.noCrossing': 'Ingen tydlig linjepassage hittades.',
   },
   en: {
-    'setup.boatGroup': 'Boat and calibration', 'setup.instrumentsGroup': 'Sailing instruments', 'setup.speechGroup': 'Voice announcements', 'setup.roll': 'Roll', 'setup.pitch': 'Pitch', 'setup.bowInfo': 'Information about distance to bow', 'setup.gpsUnavailable': 'GPS unavailable', 'setup.gpsUnreliable': 'GPS unreliable', 'setup.motionUnavailable': 'Motion unavailable', 'setup.headingUnavailable': 'Heading unavailable',
+    'setup.boatGroup': 'Boat and calibration', 'setup.instrumentsGroup': 'Sailing instruments', 'setup.speechGroup': 'Voice announcements', 'setup.roll': 'Roll', 'setup.pitch': 'Pitch', 'setup.gpsUnavailable': 'GPS unavailable', 'setup.gpsUnreliable': 'GPS unreliable', 'setup.motionUnavailable': 'Motion unavailable', 'setup.headingUnavailable': 'Heading unavailable',
     'speech.title': 'ACCESSIBILITY', 'speech.speed': 'Speak speed', 'speech.vmg': 'Speak VMG', 'speech.heading': 'Speak heading', 'speech.interval': 'Interval', 'speech.seconds': 'seconds', 'speech.windShift': 'Speak lifts and headers', 'speech.countdown': 'Speak start countdown',
     "setup.phoneToBow": "Phone to bow", 'setup.bowRange': '(m)', 'setup.decreaseBowDistance': 'Decrease distance to bow', 'setup.increaseBowDistance': 'Increase distance to bow',
     "course.bowCapture": "Tap A/B when the bow is at the mark. Changing distance leaves saved points unchanged; clear and recapture them if needed. GPS uncertainty remains.",

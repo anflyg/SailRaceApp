@@ -2864,8 +2864,6 @@ button:focus-visible {
 .app-shell .settings-card .setup-bow-distance { padding: 10px 14px; border-top: 1px solid #d5dce5; }
 .settings-card .bow-distance-setting { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .settings-card .bow-distance-setting input { width: 90px; min-height: 44px; color: #071d40; background: #fff; }
-.settings-info summary { width: 44px; min-height: 44px; display: grid; place-items: center; color: #0060bd; cursor: pointer; font-size: 1.3rem; }
-.settings-info p { margin: 0; line-height: 1.4; }
 .app-shell .settings-card .setup-layline-alpha-row { min-height: 56px; gap: 8px; }
 .app-shell .settings-card .setup-layline-alpha-control button { min-width: 44px; min-height: 44px; color: #071d40; background: #fff; }
 .app-shell .settings-card .setup-layline-alpha-control strong { color: #071d40; }
