@@ -95,3 +95,15 @@ Before coding, inspect only relevant current UI/actions and the latest approved 
 6. Data-minimization, audio/privacy disclosures and any CRA/security evidence needed for the actual native implementation; physical-device verification is required for sensor and Siri behavior.
 
 **Siri/App Intents implementation remains deferred.** This document does not authorize a release, merge, production deployment, extra data collection or an Apple Watch implementation. Changes to previously approved architecture require separate review.
+
+## Settings presentation (owner-approved redesign)
+
+The Settings tab groups the existing controls under Boat and calibration,
+Sailing instruments, Voice announcements, and Language. Spoken options use
+accessible switches; each enabled instrument exposes its own interval selector,
+and turning it off retains its selected interval. The existing account, version,
+diagnostics and actionable sensor warnings remain available. The calibration
+labels use the documented roll (R) and pitch (S) mapping. This is a presentation
+change only: existing values, defaults, storage, ranges, speech and sensor behavior
+remain unchanged. The earlier references to Hjälpmedel describe the same spoken
+settings now presented under Voice announcements.

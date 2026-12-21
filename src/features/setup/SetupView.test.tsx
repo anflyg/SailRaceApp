@@ -4,11 +4,13 @@ import { LanguageProvider } from '../../i18n/LanguageContext'
 import { SetupView } from './SetupView'
 import { defaultSpeechSettings } from '../../services/appSettingsStorage'
 
-function renderSetup(language: 'sv' | 'en') {
+function renderSetup(language: 'sv' | 'en', enabled = false) {
+  const speech = defaultSpeechSettings()
+  if (enabled) for (const key of ['speed', 'vmg', 'heading'] as const) speech[key].enabled = true
   return renderToStaticMarkup(
     <LanguageProvider language={language} setLanguage={() => {}}>
       <SetupView
-        speechSettings={defaultSpeechSettings()}
+        speechSettings={speech}
         onSpeechSettingsChange={() => {}}
         gps={{ status: 'watching', error: null, latitude: null, longitude: null, accuracyMeters: null, speedKnots: null, courseDegrees: null, courseReliable: false, timestamp: null }}
         attitude={{ status: 'watching', error: null, rollDegrees: null, pitchDegrees: null, motionAvailable: true, headingAvailable: true, timestamp: null }}
@@ -29,22 +31,24 @@ function renderSetup(language: 'sv' | 'en') {
 describe('SetupView settings', () => {
   it('renders independent accessible speech controls with the approved intervals', () => {
     const html = renderSetup('sv')
-    expect(html).toContain('HJÄLPMEDEL')
+    expect(html).toContain('Röstmeddelanden')
     for (const label of ['Läs upp fart', 'Läs upp VMG', 'Läs upp kurs', 'Läs upp lovning och fallning', 'Läs upp startnedräkning']) expect(html).toContain(label)
     expect(html.match(/type="checkbox"/g)).toHaveLength(5)
-    expect(html.match(/<select/g)).toHaveLength(3)
-    for (const interval of [15, 30, 60, 120, 240]) expect(html.match(new RegExp(`value="${interval}"`, 'g'))).toHaveLength(3)
+    expect(html.match(/<select/g)).toBeNull()
+    const enabledHtml = renderSetup('sv', true)
+    expect(enabledHtml.match(/<select/g)).toHaveLength(3)
+    for (const interval of [15, 30, 60, 120, 240]) expect(enabledHtml.match(new RegExp(`value="${interval}"`, 'g'))).toHaveLength(3)
     expect(html).not.toContain('checked=')
   })
-  it('places the existing calibration button between R and S and retains its status', () => {
+  it('shows both calibrated axes, the existing calibration button and status', () => {
     const html = renderSetup('sv')
-    const rollIndex = html.indexOf('R —')
+    const rollIndex = html.indexOf('Rullning (R)')
     const buttonIndex = html.indexOf('Kalibrera nolläge')
-    const pitchIndex = html.indexOf('S —')
+    const pitchIndex = html.indexOf('Stampning (S)')
 
     expect(rollIndex).toBeGreaterThan(-1)
-    expect(rollIndex).toBeLessThan(buttonIndex)
-    expect(buttonIndex).toBeLessThan(pitchIndex)
+    expect(pitchIndex).toBeGreaterThan(rollIndex)
+    expect(buttonIndex).toBeGreaterThan(pitchIndex)
     expect(html).toContain('Ej kalibrerad')
   })
 

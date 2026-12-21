@@ -2833,3 +2833,78 @@ button:focus-visible {
 .bow-distance-setting { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .bow-distance-setting input { width: 5rem; font-size: 1rem; }
 .setup-bow-distance { display: grid; gap: 6px; }
+
+/* Settings cards keep the existing controls and storage while improving scanning. */
+.app-shell .settings-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #c5d0df;
+  border-radius: 14px;
+  background: #fff;
+  color: #071d40;
+}
+.app-shell .settings-card-heading {
+  margin: 0;
+  padding: 10px 14px;
+  background: #edf0f5;
+  color: #071d40;
+  font-size: 1.1rem;
+  line-height: 1.25;
+}
+.settings-card-heading span { display: inline-block; min-width: 28px; }
+.app-shell .settings-card .setup-calibration-panel,
+.app-shell .settings-card .setup-layline-panel {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+}
+.app-shell .settings-card .setup-roll-pitch { font-size: 1rem; gap: 8px; }
+.app-shell .settings-card .setup-calibrate-button { min-height: 44px; }
+.app-shell .settings-card .setup-bow-distance { padding: 10px 14px; border-top: 1px solid #d5dce5; }
+.settings-card .bow-distance-setting { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.settings-card .bow-distance-setting input { width: 90px; min-height: 44px; color: #071d40; background: #fff; }
+.settings-info summary { width: 44px; min-height: 44px; display: grid; place-items: center; color: #0060bd; cursor: pointer; font-size: 1.3rem; }
+.settings-info p { margin: 0; line-height: 1.4; }
+.app-shell .settings-card .setup-layline-alpha-row { min-height: 56px; gap: 8px; }
+.app-shell .settings-card .setup-layline-alpha-control button { min-width: 44px; min-height: 44px; color: #071d40; background: #fff; }
+.app-shell .settings-card .setup-layline-alpha-control strong { color: #071d40; }
+.settings-card .setup-compass { padding: 8px 14px 14px; }
+.settings-card .setup-compass .setup-section-heading { color: #071d40; }
+.settings-card .analysis-segmented-control { margin: 0 14px 14px; }
+.settings-card .setup-compass .analysis-segmented-control { margin: 0; }
+.settings-speech-row { margin: 0 14px; padding: 6px 0; border-bottom: 1px solid #d5dce5; }
+.settings-speech-row:last-child { border-bottom: 0; }
+.settings-switch-label { min-height: 44px; display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 12px; font-weight: 600; }
+.settings-switch-label input { appearance: none; flex: 0 0 52px; width: 52px; height: 32px; border: 0; border-radius: 20px; background: #aab1bb; position: relative; cursor: pointer; }
+.settings-switch-label input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: white; box-shadow: 0 1px 3px #0005; }
+.settings-switch-label input:checked { background: #078b48; }
+.settings-switch-label input:checked::after { left: 23px; }
+.settings-switch-label input:focus-visible { outline: 3px solid #0060bd; outline-offset: 3px; }
+.settings-interval { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.settings-interval select { min-height: 44px; color: #071d40; background: #edf0f5; border: 1px solid #c5d0df; border-radius: 10px; padding: 0 8px; }
+.settings-sensor-warning { margin: 0; padding: 10px; color: #071d40; }
+
+/* A 44pt switch hit area retains the compact iOS-style track. */
+.settings-switch-label input { height: 44px; background: transparent; }
+.settings-switch-label input::before { content: ''; position: absolute; inset: 6px 0; border-radius: 20px; background: #aab1bb; }
+.settings-switch-label input:checked { background: transparent; }
+.settings-switch-label input:checked::before { background: #078b48; }
+.settings-switch-label input::after { top: 9px; }
+.app-shell .nav-button { font-size: clamp(.62rem, 2.25vw, .9rem); overflow-wrap: anywhere; }
+.app-shell .settings-card .setup-calibration-panel { padding: 10px 14px; }
+.settings-attitude-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.settings-attitude-values > div { display: grid; gap: 4px; min-width: 0; font-weight: 650; }
+.settings-attitude-values strong { display: block; padding: 4px 8px; border-radius: 8px; background: #edf0f5; text-align: center; font-size: 1.15rem; }
+.settings-calibration-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.settings-calibration-actions .setup-calibration-status { margin: 0; }
+.app-shell .settings-card .setup-calibrate-button { width: auto; padding: 8px 12px; }
+.app-shell .settings-card .setup-layline-panel { padding: 0 14px; }
+.app-shell .settings-card .setup-layline-alpha-row { border-bottom: 1px solid #d5dce5; }
+.app-shell .settings-card .setup-layline-alpha-row > span { color: #071d40; text-transform: none; letter-spacing: normal; font-size: 1rem; }
+.app-shell .settings-card .analysis-segmented-control { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; padding: 2px; border: 0; border-radius: 10px; background: #e8ebf0; }
+.app-shell .settings-card .analysis-segmented-control button { border: 0; border-radius: 8px; color: #071d40; font-size: .85rem; }
+.app-shell .settings-card .analysis-segmented-control button.active { background: #005cbc; color: #fff; }
+.settings-card .setup-language .analysis-segmented-control { margin-top: 10px; }
+
+.settings-icon { display: inline-block; width: 25px; height: 25px; margin-right: 5px; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

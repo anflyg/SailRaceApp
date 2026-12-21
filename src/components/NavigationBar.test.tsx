@@ -12,7 +12,7 @@ describe('NavigationBar', () => {
     )
     const labels = [...html.matchAll(/<button[^>]*>(.*?)<\/button>/g)].map(match => match[1])
 
-    expect(labels).toEqual(['Bana', 'Start', 'Segling', 'Setup', 'Analys'])
-    expect(html).toContain('class="nav-button active">Setup</button>')
+    expect(labels).toEqual(['Bana', 'Start', 'Segling', 'Inställningar', 'Analys'])
+    expect(html).toContain('class="nav-button active">Inställningar</button>')
   })
 })
