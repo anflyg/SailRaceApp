@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { LanguageProvider } from '../../i18n/LanguageContext'
-import { SetupView } from './SetupView'
+import { SetupView, stepBowDistance } from './SetupView'
 import { defaultSpeechSettings } from '../../services/appSettingsStorage'
 
 function renderSetup(language: 'sv' | 'en', enabled = false) {
@@ -54,10 +54,10 @@ describe('SetupView settings', () => {
 
   it('shows Swedish compass options and the Slagvinkel label', () => {
     const html = renderSetup('sv')
-    expect(html).toContain('KOMPASS')
+    expect(html).toContain('Kompass')
     expect(html).toContain('Vanlig')
     expect(html).toContain('Vindrelativ')
-    expect(html).toContain('SLAGVINKEL')
+    expect(html).toContain('Slagvinkel')
     expect(html).toContain('90°')
     expect(html).not.toContain('setup-layline-toggle')
     expect(html).not.toContain('LAYLINE')
@@ -66,10 +66,10 @@ describe('SetupView settings', () => {
 
   it('shows English compass options and tack-angle accessibility labels', () => {
     const html = renderSetup('en')
-    expect(html).toContain('COMPASS')
+    expect(html).toContain('Compass')
     expect(html).toContain('Normal')
     expect(html).toContain('Wind-relative')
-    expect(html).toContain('TACK ANGLE')
+    expect(html).toContain('Tack angle')
     expect(html).toContain('Decrease tack angle')
   })
 
@@ -81,6 +81,14 @@ describe('SetupView settings', () => {
     expect(sv.match(/class="setup-layline-alpha-row"/g)).toHaveLength(2)
     expect(sv.match(/class="setup-layline-alpha-control"/g)).toHaveLength(2)
     expect(sv).toContain('<strong>5</strong>')
+  })
+
+  it('steps bow distance by tenths within the existing range', () => {
+    expect(stepBowDistance(0, -1)).toBe(0)
+    expect(stepBowDistance(0.2, 1)).toBe(0.3)
+    expect(stepBowDistance(15, 1)).toBe(15)
+    expect(renderSetup('sv')).toContain('aria-label="Öka avståndet till för"')
+    expect(renderSetup('en')).toContain('aria-label="Decrease distance to bow"')
   })
 
   it('shows the About section after account controls in Swedish without inventing an app version', () => {

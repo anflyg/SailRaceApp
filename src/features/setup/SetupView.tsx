@@ -42,6 +42,10 @@ interface SetupViewProps {
   onCompassDisplayModeChange: (mode: CompassDisplayMode) => void
 }
 
+export function stepBowDistance(value: number, direction: -1 | 1): number {
+  return Math.min(15, Math.max(0, Number((value + direction * 0.1).toFixed(10))))
+}
+
 export function SetupView({
   speechSettings,
   onSpeechSettingsChange,
@@ -97,9 +101,9 @@ export function SetupView({
   const gpsStatus = getGpsStatusDisplay(gps)
   const canCalibrate = attitude.rollDegrees !== null && attitude.pitchDegrees !== null
   const systemStatusIssues = [
-    !gpsStatus.isGood ? t(gpsStatus.status === 'missing' ? 'status.gpsUnavailable' : 'status.gpsUnreliable') : null,
-    !attitude.motionAvailable ? t('status.motionUnavailable') : null,
-    !attitude.headingAvailable ? t('status.headingUnavailable') : null,
+    !gpsStatus.isGood ? t(gpsStatus.status === 'missing' ? 'setup.gpsUnavailable' : 'setup.gpsUnreliable') : null,
+    !attitude.motionAvailable ? t('setup.motionUnavailable') : null,
+    !attitude.headingAvailable ? t('setup.headingUnavailable') : null,
   ].filter((issue): issue is string => issue !== null)
   const systemStatusLabel = systemStatusIssues.length === 0
     ? t('status.allSensorsOk')
@@ -134,13 +138,19 @@ export function SetupView({
       </div>
 
       <div className="setup-bow-distance">
-        <label className="bow-distance-setting">
-          {t('setup.phoneToBow')}
-          <input type="number" aria-describedby="bow-offset-guidance" min="0" max="15" step="0.1" value={phoneToBowMeters}
-            onChange={event => {
-              if (event.target.value !== '' && event.target.validity.valid) onPhoneToBowMetersChange?.(Number(event.target.value))
-            }} />
-        </label>
+        <div className="bow-distance-setting">
+          <label htmlFor="phone-to-bow">{t('setup.phoneToBow')} <span className="bow-distance-range">{t('setup.bowRange')}</span></label>
+          <div className="setup-layline-alpha-control bow-distance-control">
+            <button type="button" aria-label={t('setup.decreaseBowDistance')} disabled={phoneToBowMeters <= 0}
+              onClick={() => onPhoneToBowMetersChange?.(stepBowDistance(phoneToBowMeters, -1))}>−</button>
+            <input id="phone-to-bow" type="number" aria-describedby="bow-offset-guidance" min="0" max="15" step="0.1" value={phoneToBowMeters}
+              onChange={event => {
+                if (event.target.value !== '' && event.target.validity.valid) onPhoneToBowMetersChange?.(Number(event.target.value))
+              }} />
+            <button type="button" aria-label={t('setup.increaseBowDistance')} disabled={phoneToBowMeters >= 15}
+              onClick={() => onPhoneToBowMetersChange?.(stepBowDistance(phoneToBowMeters, 1))}>+</button>
+          </div>
+        </div>
         <details className="settings-info"><summary aria-label={t('setup.bowInfo')}>ⓘ</summary><p id="bow-offset-guidance">{t('course.bowCapture')}</p></details>
       </div>
       </section>

@@ -2,9 +2,9 @@ export type AppLanguage = 'sv' | 'en'
 
 export const translations = {
   sv: {
-    'setup.boatGroup': 'Båt och kalibrering', 'setup.instrumentsGroup': 'Seglingsinstrument', 'setup.speechGroup': 'Röstmeddelanden', 'setup.roll': 'Rullning', 'setup.pitch': 'Stampning', 'setup.bowInfo': 'Information om avstånd till för',
+    'setup.boatGroup': 'Båt och kalibrering', 'setup.instrumentsGroup': 'Seglingsinstrument', 'setup.speechGroup': 'Röstmeddelanden', 'setup.roll': 'Rullning', 'setup.pitch': 'Stampning', 'setup.bowInfo': 'Information om avstånd till för', 'setup.gpsUnavailable': 'GPS saknas', 'setup.gpsUnreliable': 'GPS osäker', 'setup.motionUnavailable': 'Motion saknas', 'setup.headingUnavailable': 'Heading saknas',
     'speech.title': 'HJÄLPMEDEL', 'speech.speed': 'Läs upp fart', 'speech.vmg': 'Läs upp VMG', 'speech.heading': 'Läs upp kurs', 'speech.interval': 'Intervall', 'speech.seconds': 'sekunder', 'speech.windShift': 'Läs upp lovning och fallning', 'speech.countdown': 'Läs upp startnedräkning',
-    "setup.phoneToBow": "Telefon till för (m, 0–15)",
+    "setup.phoneToBow": "Telefon till för", 'setup.bowRange': '(m, 0–15)', 'setup.decreaseBowDistance': 'Minska avståndet till för', 'setup.increaseBowDistance': 'Öka avståndet till för',
     "course.bowCapture": "Tryck A/B när fören är vid märket. Ändrat avstånd påverkar inte sparade punkter; radera och fånga dem igen vid behov. GPS-osäkerheten kvarstår.",
     "start.status.heading_unavailable": "Aktuell tillförlitlig HDG saknas",
     "course.advantage": "Startfördel",
@@ -66,7 +66,7 @@ export const translations = {
     'navigation.label': 'Huvudnavigering',
     'navigation.setup': 'Inställningar', 'navigation.course': 'Bana', 'navigation.start': 'Start', 'navigation.sailing': 'Segling', 'navigation.analysis': 'Analys',
     'setup.calibration': 'KALIBRERING', 'setup.notCalibrated': 'Ej kalibrerad', 'setup.calibrated': 'Kalibrerad', 'setup.calibrate': 'Kalibrera nolläge',
-    'setup.layline': 'LAYLINE', 'setup.laylineSettings': 'Layline-inställningar', 'setup.decreaseAlpha': 'Minska Slagvinkel', 'setup.increaseAlpha': 'Öka Slagvinkel', 'setup.windShiftDegreesPerDot': 'Vindvridindikator grad/prick', 'setup.decreaseWindShiftDegreesPerDot': 'Minska vindvridindikatorns grader per prick', 'setup.increaseWindShiftDegreesPerDot': 'Öka vindvridindikatorns grader per prick', 'setup.on': 'På', 'setup.off': 'Av', 'setup.alpha': 'SLAGVINKEL', 'setup.compass': 'KOMPASS', 'setup.compassNormal': 'Vanlig', 'setup.compassWindRelative': 'Vindrelativ', 'setup.language': 'SPRÅK', 'setup.status': 'STATUS',
+    'setup.layline': 'LAYLINE', 'setup.laylineSettings': 'Layline-inställningar', 'setup.decreaseAlpha': 'Minska Slagvinkel', 'setup.increaseAlpha': 'Öka Slagvinkel', 'setup.windShiftDegreesPerDot': 'Vindvridindikator grad/prick', 'setup.decreaseWindShiftDegreesPerDot': 'Minska vindvridindikatorns grader per prick', 'setup.increaseWindShiftDegreesPerDot': 'Öka vindvridindikatorns grader per prick', 'setup.on': 'På', 'setup.off': 'Av', 'setup.alpha': 'Slagvinkel', 'setup.compass': 'Kompass', 'setup.compassNormal': 'Vanlig', 'setup.compassWindRelative': 'Vindrelativ', 'setup.language': 'Språk', 'setup.status': 'STATUS',
     'setup.aboutTitle': 'Om TackWise', 'setup.aboutProduct': 'Produkt', 'setup.aboutVersion': 'Appversion', 'setup.aboutVersionUnavailable': 'Inte tillgänglig', 'setup.aboutTagline': 'Slogan',
     'status.allSensorsOk': 'Alla sensorer OK', 'status.gpsUnreliable': 'GPS OSÄKER', 'status.gpsUnavailable': 'GPS SAKNAS', 'status.motionUnavailable': 'MOTION SAKNAS', 'status.headingUnavailable': 'HEADING SAKNAS',
     'course.wind': 'Vind', 'course.clear': 'Rensa bana', 'course.measuringWind': 'Mäter vind i 4 sekunder...', 'course.windMeasurementFailed': 'Kunde inte mäta vind. Mät igen.', 'course.gpsPositionUnavailable': 'GPS-position saknas',
@@ -95,9 +95,9 @@ export const translations = {
     'analysis.noStartTime': 'Ingen starttid beräknad', 'analysis.earlyRisk': 'tidig / risk för tjuvstart', 'analysis.late': 'sen', 'analysis.onLine': '0 s på linjen', 'analysis.startStatusOk': 'Tydlig linjepassage hittades i startfönstret.', 'analysis.startStatusUncertain': 'Passagen hittades, men sample-gap eller GPS accuracy gör resultatet osäkert.', 'analysis.startLineMissing': 'Startlinje saknas.', 'analysis.startGunMissing': 'Startskott saknas.', 'analysis.notEnoughSamples': 'För få datapunkter i startfönstret.', 'analysis.noCrossing': 'Ingen tydlig linjepassage hittades.',
   },
   en: {
-    'setup.boatGroup': 'Boat and calibration', 'setup.instrumentsGroup': 'Sailing instruments', 'setup.speechGroup': 'Voice announcements', 'setup.roll': 'Roll', 'setup.pitch': 'Pitch', 'setup.bowInfo': 'Information about distance to bow',
+    'setup.boatGroup': 'Boat and calibration', 'setup.instrumentsGroup': 'Sailing instruments', 'setup.speechGroup': 'Voice announcements', 'setup.roll': 'Roll', 'setup.pitch': 'Pitch', 'setup.bowInfo': 'Information about distance to bow', 'setup.gpsUnavailable': 'GPS unavailable', 'setup.gpsUnreliable': 'GPS unreliable', 'setup.motionUnavailable': 'Motion unavailable', 'setup.headingUnavailable': 'Heading unavailable',
     'speech.title': 'ACCESSIBILITY', 'speech.speed': 'Speak speed', 'speech.vmg': 'Speak VMG', 'speech.heading': 'Speak heading', 'speech.interval': 'Interval', 'speech.seconds': 'seconds', 'speech.windShift': 'Speak lifts and headers', 'speech.countdown': 'Speak start countdown',
-    "setup.phoneToBow": "Phone to bow (m, 0–15)",
+    "setup.phoneToBow": "Phone to bow", 'setup.bowRange': '(m, 0–15)', 'setup.decreaseBowDistance': 'Decrease distance to bow', 'setup.increaseBowDistance': 'Increase distance to bow',
     "course.bowCapture": "Tap A/B when the bow is at the mark. Changing distance leaves saved points unchanged; clear and recapture them if needed. GPS uncertainty remains.",
     "start.status.heading_unavailable": "Current reliable HDG unavailable",
     "course.advantage": "Start advantage",
@@ -159,7 +159,7 @@ export const translations = {
     'navigation.label': 'Primary navigation',
     'navigation.setup': 'Settings', 'navigation.course': 'Course', 'navigation.start': 'Start', 'navigation.sailing': 'Sailing', 'navigation.analysis': 'Analysis',
     'setup.calibration': 'CALIBRATION', 'setup.notCalibrated': 'Not calibrated', 'setup.calibrated': 'Calibrated', 'setup.calibrate': 'Calibrate zero',
-    'setup.layline': 'LAYLINE', 'setup.laylineSettings': 'Layline settings', 'setup.decreaseAlpha': 'Decrease tack angle', 'setup.increaseAlpha': 'Increase tack angle', 'setup.windShiftDegreesPerDot': 'Wind shift degrees/dot', 'setup.decreaseWindShiftDegreesPerDot': 'Decrease wind shift degrees per dot', 'setup.increaseWindShiftDegreesPerDot': 'Increase wind shift degrees per dot', 'setup.on': 'On', 'setup.off': 'Off', 'setup.alpha': 'TACK ANGLE', 'setup.compass': 'COMPASS', 'setup.compassNormal': 'Normal', 'setup.compassWindRelative': 'Wind-relative', 'setup.language': 'LANGUAGE', 'setup.status': 'STATUS',
+    'setup.layline': 'LAYLINE', 'setup.laylineSettings': 'Layline settings', 'setup.decreaseAlpha': 'Decrease tack angle', 'setup.increaseAlpha': 'Increase tack angle', 'setup.windShiftDegreesPerDot': 'Wind shift degrees/dot', 'setup.decreaseWindShiftDegreesPerDot': 'Decrease wind shift degrees per dot', 'setup.increaseWindShiftDegreesPerDot': 'Increase wind shift degrees per dot', 'setup.on': 'On', 'setup.off': 'Off', 'setup.alpha': 'Tack angle', 'setup.compass': 'Compass', 'setup.compassNormal': 'Normal', 'setup.compassWindRelative': 'Wind-relative', 'setup.language': 'Language', 'setup.status': 'STATUS',
     'setup.aboutTitle': 'About TackWise', 'setup.aboutProduct': 'Product', 'setup.aboutVersion': 'App version', 'setup.aboutVersionUnavailable': 'Unavailable', 'setup.aboutTagline': 'Tagline',
     'status.allSensorsOk': 'All sensors OK', 'status.gpsUnreliable': 'GPS UNRELIABLE', 'status.gpsUnavailable': 'GPS UNAVAILABLE', 'status.motionUnavailable': 'MOTION UNAVAILABLE', 'status.headingUnavailable': 'HEADING UNAVAILABLE',
     'course.wind': 'Wind', 'course.clear': 'Clear course', 'course.measuringWind': 'Measuring wind for 4 seconds...', 'course.windMeasurementFailed': 'Could not measure wind. Measure again.', 'course.gpsPositionUnavailable': 'GPS position unavailable',

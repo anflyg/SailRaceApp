@@ -2908,3 +2908,46 @@ button:focus-visible {
 .settings-card .setup-language .analysis-segmented-control { margin-top: 10px; }
 
 .settings-icon { display: inline-block; width: 25px; height: 25px; margin-right: 5px; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Shared Settings typography and controls. */
+.app-shell .settings-card-heading { font-weight: 700; }
+.app-shell .settings-card .setup-layline-alpha-row > span,
+.app-shell .settings-card .setup-compass .setup-section-heading,
+.app-shell .settings-card .bow-distance-setting > label,
+.app-shell .settings-card .settings-switch-label,
+.app-shell .settings-card .settings-attitude-values > div {
+  color: #071d40;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.app-shell .setup-view > .account-panel .setup-section-heading,
+.app-shell .setup-view > .setup-about .setup-section-heading {
+  color: #071d40;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.app-shell .settings-card .setup-calibration-status { font-weight: 400; }
+.app-shell .settings-card .setup-layline-alpha-control strong,
+.app-shell .settings-card .settings-attitude-values strong { font-weight: 700; }
+.app-shell .setup-language.settings-card > .analysis-segmented-control { margin: 12px 14px 14px; }
+.app-shell .settings-card .bow-distance-setting { flex-wrap: nowrap; }
+.app-shell .settings-card .bow-distance-setting > label { flex: 1 1 0; min-width: 0; }
+.app-shell .settings-card .bow-distance-control { flex: 0 0 auto; margin-left: auto; gap: 8px; }
+.app-shell .settings-card .bow-distance-control input {
+  box-sizing: border-box;
+  width: 74px;
+  min-width: 0;
+  height: 44px;
+  border: 1px solid #c5d0df;
+  border-radius: 10px;
+  text-align: center;
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.bow-distance-range { white-space: nowrap; }
