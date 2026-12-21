@@ -2979,3 +2979,35 @@ button:focus-visible {
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+
+/* Race library cards share the Settings card language. */
+.app-shell .analysis-view .analysis-segmented-control[hidden] { display: none; }
+.app-shell .race-library { padding: 8px 10px; gap: 14px; }
+.app-shell .race-day-heading { align-items: center; padding: 9px 12px; border-radius: 10px; background: #edf0f5; color: #071d40; }
+.app-shell .race-day-heading h3 { margin: 0; color: #071d40; font-size: 1.05rem; font-weight: 700; }
+.app-shell .race-day-heading span { color: #071d40; font-size: .85rem; font-weight: 600; }
+.app-shell .race-library-card { padding: 12px; gap: 8px; border: 1px solid #c5d0df; border-radius: 14px; background: #fff; color: #071d40; }
+.race-card-header { display: flex; align-items: start; gap: 8px; }
+.race-card-header .race-card-main { flex: 1; gap: 3px; }
+.app-shell .race-card-name { color: #071d40; font-size: 1.05rem; font-weight: 700; white-space: normal; overflow-wrap: anywhere; }
+.app-shell .race-card-time { color: #34445c; font-size: .85rem; font-weight: 400; }
+.race-card-menu { position: relative; flex: 0 0 auto; }
+.race-card-menu summary { box-sizing: border-box; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #c5d0df; border-radius: 10px; color: #071d40; background: #fff; cursor: pointer; list-style: none; font-weight: 700; }
+.race-card-menu summary::-webkit-details-marker { display: none; }
+.race-card-menu summary:focus-visible { outline: 2px solid #005cbc; outline-offset: 2px; }
+.app-shell .race-card-menu .race-card-actions { position: absolute; z-index: 3; right: 0; top: calc(100% + 4px); display: grid; grid-template-columns: 1fr; min-width: 150px; padding: 4px; border: 1px solid #c5d0df; border-radius: 10px; background: #fff; box-shadow: 0 4px 12px #071d4026; }
+.app-shell .race-card-menu .race-card-actions button { min-height: 44px; padding: 8px 12px; text-align: left; color: #071d40; background: #fff; border: 0; font-size: .9rem; font-weight: 600; }
+.app-shell .race-card-menu .race-card-actions .danger-action { color: #9c2020; }
+.app-shell .race-card-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
+.app-shell .race-card-stats span { padding: 4px 8px; background: transparent; border-radius: 0; }
+.app-shell .race-card-stats span + span { border-left: 1px solid #d5dce5; }
+.app-shell .race-card-stats strong { color: #071d40; font-size: 1.1rem; }
+.app-shell .race-card-stats small { color: #34445c; font-size: .8rem; font-weight: 400; text-transform: none; }
+.app-shell .race-sync-control { padding: 8px 0 0; border-top: 1px solid #d5dce5; color: #071d40; }
+.app-shell .race-sync-control small { color: #34445c; opacity: 1; line-height: 1.35; }
+.app-shell .race-sync-control button { margin-left: auto; min-width: 44px; min-height: 44px; border: 1px solid #c5d0df; border-radius: 10px; color: #071d40; background: #fff; font-weight: 600; }
+
+.race-library-icon { flex: 0 0 24px; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+.race-day-heading .race-library-icon { margin-right: 8px; }
+.race-boat-icon { margin-top: 2px; }
+.app-shell .race-sync-control button:disabled { color: #626d7c; border-color: #d5dce5; background: #f0f2f5; opacity: 1; }

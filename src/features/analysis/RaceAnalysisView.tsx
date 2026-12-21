@@ -17,7 +17,6 @@ import {
   listRaces,
   listSailingDays,
   renameRace,
-  toggleFavorite,
 } from '../../services/raceStorage'
 import type { Race, SailingDay } from '../../types'
 import type { TranslationKey } from '../../i18n/translations'
@@ -132,15 +131,6 @@ export function RaceAnalysisView({ initialRaceId, initialRace, syncCoordinator, 
     }
   }, [analysisState.ghostRaceId, analysisState.selectedRaceId])
 
-  const handleSelectRace = (race: Race) => {
-    setAnalysisState({
-      activeSection: 'overview',
-      selectedRaceId: race.id,
-      ghostRaceId: analysisState.ghostRaceId === race.id ? null : analysisState.ghostRaceId,
-      currentReplayTime: 0,
-    })
-  }
-
   const handleGhostRaceChange = (ghostRaceId: string | null) => {
     setAnalysisState((current) => ({
       ...current,
@@ -175,12 +165,6 @@ export function RaceAnalysisView({ initialRaceId, initialRace, syncCoordinator, 
     refreshRaceGroups()
   }
 
-  const handleToggleFavorite = (race: Race) => {
-    toggleFavorite(race.id)
-
-    refreshRaceGroups()
-  }
-
   const handleExportRace = async (race: Race) => {
     setExportingRaceId(race.id)
 
@@ -207,7 +191,7 @@ export function RaceAnalysisView({ initialRaceId, initialRace, syncCoordinator, 
   return (
     <section className="view-section analysis-view">
       <RecordingControl active={recordingActive} messageKey={recordingMessageKey} onStop={onStopRecording} compact />
-      <div className="analysis-segmented-control" role="tablist" aria-label={t('analysis.tabs')}>
+      <div className="analysis-segmented-control" role="tablist" aria-label={t('analysis.tabs')} hidden>
         {analysisSections.map((section) => (
           <button
             key={section.id}
@@ -226,11 +210,8 @@ export function RaceAnalysisView({ initialRaceId, initialRace, syncCoordinator, 
         <>
         <RaceLibrary
           groups={groups}
-          selectedRaceId={analysisState.selectedRaceId}
-          onSelectRace={handleSelectRace}
           onDeleteRace={handleDeleteRace}
           onRenameRace={handleRenameRace}
-          onToggleFavorite={handleToggleFavorite}
           onExportRace={handleExportRace}
           exportingRaceId={exportingRaceId}
           syncCoordinator={syncCoordinator}

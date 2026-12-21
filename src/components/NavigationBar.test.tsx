@@ -12,7 +12,7 @@ describe('NavigationBar', () => {
     )
     const labels = [...html.matchAll(/<button[^>]*>(.*?)<\/button>/g)].map(match => match[1])
 
-    expect(labels).toEqual(['Inställningar', 'Bana', 'Start', 'Segling', 'Analys'])
+    expect(labels).toEqual(['Inställningar', 'Bana', 'Start', 'Segling', 'Race'])
     expect(html).toContain('class="nav-button active">Inställningar</button>')
   })
 
@@ -23,6 +23,6 @@ describe('NavigationBar', () => {
       </LanguageProvider>,
     )
     const labels = [...html.matchAll(/<button[^>]*>(.*?)<\/button>/g)].map(match => match[1])
-    expect(labels).toEqual(['Settings', 'Course', 'Start', 'Sailing', 'Analysis'])
+    expect(labels).toEqual(['Settings', 'Course', 'Start', 'Sailing', 'Races'])
   })
 })
