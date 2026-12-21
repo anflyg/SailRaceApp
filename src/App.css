@@ -2942,12 +2942,18 @@ button:focus-visible {
   width: 74px;
   min-width: 0;
   height: 44px;
-  border: 1px solid #c5d0df;
-  border-radius: 10px;
+  appearance: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   text-align: center;
-  font-size: 1.1rem;
+  font-size: 1.35rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+.app-shell .settings-card .bow-distance-control input:focus-visible {
+  outline: 2px solid #005cbc;
+  outline-offset: -2px;
 }
 
 .bow-distance-range { white-space: nowrap; }
