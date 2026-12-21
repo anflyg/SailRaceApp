@@ -2957,3 +2957,27 @@ button:focus-visible {
 }
 
 .bow-distance-range { white-space: nowrap; }
+
+/* Keep the three setting controls aligned across cards. */
+.app-shell .settings-card .setup-layline-alpha-control {
+  display: grid;
+  grid-template-columns: 44px 74px 44px;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+.app-shell .settings-card .setup-layline-alpha-control button {
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+}
+.app-shell .settings-card .setup-layline-alpha-control strong,
+.app-shell .settings-card .bow-distance-control input {
+  box-sizing: border-box;
+  width: 74px;
+  min-width: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
