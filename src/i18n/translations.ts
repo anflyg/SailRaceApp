@@ -4,7 +4,7 @@ export const translations = {
   sv: {
     'setup.boatGroup': 'Båt och kalibrering', 'setup.instrumentsGroup': 'Seglingsinstrument', 'setup.speechGroup': 'Röstmeddelanden', 'setup.roll': 'Rullning', 'setup.pitch': 'Stampning', 'setup.bowInfo': 'Information om avstånd till för', 'setup.gpsUnavailable': 'GPS saknas', 'setup.gpsUnreliable': 'GPS osäker', 'setup.motionUnavailable': 'Motion saknas', 'setup.headingUnavailable': 'Heading saknas',
     'speech.title': 'HJÄLPMEDEL', 'speech.speed': 'Läs upp fart', 'speech.vmg': 'Läs upp VMG', 'speech.heading': 'Läs upp kurs', 'speech.interval': 'Intervall', 'speech.seconds': 'sekunder', 'speech.windShift': 'Läs upp lovning och fallning', 'speech.countdown': 'Läs upp startnedräkning',
-    "setup.phoneToBow": "Telefon till för", 'setup.bowRange': '(m, 0–15)', 'setup.decreaseBowDistance': 'Minska avståndet till för', 'setup.increaseBowDistance': 'Öka avståndet till för',
+    "setup.phoneToBow": "Telefon till för", 'setup.bowRange': '(m)', 'setup.decreaseBowDistance': 'Minska avståndet till för', 'setup.increaseBowDistance': 'Öka avståndet till för',
     "course.bowCapture": "Tryck A/B när fören är vid märket. Ändrat avstånd påverkar inte sparade punkter; radera och fånga dem igen vid behov. GPS-osäkerheten kvarstår.",
     "start.status.heading_unavailable": "Aktuell tillförlitlig HDG saknas",
     "course.advantage": "Startfördel",
@@ -97,7 +97,7 @@ export const translations = {
   en: {
     'setup.boatGroup': 'Boat and calibration', 'setup.instrumentsGroup': 'Sailing instruments', 'setup.speechGroup': 'Voice announcements', 'setup.roll': 'Roll', 'setup.pitch': 'Pitch', 'setup.bowInfo': 'Information about distance to bow', 'setup.gpsUnavailable': 'GPS unavailable', 'setup.gpsUnreliable': 'GPS unreliable', 'setup.motionUnavailable': 'Motion unavailable', 'setup.headingUnavailable': 'Heading unavailable',
     'speech.title': 'ACCESSIBILITY', 'speech.speed': 'Speak speed', 'speech.vmg': 'Speak VMG', 'speech.heading': 'Speak heading', 'speech.interval': 'Interval', 'speech.seconds': 'seconds', 'speech.windShift': 'Speak lifts and headers', 'speech.countdown': 'Speak start countdown',
-    "setup.phoneToBow": "Phone to bow", 'setup.bowRange': '(m, 0–15)', 'setup.decreaseBowDistance': 'Decrease distance to bow', 'setup.increaseBowDistance': 'Increase distance to bow',
+    "setup.phoneToBow": "Phone to bow", 'setup.bowRange': '(m)', 'setup.decreaseBowDistance': 'Decrease distance to bow', 'setup.increaseBowDistance': 'Increase distance to bow',
     "course.bowCapture": "Tap A/B when the bow is at the mark. Changing distance leaves saved points unchanged; clear and recapture them if needed. GPS uncertainty remains.",
     "start.status.heading_unavailable": "Current reliable HDG unavailable",
     "course.advantage": "Start advantage",
