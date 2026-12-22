@@ -1,4 +1,6 @@
 import { calculateBearingDegrees, calculateVelocityMadeGood } from '../domain/navigation'
+import { getInstalledAppInfo } from './installedAppInfo'
+import { isFreshTacticalHeading, TACTICAL_HEADING_MAX_AGE_MS, type TacticalHeading } from '../domain/tacticalHeading'
 import { shortestAngleDeltaDegrees } from '../domain/angles'
 import { isFreshReliableVmgGps, isUsableWindReference } from '../domain/windReference'
 import {
@@ -52,7 +54,7 @@ export type RecordRaceSampleInput = {
   gps: FilteredGpsReading
   course?: CourseDefinition
   windMeasurement?: WindHeadingMeasurementResult
-  headingDegrees?: number
+  heading?: TacticalHeading
   now?: Date
 }
 
@@ -101,6 +103,9 @@ export function startRaceLogging({
     activeRaceId: race.id,
   })
   updatePlannedStart(countdownDurationSeconds, now)
+  void getInstalledAppInfo().then(info => {
+    if (info) updateRace(race.id, { recordingStartApp: info })
+  })
 
   return race
 }
@@ -229,7 +234,7 @@ export function recordSampleIfDue({
   gps,
   course,
   windMeasurement,
-  headingDegrees,
+  heading,
   now = new Date(),
 }: RecordRaceSampleInput): Race | null {
   const state = loadLoggerState()
@@ -275,8 +280,9 @@ export function recordSampleIfDue({
   if (gps.positionCourseDegrees !== null) sample.positionCourseDegrees = gps.positionCourseDegrees
   if (gps.fusedCourseDegrees !== null) sample.fusedCourseDegrees = gps.fusedCourseDegrees
 
-  if (headingDegrees !== undefined) {
-    sample.headingDegrees = headingDegrees
+  if (heading && isFreshTacticalHeading(heading, now.getTime()) &&
+      Math.abs(heading.timestamp! - sampleTime.getTime()) <= TACTICAL_HEADING_MAX_AGE_MS) {
+    sample.headingDegrees = heading.degrees!
   }
 
   const velocityMadeGood = calculateSampleVelocityMadeGood(gps, course, windMeasurement, race, now)

@@ -72,11 +72,13 @@ Use the wind heading set in Course as the original wind reference. For the first
 
 ### Race wind references and live VMG
 
-W0 is the first approved race-bound true-north wind origin. Wtactical is the continuously updated heading-derived tactical estimate used by the existing tack and red/green cue logic. Wvmg initializes from W0 and changes only when an eligible stable-tack reference is accepted. On starboard, add half the configured full tack angle to the accepted mean HDG; on port, subtract it. Ordinary steering and rejected or interrupted acquisition leave the accepted Wvmg in place.
+W0 is the first approved race-bound true-north wind origin. Wtactical is the continuously updated heading-derived tactical estimate used by the existing tack and red/green cue logic. Wvmg initializes from W0 and changes only on an eligible first-tack, opposite-tack or same-tack shift acceptance. On starboard, add half the configured full tack angle to the accepted mean HDG; on port, subtract it. Ordinary steering and rejected or interrupted acquisition leave the accepted Wvmg in place.
+
+Under owner-approved D2/D12, a same-tack shift of at least 5° needs 5 seconds of confirmation, 20 seconds of settling and 10 seconds of circular-mean HDG samples with at most 3° angular spread. Fresh true-north HDG and supported GPS motion must agree on eligible upwind sailing. A return, unstable heading, maneuver, sensor loss or departure from the upwind sector cancels the tentative window. The live iOS path uses the new Wvmg for both VMG and the green D12 marker when a compatible GPS fix can use it. The red/green dot reference remains fixed on its original tack reference. Physical-device verification is outstanding.
 
 The owner-confirmed example uses W0 = 000°, alpha = 80°, and an accepted stable port mean HDG = 050°. Wvmg = 010°, so the D12 marker is +10°. With displayed SOG = 4 kn and GPS COG = 045°, VMG changes from `4 × cos(45°) = 2.83 kn` using W0 to `4 × cos(35°) = 3.28 kn` using Wvmg. These values assume the existing wind and GPS eligibility gates pass.
 
-The owner approved the tested race-scoped W0/Wvmg live path for the ordinary iOS build for the next TestFlight version on 2026-12-20, accepting remaining on-water validation and live-versus-recorded VMG limitations. Its state is in memory and recovery fails closed. Durable origin and reference history, approved durable recovery, and recording/export/analysis parity remain outstanding. The approved three-second Sailing presentation filter applies to displayed SOG and both live VMG paths; the GPS estimator, logging and Start use their existing inputs. Synthetic and native-simulator checks are documented in the Phase 2 evidence; physical sensor and on-water validation remain outstanding.
+The owner approved the tested race-scoped W0/Wvmg live path for the ordinary iOS build for the next TestFlight version on 2026-12-20, accepting remaining on-water validation and live-versus-recorded VMG limitations. Its state is in memory and recovery fails closed. Durable origin and reference history, approved durable recovery, and recording/export/analysis parity remain outstanding. The approved three-second Sailing presentation filter applies to displayed SOG and both live VMG paths; the GPS estimator, logging and Start use their existing inputs. Synthetic and native-simulator checks are documented in the Phase 2 evidence; physical sensor and on-water validation remain outstanding, including the same-tack extension.
 
 ### Wind-shift scale (D12)
 
@@ -141,13 +143,13 @@ policy. Above 5 m, any displayed prediction must be marked approximate. This
 policy is for live crossing only: the existing start-mark capture rules remain
 unchanged. The Phase 2 implementation applies the 8 m live limit and retains
 the scalar SOG observation when course evidence is lost. Physical verification
-of the accuracy target and crossing quality remains open. Existing wind-reference meaning, race recording and
-export formats, and privacy protections remain unchanged; no new persisted
-telemetry is authorized.
+of the accuracy target and crossing quality remains open. The recording and export sections describe the later owner-approved heading and summary changes.
 
 ## Race recording
 
 Race telemetry is recorded locally and must not depend on cloud availability. Recorded data may include timestamp, position, accuracy, speed, course over ground, heading, sensor-derived values, course configuration and race events.
+
+During active native recording, store the existing optional `headingDegrees` only when the filtered true-north Core Motion heading is fresh at recording and within 1.5 seconds of the sample time. Use the existing GPS sample cadence, 1 Hz near the gun and 0.2 Hz otherwise. Omit unavailable HDG. COG remains an independent GPS field. JSON, CSV, GPX and explicit raw-v1 sync already support the optional field. See the [privacy review](../privacy/gdpr-processing-record.md#on-device-race-heading).
 
 Raw recordings remain local until synchronization succeeds.
 
@@ -157,7 +159,9 @@ The first cloud flow follows [ADR-003](../architecture/decisions/adr-003-first-r
 
 The iPhone app should provide a lightweight summary and sync status. Detailed analysis belongs primarily in TackWise Analysis.
 
-Possible summary values include elapsed time, sailed distance, average/max speed, manoeuvre counts and basic VMG statistics.
+After a recorded gun, duration, distance, speed and sample count summarize the post-gun window through recording end or the latest eligible sample. Without a recorded gun, they cover the recorded session beginning with its first sample. Average speed is time-weighted between consecutive eligible samples with valid speeds. Prestart samples remain in the full track and exports.
+
+CSV retains the legacy `elapsedSeconds` column and its original values for existing readers. Use the appended `elapsedFromRecordingStartSeconds` for one continuous clock or `elapsedFromGunSeconds` for signed race time, blank when there is no gun. JSON `appVersion` and `buildNumber` identify the exporting native bundle. Optional `recordingStartApp` identifies the installed bundle that began a new recording when available. It does not imply the same bundle continued or exported the race. Older recordings without that provenance keep it unknown.
 
 ## Approved planned race-performance changes — 2026-11-26
 
@@ -181,7 +185,7 @@ Under förstarten uppdateras det aktiva racets sparade startlinje och vindmätni
 
 Setup provides a locally saved phone-to-bow distance of 0–15 m (default 0, entry step 0.1 m). Tap A/B when the **bow** is at the physical mark. New captures save phone GPS plus the forward offset along current reliable true-north HDG once; at zero distance capture needs GPS only. Positive-distance captures fail without that HDG. GPS must be at most five seconds old, and HDG uses the existing 1.5-second expiry and three-second filter. These limits do not guarantee simultaneous or accurate physical observations.
 
-Saved and recovered coordinates are used as stored, including legacy endpoints. Distance edits never move them: clear and recapture A/B if correction is needed. No automatic endpoint migration or track correction occurs. TTL/BURN use the live bow position, preserving GPS COG/SOG projection; at zero distance they use the GPS position directly and do not require HDG. Positive distances require current reliable true-north HDG for the bow offset; otherwise both display `—`. Start uses a responsive estimate from current GPS SOG/COG and short position history. Fresh Core Motion HDG changes and sharp GPS course changes can invalidate pre-turn evidence immediately. A supported post-turn fix can restore TTL and BURN as soon as it arrives, with a target of one to three seconds after a maneuver when fresh evidence permits. Sailing VMG continues to use its own stability policy. Live GPS position accuracy can be up to 8 m and TTL requires at least 1 knot. Any supported crossing above 5 m is approximate. When a supported crossing has substantial uncertainty, TTL and BURN both display `≈` and an approximate label. Unsupported motion clears both values, with separate missing-speed and missing-course messages. Outside line indicates a valid projection that misses the finite A/B segment ahead. BURN is the countdown minus the displayed TTL.
+Saved and recovered coordinates are used as stored, including legacy endpoints. Distance edits never move them: clear and recapture A/B if correction is needed. No automatic endpoint migration or track correction occurs. TTL/BURN use the live bow position, preserving GPS COG/SOG projection; at zero distance they use the GPS position directly and do not require HDG. Positive distances require current reliable true-north HDG for the bow offset; otherwise both display `—`. Start uses a responsive estimate from current GPS SOG/COG and short position history. Fresh Core Motion HDG changes and sharp GPS course changes can invalidate pre-turn evidence immediately. A supported post-turn fix can restore TTL and BURN as soon as it arrives, with a target of one to three seconds after a maneuver when fresh evidence permits. Sailing VMG continues to use its own stability policy. Live GPS position accuracy can be up to 8 m and TTL requires at least 1 knot. Any supported crossing above 5 m is approximate. When a supported crossing has substantial uncertainty, TTL and BURN both display `≈` and an approximate label. This includes cases where horizontal GPS error could move the projected path beyond an endpoint of the finite line. Unsupported motion clears both values, with separate missing-speed and missing-course messages. Outside line indicates a valid projection that misses the finite A/B segment ahead. BURN is the countdown minus the displayed TTL.
 
 Course uses its original approved true-north wind-FROM measurement and A/B geometry for Start advantage. Show the upwind A/B end and rounded whole-degree bias; bias <=2° is neutral. Withhold missing, rejected or poor-quality inputs, degenerate lines (<1 m) and unsupported geometry (>10 km, near-polar or dateline-spanning). Poor endpoint quality receives recapture guidance. This does not remove GPS uncertainty or guarantee a legal start.
 

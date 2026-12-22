@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core'
 import { Directory, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
 import { strToU8, zipSync } from 'fflate'
+import { getInstalledAppInfo, type InstalledAppInfo } from './installedAppInfo'
 import type { Race, RaceEvent, RaceSample } from '../types'
 
 const EXPORT_VERSION = 2
@@ -24,6 +25,7 @@ interface RaceExportPayload {
   appVersion: string | null
   buildNumber: string | null
   exportedAt: string
+  recordingStartApp?: Race['recordingStartApp']
   race: {
     id: string
     dayId: string
@@ -78,11 +80,13 @@ function toExportBaseFileName(race: Race): string {
   return `${FILE_PREFIX}-${toFileTimestamp(race.createdAt)}`
 }
 
-function toJsonPayload(race: Race): RaceExportPayload {
+function toJsonPayload(race: Race, nativeApp: InstalledAppInfo | null): RaceExportPayload {
+  const native = Capacitor.isNativePlatform()
   return {
     exportVersion: EXPORT_VERSION,
-    appVersion: getAppVersion(),
-    buildNumber: getBuildNumber(),
+    appVersion: native ? nativeApp?.version ?? null : getAppVersion(),
+    buildNumber: native ? nativeApp?.build ?? null : getBuildNumber(),
+    recordingStartApp: race.recordingStartApp,
     exportedAt: new Date().toISOString(),
     race: {
       id: race.id,
@@ -122,19 +126,9 @@ function toCsvValue(value: number | string | undefined): string {
   return value
 }
 
-function toElapsedSeconds(sample: RaceSample, raceCreatedAt: string): number | undefined {
-  if (sample.elapsedSeconds !== undefined) {
-    return sample.elapsedSeconds
-  }
-
-  const sampleTime = Date.parse(sample.timestamp)
-  const raceCreatedTime = Date.parse(raceCreatedAt)
-
-  if (!Number.isFinite(sampleTime) || !Number.isFinite(raceCreatedTime)) {
-    return undefined
-  }
-
-  return (sampleTime - raceCreatedTime) / 1000
+function elapsedSince(timestamp: string, origin?: string): number | undefined {
+  const elapsed = (Date.parse(timestamp) - Date.parse(origin ?? '')) / 1000
+  return Number.isFinite(elapsed) ? elapsed : undefined
 }
 
 function toCsvContent(race: Race): string {
@@ -156,10 +150,12 @@ function toCsvContent(race: Race): string {
     'windDirectionDegrees',
     'vmgCourseKnots',
     'vmgWindKnots',
+    'elapsedFromRecordingStartSeconds',
+    'elapsedFromGunSeconds',
   ]
   const rows = race.samples.map((sample) => [
     toCsvValue(sample.timestamp),
-    toCsvValue(toElapsedSeconds(sample, race.createdAt)),
+    toCsvValue(sample.elapsedSeconds ?? elapsedSince(sample.timestamp, race.createdAt)),
     toCsvValue(sample.latitude),
     toCsvValue(sample.longitude),
     toCsvValue(sample.accuracy),
@@ -175,6 +171,8 @@ function toCsvContent(race: Race): string {
     toCsvValue(sample.windDirectionDegrees),
     toCsvValue(sample.vmgCourseKnots),
     toCsvValue(sample.vmgWindKnots),
+    toCsvValue(elapsedSince(sample.timestamp, race.createdAt)),
+    toCsvValue(elapsedSince(sample.timestamp, race.startGunTime)),
   ].join(','))
 
   return `${headers.join(',')}\n${rows.join('\n')}`
@@ -271,9 +269,9 @@ function uint8ArrayToBase64(data: Uint8Array): string {
   return btoa(binaryString)
 }
 
-export function createRaceExportFiles(race: Race): ExportedRaceFile[] {
+export function createRaceExportFiles(race: Race, nativeApp: InstalledAppInfo | null = null): ExportedRaceFile[] {
   const baseFileName = toExportBaseFileName(race)
-  const jsonPayload = toJsonPayload(race)
+  const jsonPayload = toJsonPayload(race, nativeApp)
 
   return [
     {
@@ -294,8 +292,8 @@ export function createRaceExportFiles(race: Race): ExportedRaceFile[] {
   ]
 }
 
-export function createRaceExportZip(race: Race): ZippedRaceExport {
-  const files = createRaceExportFiles(race)
+export function createRaceExportZip(race: Race, nativeApp: InstalledAppInfo | null = null): ZippedRaceExport {
+  const files = createRaceExportFiles(race, nativeApp)
   const zipEntries = Object.fromEntries(files.map((file) => (
     [file.fileName, strToU8(file.content)]
   )))
@@ -309,7 +307,7 @@ export function createRaceExportZip(race: Race): ZippedRaceExport {
 }
 
 export async function exportRaceDownloads(race: Race, labels: { text: string; dialogTitle: string } = { text: 'TackWise Race export', dialogTitle: 'TackWise Race' }): Promise<void> {
-  const zipExport = createRaceExportZip(race)
+  const zipExport = createRaceExportZip(race, await getInstalledAppInfo())
 
   if (Capacitor.isNativePlatform()) {
     const path = `exports/${zipExport.fileName}`

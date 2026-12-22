@@ -4,7 +4,7 @@ import { RaceVmgWind, raceVmgOwnerContext } from '../domain/raceVmgWind'
 import type { TacticalHeading } from '../domain/tacticalHeading'
 import type { CourseState, FilteredGpsReading } from '../types'
 
-export function useRaceVmgWind(raceId: string | null, course: CourseState, heading: TacticalHeading, alpha: number, gps: FilteredGpsReading, enabled: boolean) {
+export function useRaceVmgWind(raceId: string | null, course: CourseState, heading: TacticalHeading, alpha: number, gps: FilteredGpsReading, enabled: boolean, displayedSpeed = gps.speedKnots) {
   const runtime = useRef(new RaceVmgWind()).current
   const account = useMemo(() => accountSession(), [])
   const ownerContext = useRef(raceVmgOwnerContext(account?.snapshot()))
@@ -30,13 +30,13 @@ export function useRaceVmgWind(raceId: string | null, course: CourseState, headi
   useEffect(() => {
     if (!enabled) return
     const update = () => {
-      if (document.visibilityState === 'visible') runtime.step(raceId, owner(), course, heading, alpha, Date.now())
+      if (document.visibilityState === 'visible') runtime.step(raceId, owner(), course, heading, alpha, Date.now(), gps)
       changed()
     }
     update()
     const timer = window.setInterval(update, 1000)
     return () => window.clearInterval(timer)
-  }, [runtime, raceId, course, heading.degrees, heading.timestamp, alpha, owner, enabled])
+  }, [runtime, raceId, course, heading.degrees, heading.timestamp, alpha, owner, enabled, gps])
   const begin = useCallback((id: string, gun: number, origin: CourseState) => {
     if (enabled && owner() !== 'unavailable' && account?.snapshot().status !== 'restoring') runtime.begin(id, owner(), gun, origin, Date.now())
     changed()
@@ -47,7 +47,7 @@ export function useRaceVmgWind(raceId: string | null, course: CourseState, headi
   }, [runtime, raceId, owner, enabled])
   const invalidate = useCallback(() => { runtime.invalidate(); changed() }, [runtime])
   return {
-    value: runtime.liveVmg(raceId, owner(), course, gps, Date.now()),
+    value: runtime.liveVmg(raceId, owner(), course, gps, Date.now(), displayedSpeed),
     windReference: enabled ? runtime.windReference(raceId, owner()) : null,
     begin, approve, invalidate,
   }

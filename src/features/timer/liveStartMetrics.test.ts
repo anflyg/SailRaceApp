@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { calculateLiveStartMetrics } from './liveStartMetrics'
 import { KNOTS_TO_METERS_PER_SECOND } from '../../domain/startLine'
-import type { StartMotionEstimate } from '../../domain/startMotion'
+import { StartMotionEstimator, type StartMotionEstimate } from '../../domain/startMotion'
 import type { LiveGpsReading } from '../../types'
 
 const now = 100_000
@@ -60,6 +60,31 @@ describe('live TTL and BURN projection', () => {
 
   it.each([90, 180, 45])('preserves finite projection for parallel, away and outside courses %s', courseDegrees => {
     expect(calculate(gps, { ...motion, courseDegrees })).toMatchObject({ ...unavailable, status: 'outside_line' })
+  })
+
+  it('uses the 80 m finite segment with a bow offset after rejecting pre-turn course', () => {
+    const estimator = new StartMotionEstimator()
+    const heading = { degrees: 0, timestamp: now }
+    const line = { startA: point(-40, 30), startB: point(40, 30), phoneToBowMeters: 4, heading }
+    const fix = (timestamp: number, x: number, courseDegrees: number): LiveGpsReading => ({
+      ...gps, ...point(x, 0), timestamp, courseDegrees, speedAccuracyMetersPerSecond: 0.1, courseAccuracyDegrees: 5,
+    })
+    estimator.add(fix(now - 3000, 0, 90))
+    estimator.observeHeading({ degrees: 90, timestamp: now - 3000 }, now - 3000)
+    estimator.observeHeading({ degrees: 0, timestamp: now - 2200 }, now - 2200)
+    expect(estimator.observeHeading({ degrees: 0, timestamp: now - 1900 }, now - 1900)).toBe(true)
+    const stale = fix(now - 1000, 2, 90)
+    expect(calculate(stale, estimator.add(stale), line)).toMatchObject({ ...unavailable, status: 'course_unavailable' })
+    const recovered = { ...fix(now, 2, 0), ...point(2, 2), accuracyMeters: 6 }
+    expect(calculate(recovered, estimator.add(recovered), line)).toMatchObject({ ttlSeconds: 12, burnSeconds: 48, approximate: true })
+    expect(calculate({ ...recovered, ...point(41, 0) }, motion, line)).toMatchObject({ ...unavailable, status: 'outside_line' })
+  })
+
+  it('marks a projected crossing of a 2.31 m segment approximate with meter-scale uncertainty', () => {
+    const line = { startA: point(-1.155, 20), startB: point(1.155, 20) }
+    const preciseMotion = { ...motion, courseError: 0 }
+    expect(calculate({ ...gps, accuracyMeters: 1 }, preciseMotion, line)).toMatchObject({ approximate: false })
+    expect(calculate(gps, preciseMotion, line)).toMatchObject({ ttlSeconds: 10, burnSeconds: 50, approximate: true })
   })
 
   it('shows approximate time near an endpoint or when the motion source is uncertain', () => {

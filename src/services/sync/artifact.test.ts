@@ -21,7 +21,11 @@ describe('immutable raw-v1 artifact',()=>{
     const h=harness();h.race.samples[0]={...h.race.samples[0],elapsedSeconds:0,vmgWindKnots:1,vmgCourseKnots:2,accuracy:3,headingDegrees:90}
     h.race.course={windwardMark:{latitude:0,longitude:0.01},marksEstimated:false,windDirectionDegrees:30}
     h.race.events=[{type:'layline-tack',timestamp:h.race.samples[1].timestamp,latitude:0,longitude:0,alphaDegrees:40,postTackHeadingDegrees:80,laylineVariant:'plus-alpha',target:'K1'}]
+    h.race.recordingStartApp={version:'0.1.0',build:'137'}
     const raw=rawRace(h.race,cloud),text=JSON.stringify(raw)
+    expect(raw).toHaveProperty('samples.0.headingDegrees',90)
+    expect(raw).not.toHaveProperty('samples.1.headingDegrees')
+    expect(raw).not.toHaveProperty('recordingStartApp')
     for(const value of [h.race.id,h.race.name,h.race.dayId,'elapsedSeconds','vmgWindKnots','vmgCourseKnots','summary','windMeasurement'])expect(text).not.toContain(value)
     expect(raw.course).toEqual(h.race.course);expect(raw.events).toEqual(h.race.events)
   })

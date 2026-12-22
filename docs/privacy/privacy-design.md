@@ -62,6 +62,10 @@ The architecture must support:
 
 Before beta, separately design and demonstrate finite, retryable and observable deletion across accepted metadata, analysis runs/results, private raw/derived R2, reservations/orphans and the account. Preserve durable R2 references before database cascades, retain recovery state through provider uncertainty, and prevent delayed analysis work from recreating deleted data.
 
+### Optional recorded boat heading
+
+Filtered true-north HDG is personal race telemetry when associated with a track and timestamp. The [processing review](gdpr-processing-record.md#on-device-race-heading) covers the optional existing race sample field and the existing recording cadence, user-initiated export and explicit sync. Keep raw motion, inactive-race heading, persistent device identifiers and diagnostic logs outside collection. The optional recording-start app version/build identifies the software version and follows the race through local retention and export. Durable inferred wind history requires its own field, purpose and deletion review.
+
 ## Diagnostics
 
 Prefer diagnostic events such as opaque race ID, operation, error category, byte count and format version. Raw telemetry, exact GPS samples, auth tokens and secrets must not be written to normal logs.

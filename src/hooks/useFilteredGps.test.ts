@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { updateSailingSpeed, type SailingSpeedState } from '../features/race/sailingSpeed'
 import { GpsMotionEstimator } from '../domain/gpsMotion'
 import { NO_TACTICAL_HEADING } from '../domain/tacticalHeading'
 import type { LiveGpsReading } from '../types'
@@ -76,6 +77,26 @@ describe('timestamped motion estimates', () => {
     expect(add(21, 18)).toMatchObject({ speedKnots: 1.5, courseDegrees: null })
     for (let second = 22; second <= 84; second++) {
       expect(add(second, 18, { courseDegrees: null })).toMatchObject({ timestamp: second * 1000, courseDegrees: null })
+    }
+  })
+
+  it('damps native speed oscillation but retains a bias when displacement is too uncertain to override it', () => {
+    const truth = 3
+    for (const bias of [0, 0.55]) {
+      const estimator = new GpsMotionEstimator()
+      let display: SailingSpeedState | null = null
+      const speeds: number[] = []
+      for (let second = 0; second <= 60; second++) {
+        const observation = estimator.add(fix(second, second * truth / 1.943844, {
+          speedKnots: truth + bias + (second % 2 ? 0.55 : -0.55),
+          speedAccuracyMetersPerSecond: 0.1,
+        }), NO_TACTICAL_HEADING, second * 1000)?.scalarSpeed
+        expect(observation?.source).toBe('native')
+        display = updateSailingSpeed(display, observation!.speedKnots, observation!.observedAt)
+        if (second > 30) speeds.push(display!.speed)
+      }
+      expect(speeds.reduce((sum, speed) => sum + speed, 0) / speeds.length).toBeCloseTo(truth + bias, 3)
+      expect(Math.max(...speeds) - Math.min(...speeds)).toBeLessThan(0.3)
     }
   })
 
