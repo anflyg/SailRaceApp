@@ -70,6 +70,26 @@ describe('race-scoped VMG wind', () => {
     },
   )
 
+  it.each([135, 225].flatMap(hdg => [-30, -20, -15, -10, 10, 15, 20, 30].map(shift => [hdg, shift])))(
+    'checks sustained %s heading with shift %s under maneuver gates', (hdg, shift) => {
+      const { runtime, origin, feed } = fixture()
+      feed(1000, 36000, hdg)
+      for (let t = 37000; t <= 72000; t += 1000)
+        runtime.step('race-a', 'local', origin, { degrees: hdg + shift, timestamp: t }, 90, t, gps(t, hdg + shift))
+      expect(runtime.wvmg).toBeCloseTo(180 + shift)
+    })
+
+  it.each([135, 225])('accepts successive shifts beyond 35 degrees from W0 on heading %s', hdg => {
+    const { runtime, origin, feed } = fixture()
+    feed(1000, 36000, hdg)
+    const direction = hdg === 135 ? -1 : 1
+    for (let n = 1; n <= 4; n++)
+      for (let t = 36000 * n + 1000; t <= 36000 * (n + 1); t += 1000)
+        runtime.step('race-a', 'local', origin, { degrees: hdg + n * direction * 10, timestamp: t }, 90, t, gps(t, hdg + n * direction * 10))
+    expect(runtime.wvmg).toBeCloseTo(180 + direction * 40)
+    expect(runtime.acceptedReferences).toBe(5)
+  })
+
   it.each(['return', 'spread', 'hdg', 'gps', 'reach', 'downwind', 'maneuver'])(
     'keeps accepted wind when a same-tack window is interrupted by %s',
     reason => {

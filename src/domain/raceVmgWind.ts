@@ -140,9 +140,9 @@ export class RaceVmgWind {
     const course = gps.courseDegrees!
     const wind = this.wvmg!
     const windAngle = shortestAngleDeltaDegrees(course, wind)
-    if (timestamp <= this.referenceTime || Math.abs(shift) < MIN_SHIFT_DEGREES || Math.abs(shift) > TACK_SECTOR_TOLERANCE_DEGREES ||
+    if (timestamp <= this.referenceTime || Math.abs(shift) < MIN_SHIFT_DEGREES ||
         Math.abs(shortestAngleDeltaDegrees(course, heading)) > TACK_SECTOR_TOLERANCE_DEGREES ||
-        Math.abs(windAngle) > alpha / 2 + TACK_SECTOR_TOLERANCE_DEGREES || Math.sign(windAngle) !== (tack === 'starboard' ? -1 : 1)) {
+        Math.abs(windAngle) >= 90 || Math.sign(windAngle) !== (tack === 'starboard' ? -1 : 1)) {
       this.sameTack = null
       return
     }
