@@ -7,7 +7,7 @@
 
 ## Context
 
-Raw-v1 has optional sample wind/heading but no general calibration events, configured alpha history or sample VMG eligibility. The app records initial wind; current AppShell does not pass optional HDG into the logger. The backend prefers sample wind to course wind and recomputes without the live app's quality gates. Result/summary/detail v1 are strict and cannot receive new maneuver/history fields implicitly. ADR-004 requires stable algorithm identities and ADR-005 immutable deterministic output.
+Raw-v1 has optional sample wind/heading but no general calibration events, configured alpha history or sample VMG eligibility. The app stores the gun-time course wind and records optional fresh filtered HDG at the existing GPS cadence under the 2026-12-21 decision. It does not retain tactical or accepted VMG wind history. The backend prefers sample wind to course wind and recomputes without the live app's quality gates. Result/summary/detail v1 are strict and cannot receive new maneuver/history fields implicitly. ADR-004 requires stable algorithm identities and ADR-005 immutable deterministic output.
 
 ## Proposed decision
 
@@ -24,6 +24,16 @@ Introduce a new `analysisVersion` for result-affecting behavior; independently v
 ## C3 detailed proposal
 
 The [C3 G3 data model and review record](../race-performance-g3-data-model.md) proposes exact candidate v2 fields, bounds, first late W0, sample eligibility, sampled tactical history, atomic recovery, export, sync, retention and deletion. It is a working specification for G1/G3 and C4 review, not an accepted contract or authority to collect. D11 requires pre-origin samples to remain unavailable and preserves the original gun snapshot. ADR-010 remains PROPOSED; unresolved origin binding, compatibility, corruption fallback and ownership remain dependencies.
+
+## Minimum recommended revision for same-tack acceptance and recorded VMG parity
+
+The existing in-memory W0, Wtactical and Wvmg estimates have no durable lineage. The gun-time course snapshot and any raw-v1 sample wind/HDG cannot settle which reference, displayed SOG or quality decision the live instrument used. Keep their meaning and report unavailable provenance for older recordings.
+
+- Keep one immutable W0 record, including the effective source time and minimal quality provenance. A first post-gun W0 carries its own time and leaves the gun snapshot intact.
+- Use one bounded, ordered reference collection for first-tack, opposite-tack and same-tack acceptances. Record a sequence, source timestamp, reason, tack, circular mean HDG, manual alpha and the minimum quality evidence required to validate the acceptance. Derive Wvmg with the named algorithm version rather than writing a duplicate wind angle per sample.
+- At the existing recording cadence, attach the effective accepted-reference sequence, VMG eligibility and the exact filtered SOG used by live VMG when eligible. Preserve the existing eligible GPS COG. Store an explicit unavailable state when any input is missing. This provides numeric parity at recorded instants without implying a continuous display history.
+- If tactical history is required for D6, sample Wtactical and its tack/reference availability alongside the existing race samples, with reference changes encoded once. Label that history as sampled. Brief display transitions between samples cannot be recovered.
+- Use one versioned local generation plus one future raw format and independently versioned analysis. Reuse sample timestamps and shared event ordering to handle ties, late fixes and recovery. Design atomic publication/checkpointing, bounds, retention, private export, deletion and backup behavior before collecting history. G1/G3 and shared contract approval are required before implementation, and G4 and cloud release approval are required before processing this lineage.
 
 ## Alternatives
 

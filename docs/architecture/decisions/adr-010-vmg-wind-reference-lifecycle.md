@@ -13,6 +13,10 @@ PR #86's synthetic, rendered and native-simulator checks cover reference acquisi
 
 The durable checkpoint, history and recovery lifecycle in the proposal below remains subject to G1/G3 review. The owner approved ordinary iOS activation for the next TestFlight version on 2026-12-20 and accepted the remaining on-water and live-versus-recorded VMG limitations. Logger and analysis parity, durable recovery, and privacy/data lifecycle review remain outstanding. The proposed durable publication and recovery rules below describe future work, not the current in-memory runtime.
 
+The 2026-12-21 owner-approved D2/D12 extension adds same-tack acceptance to the in-memory VMG tracker. The initial and opposite-tack engine retains its gates. Same-tack changes use at least 5° of displacement, a 5-second candidate, 20 seconds of settling and 10 seconds of circular-mean sampling with a maximum 3° range. The existing GPS VMG eligibility gate plus same-tack, supported upwind motion constrain acquisition. A rejected or interrupted window retains accepted Wvmg. The VMG tracker's tack baseline advances at acceptance so successive shifts do not accumulate into a false tack. The separate Wtactical tracker and its red/green cues keep their existing baseline. Publication waits for a compatible GPS timestamp so the green marker and live VMG use the new reference together. Physical-device validation is pending.
+
+The logger records optional filtered HDG following the [privacy review](../../privacy/gdpr-processing-record.md#on-device-race-heading). Its recorded wind VMG still follows the saved gun-time reference and existing GPS gates under raw-v1-era behavior; live D11 or same-tack acceptances do not rewrite its reference. [ADR-012](adr-012-wind-history-and-maneuver-analysis.md) describes the versioned parity proposal.
+
 **Owner-confirmed example:** W0 = 000°, alpha = 80°, and an accepted stable port mean HDG = 050° produce Wvmg = 010° and D12 = +10°. With displayed SOG 4 kn and GPS COG 045°, VMG changes from 2.83 kn at W0 to 3.28 kn at Wvmg, assuming the existing eligibility gates pass.
 
 ## Context

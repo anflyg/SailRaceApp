@@ -5,7 +5,7 @@ import { useRaceVmgWind } from '../hooks/useRaceVmgWind'
 import { localRaceVmgEnabled } from '../domain/raceVmgWind'
 import { useTacticalHeading } from '../hooks/useTacticalHeading'
 import { getDevelopmentTacticalHeading } from './tacticalHeadingSource'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { NavigationBar } from '../components/NavigationBar'
 import { EndRaceDialog } from '../components/EndRaceDialog'
 import { RaceRecoveryDialog } from '../components/RaceRecoveryDialog'
@@ -245,7 +245,7 @@ export function AppShell() {
     return heading.degrees === null ? heading : { degrees: heading.degrees, timestamp: Date.now() }
   }, [filteredGps, manualHeadingTime, manualMode.enabled, simulationTime])
   const tacticalHeading = developmentHeading ?? nativeHeading
-  const raceVmg = useRaceVmgWind(activeRaceId, course, tacticalHeading, laylineAlphaDegrees, filteredGps, localRaceVmgEnabled(import.meta.env.DEV, Capacitor.getPlatform()))
+  const raceVmg = useRaceVmgWind(activeRaceId, course, tacticalHeading, laylineAlphaDegrees, filteredGps, localRaceVmgEnabled(import.meta.env.DEV, Capacitor.getPlatform()), displayedSailingSpeed)
   const windInstrumentOutput = useWindShiftInstrumentOutput(course, tacticalHeading, laylineAlphaDegrees, windShiftDegreesPerDot, recoveryPending || activeRaceId === null ? null : startGunTimeMs, activeRaceId)
   const simulationUsesCourseWind = simulationMode.scenario === 'wind-vmg'
   const simulationAppVmgKnots = simulationUsesCourseWind ? currentVmg(course, filteredGps, null, undefined, simulationTime) : null
@@ -447,6 +447,8 @@ export function AppShell() {
     refreshActiveRace()
   }, [refreshActiveRace])
 
+  const readRecordingHeading = useEffectEvent(() => document.visibilityState === 'visible' ? nativeHeading : undefined)
+
   useEffect(() => {
     if (manualMode.enabled || activeRaceId === null || recoveryPending) {
       return
@@ -459,6 +461,7 @@ export function AppShell() {
 
     recordSampleIfDue({
       gps: filteredGps,
+      heading: readRecordingHeading(),
       course: courseDefinition,
       windMeasurement: course.windMeasurement,
     })

@@ -68,13 +68,17 @@ function toLocalMeters(origin: GeoPoint, point: GeoPoint): LocalPoint {
   }
 }
 
-export function calculateTimeToLine({
+export function calculateTimeToLine(input: TimeToLineInput): number | null {
+  return projectStartLineCrossing(input)?.seconds ?? null
+}
+
+export function projectStartLineCrossing({
   boatPosition,
   startA,
   startB,
   courseDegrees,
   speedKnots,
-}: TimeToLineInput): number | null {
+}: TimeToLineInput): { seconds: number; lateralClearanceMeters: number } | null {
   const speedMetersPerSecond = speedKnots * KNOTS_TO_METERS_PER_SECOND
 
   if (!validPosition(boatPosition) || !validPosition(startA) || !validPosition(startB) ||
@@ -107,7 +111,10 @@ export function calculateTimeToLine({
     return null
   }
 
-  return Math.round(rayMeters / speedMetersPerSecond)
+  return {
+    seconds: Math.round(rayMeters / speedMetersPerSecond),
+    lateralClearanceMeters: Math.min(Math.abs(cross(startALocal, rayDirection)), Math.abs(cross(startBLocal, rayDirection))),
+  }
 }
 
 export function calculateBurn(countdownSeconds: number, ttlSeconds: number): number {

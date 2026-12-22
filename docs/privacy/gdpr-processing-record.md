@@ -9,6 +9,12 @@ Purpose: identify the user across TackWise services.
 Data: Apple/Supabase identity data, opaque user UUID, `profiles`, `entitlements`, `entitlement_admin_audit` and related account state. Account deletion covers these records; personal profile/entitlement/Auth data is deleted after deletion no longer depends on its references. Any separately retained operational audit record is minimized and has a reviewed purpose, access restriction and retention period. A lawful-retention exception must be separately documented and scoped.
 Processors/providers: Apple, Supabase.
 
+### On-device race heading
+
+The owner-approved recording change was reviewed on 2026-12-21. The product purpose is sailor review and portable race export. One optional filtered true-north angle is attached to an existing race sample at 1 Hz near the gun and 0.2 Hz otherwise, only while recording and only while current. Location and timestamps make heading personal race telemetry. The app needs neither raw motion nor a separate heading history, additional collection permission, new processor, or extra retention period.
+
+HDG follows existing local race retention and deletion. JSON, CSV and GPX are user-initiated exports. Files already shared are managed by their recipient. The existing native share path stages a ZIP in the app cache. Explicit sync of a completed race can carry the already-defined raw-v1 optional field through the existing authenticated private upload path. Local race deletion does not delete accepted remote artifacts. Cloud release remains subject to the existing notice/lawful-basis, retention and end-to-end deletion gates. Documented local review covers this field and the app version/build recording provenance. It does not approve any new cloud processing or collection of wind lineage. Physical-device checks for freshness, mount orientation and omission on loss remain pending.
+
 ### Race synchronization and storage
 Purpose: sync, backup, history and analysis requested by the user.
 Data: versioned GPS/location telemetry and necessary race/course/sensor context in private compressed objects; opaque owner/race UUIDs, timestamps, duration/distance, raw version, compressed digest/size, object reference and short-lived upload-reservation metadata in PostgreSQL. The initial format excludes local display names and unrelated identity/device data.

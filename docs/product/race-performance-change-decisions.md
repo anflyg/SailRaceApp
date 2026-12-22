@@ -26,6 +26,8 @@ Use the **existing** post-gun, upwind-only stable-tack acquisition; do not intro
 4. Freeze that Wvmg until the next eligible stable-tack reference is successfully accepted. Rejecting a reference, tacking, reaching/downwind sailing, or losing HDG must **not** rewrite Wvmg.
 5. Keep W0 and Wtactical separate. Red/green dots continue following Wtactical. The green scale marker follows accepted Wvmg relative to fixed W0 only as specified in Decision 12; it does not track steering or other live Wtactical changes.
 
+**Owner-approved extension (2026-12-21):** an established upwind tack can accept a sustained shift in either direction without a tack. Require at least 5° from the last accepted same-tack heading, 5 seconds of candidate confirmation, 20 seconds to settle and 10 seconds of circular-mean sampling with at most 3° angular spread. Require fresh filtered true-north HDG and GPS-supported motion on the same upwind tack. Cancel on return to the previous heading, instability, a maneuver, loss of eligible sensor evidence, reaching or downwind sailing. Keep the prior Wvmg until acceptance and allow successive qualifying shifts. The existing first-tack and opposite-tack acquisition rules still apply. The inferred shift can also reflect sustained changes in sailing angle or leeway, so on-water verification remains open.
+
 **Owner-confirmed reference example:** W0 = 000°, alpha = 80°, and an accepted stable port HDG mean = 050° give Wvmg = 050° − 40° = 010°. The D12 marker is +10° relative to W0. At displayed SOG = 4 kn and GPS COG = 045°, VMG changes from `4 × cos(45°) = 2.83 kn` using W0 to `4 × cos(35°) = 3.28 kn` using the accepted Wvmg. This example assumes the wind and GPS eligibility gates pass.
 
 This is a **course-derived estimate**, not an independently measured instantaneous wind direction. Errors from inconsistent sailing angle, compass bias, leeway, or wind changes during sampling remain possible and require on-water verification.
@@ -82,10 +84,10 @@ These are **technical follow-up questions**, not additional product approvals:
 
 ## Reference implementation and governing documents
 
-- `docs/product/tackwise-race.md` — existing accepted product behavior; unchanged in this draft.
+- `docs/product/tackwise-race.md` — canonical product behavior and implementation status.
 - `docs/sensors.md` and `docs/architecture/decisions/adr-008-core-motion-wind-reference.md` — Core Motion wind/HDG and pending physical validation.
 - `src/domain/windShiftInstrument.ts` — current tack state machine and wind estimate.
-- `src/features/race/RaceDashboardView.tsx` — currently computes live VMG against initial course wind.
+- `src/features/race/RaceDashboardView.tsx` — uses the live accepted reference on the enabled race path.
 - `src/services/raceLogger.ts` — currently records initial wind on samples.
 - `anflyg/tackwise-contracts/schemas/raw-race-v1.schema.json` and `anflyg/tackwise-api/src/analysis-v1/analyze.ts` — existing raw format and backend VMG computation.
 - `AGENTS.md` and relevant security/privacy docs — mandatory before implementation.
@@ -179,6 +181,9 @@ The following are **explicit product-level confirmations** to decisions D1–D10
 
 ## Decision 12 — Keep W0 scale origin and move the green marker on accepted Wvmg (2026-11-28)
 
+**Owner-approved extension (2026-12-21):** a same-tack acceptance moves the D12 marker and live VMG to the new Wvmg together when a compatible fresh GPS observation can use it. It keeps W0 fixed and the red/green tack-relative reference in place. Physical-device verification is pending.
+
+
 **Owner-approved product behavior:** Keep W0 fixed as the wind-shift scale origin. The green marker displays `shortestAngle(Wvmg - W0)`, clamped to the existing ±30° scale. Update its position only when a new stable-tack Wvmg calibration is accepted; otherwise retain the last accepted position, including on reaching and downwind legs. The marker is hidden before the recorded start gun, even if Course already has an approved W0. At the start gun, when that race has a usable W0, Wvmg initializes to W0 and the marker first appears at 0°. If the race has no usable W0 at the gun, the marker remains hidden until the first approved post-gun W0 is established, and then appears at 0°.
 
 - The six red/green lift/header dots continue to use Wtactical and retain their existing real-time tactical behavior.
@@ -191,6 +196,10 @@ The following are **explicit product-level confirmations** to decisions D1–D10
 At zero bow offset, TTL/BURN require eligible GPS position, SOG and COG and do not require HDG. Any positive offset requires fresh reliable true-north HDG. This supersedes the earlier C0 requirement for HDG at zero offset.
 
 The owner approves the tested live Wvmg runtime for the ordinary iOS build for the next TestFlight version and accepts remaining on-water validation and live-versus-recorded VMG limitations. Recovery remains fail-closed. This approval adds no wind history, persistence, telemetry, API, recording or export changes. ADR-010 durable recovery and history remain proposed.
+
+## Owner approvals — 2026-12-21
+
+D2 and D12 include sustained same-tack Wvmg acceptance. Record fresh filtered true-north HDG in the existing optional race sample field at the existing cadence, following the [privacy review](../privacy/gdpr-processing-record.md#on-device-race-heading). Align summary periods, use time-weighted average speed, provide continuous CSV time axes and distinguish native recording-start and export provenance. Durable wind history and recorded/live VMG parity remain design work under ADR-010 and ADR-012. Any new versioned contract or cloud processing requires separate approval. Physical-device verification remains open.
 
 ## Further approved decisions
 

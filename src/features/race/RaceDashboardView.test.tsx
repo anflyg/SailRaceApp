@@ -12,6 +12,9 @@ vi.mock('./useLaylineWarning', () => ({
   useLaylineWarning: () => { throw new Error('Layline warnings must not run in Sailing') },
 }))
 
+const spoken = vi.hoisted(() => vi.fn())
+vi.mock('./useSpokenInstruments', () => ({ useSpokenInstruments: spoken }))
+
 const measurement = (headingDegrees: number): WindHeadingMeasurementResult => ({
   headingDegrees, selectedHeadingDegrees: headingDegrees, selectedHeadingSource: 'back-vector-row',
   qualityModel: 'core-motion-v1', sampleCount: 40, referenceFrame: 'true-north', quality: 'good', accuracyDegrees: 2, spreadDegrees: 1, nativeDebug: null,
@@ -40,11 +43,29 @@ describe('RaceDashboardView instrument layout', () => {
         <RaceDashboardView course={valid} gps={reading} displayedSpeedKnots={3}
           liveRaceVmg={{ value: vmg }} compassDisplayMode="normal" laylineAlphaDegrees={90} />
       </LanguageProvider>)
-    const html = render(fresh, -6)
+    const html = render(fresh, -3)
     expect(html).toContain('>3,0</span>')
     expect(html).toContain('>-3,0</span>')
     expect(render(fresh, null)).toContain('>--</span>')
     expect(render({ ...fresh, courseReliable: false }, -6)).toContain('>--</span>')
+  })
+
+  it.each([true, false])('renders and supplies spoken VMG using displayed speed once, accepted=%s', accepted => {
+    const now = Date.now()
+    const valid = { ...course, windHeadingDegrees: 180, windMeasurement: measurement(180) }
+    for (const sign of [1, -1]) {
+      const reading = { ...gps, timestamp: now, presentationTimestamp: now, speedKnots: 2.3,
+        courseDegrees: sign === 1 ? 180 : 0 }
+      const html = renderToStaticMarkup(<LanguageProvider language="en" setLanguage={() => {}}>
+        <RaceDashboardView course={valid} gps={reading} displayedSpeedKnots={3}
+          liveRaceVmg={accepted ? { value: sign * 3 } : undefined}
+          compassDisplayMode="normal" laylineAlphaDegrees={90} />
+      </LanguageProvider>)
+      const value = sign === 1 ? '3,0' : '-3,0'
+      expect(html).toContain('>' + value + '</span>')
+      expect(spoken.mock.calls.at(-1)?.[1].vmg).toBe(value)
+      expect(Math.abs(Number(spoken.mock.calls.at(-1)?.[1].vmg.replace(',', '.')))).toBeLessThanOrEqual(3)
+    }
   })
 
   it('explains unavailable VMG without changing the metric label', () => {

@@ -43,6 +43,87 @@ describe('race-scoped VMG wind', () => {
     expect(f.runtime.acceptedReferences).toBe(1)
   })
 
+  it.each([[135, -5], [135, 5], [225, -5], [225, 5]])(
+    'accepts successive %s° tack heading shifts of %s° and leaves the tactical dot reference in place',
+    (hdg, shift) => {
+      const { runtime, origin, feed } = fixture()
+      feed(1000, 36000, hdg)
+      let tactical = createWindInstrumentState()
+      for (let t = 1000; t <= 144000; t += 1000) {
+        const shiftCount = t <= 36000 ? 0 : Math.floor((t - 37000) / 36000) + 1
+        const shifted = hdg + shiftCount * shift
+        if (shiftCount) runtime.step('race-a', 'local', origin, { degrees: shifted, timestamp: t }, 90, t, gps(t, shifted))
+        tactical = stepWindInstrument(tactical, {
+          nowMs: t, timestamp: t, courseDegrees: shifted, courseReliable: true,
+          windHeadingDegrees: 180, windReferenceFrame: 'true-north', alphaDegrees: 90, startGunTimeMs: 1000,
+        }).state
+        const acceptedCount = Math.floor(t / 36000)
+        expect(runtime.wvmg).toBeCloseTo(180 + Math.max(0, acceptedCount - 1) * shift)
+        if (t % 36000 === 0) {
+          expect(runtime.windReference('race-a', 'local')).toEqual({ w0: 180, wvmg: 180 + (acceptedCount - 1) * shift })
+          expect(runtime.liveVmg('race-a', 'local', origin, gps(t, shifted), t, 4)).toBeCloseTo(4 / Math.sqrt(2))
+          expect(tactical.lockedCourseReferenceDegrees).toBeCloseTo(hdg)
+        }
+      }
+      expect(runtime.acceptedReferences).toBe(4)
+      expect(tactical.indicatorDotCount).toBeGreaterThan(0)
+    },
+  )
+
+  it.each([135, 225].flatMap(hdg => [-30, -20, -15, -10, 10, 15, 20, 30].map(shift => [hdg, shift])))(
+    'checks sustained %s heading with shift %s under maneuver gates', (hdg, shift) => {
+      const { runtime, origin, feed } = fixture()
+      feed(1000, 36000, hdg)
+      for (let t = 37000; t <= 72000; t += 1000)
+        runtime.step('race-a', 'local', origin, { degrees: hdg + shift, timestamp: t }, 90, t, gps(t, hdg + shift))
+      expect(runtime.wvmg).toBeCloseTo(180 + shift)
+    })
+
+  it.each([135, 225])('accepts successive shifts beyond 35 degrees from W0 on heading %s', hdg => {
+    const { runtime, origin, feed } = fixture()
+    feed(1000, 36000, hdg)
+    const direction = hdg === 135 ? -1 : 1
+    for (let n = 1; n <= 4; n++)
+      for (let t = 36000 * n + 1000; t <= 36000 * (n + 1); t += 1000)
+        runtime.step('race-a', 'local', origin, { degrees: hdg + n * direction * 10, timestamp: t }, 90, t, gps(t, hdg + n * direction * 10))
+    expect(runtime.wvmg).toBeCloseTo(180 + direction * 40)
+    expect(runtime.acceptedReferences).toBe(5)
+  })
+
+  it.each(['return', 'spread', 'hdg', 'gps', 'reach', 'downwind', 'maneuver'])(
+    'keeps accepted wind when a same-tack window is interrupted by %s',
+    reason => {
+      const { runtime, origin, feed } = fixture()
+      feed(1000, 36000, 135)
+      for (let t = 37000; t <= 71000; t += 1000) {
+        let hdg: number | null = 143
+        if (reason === 'spread' && t >= 62000) hdg = t % 2000 ? 140 : 146
+        if (reason === 'return' && t === 50000) hdg = 135
+        if (reason === 'hdg' && t === 50000) hdg = null
+        if (reason === 'reach' && t === 50000) hdg = 100
+        if (reason === 'downwind' && t === 50000) hdg = 10
+        if (reason === 'maneuver' && t === 50000) hdg = 185
+        runtime.step('race-a', 'local', origin, { degrees: hdg, timestamp: t }, 90, t,
+          gps(reason === 'gps' && t === 50000 ? 43000 : t, hdg ?? 143))
+      }
+      expect(runtime.wvmg).toBe(180)
+      expect(runtime.acceptedReferences).toBe(1)
+    },
+  )
+
+  it('waits for a GPS fix at or after the accepting HDG sample before changing the scale and VMG', () => {
+    const { runtime, origin, feed } = fixture()
+    feed(1000, 36000, 135)
+    for (let t = 37000; t <= 72000; t += 1000) {
+      runtime.step('race-a', 'local', origin, { degrees: 142, timestamp: t }, 90, t, gps(t - 100, 145))
+    }
+    expect(runtime.windReference('race-a', 'local')).toEqual({ w0: 180, wvmg: 180 })
+    expect(runtime.liveVmg('race-a', 'local', origin, gps(71900, 145), 72000)).toBeCloseTo(6 * Math.cos(35 * Math.PI / 180))
+    runtime.step('race-a', 'local', origin, { degrees: 142, timestamp: 72000 }, 90, 72010, gps(72000, 145))
+    expect(runtime.windReference('race-a', 'local')).toEqual({ w0: 180, wvmg: 187 })
+    expect(runtime.liveVmg('race-a', 'local', origin, gps(72000, 145), 72010)).toBeCloseTo(6 * Math.cos(42 * Math.PI / 180))
+  })
+
   it('keeps Wtactical steering behavior separate and uses GPS COG/SOG for VMG', () => {
     const f = fixture()
     f.feed(1000, 36000, 145)

@@ -9,6 +9,8 @@ import type {
 } from '../types'
 import type { WindHeadingMeasurementResult } from './sensors/windHeadingService'
 
+import { normalizeInstalledAppInfo } from './installedAppInfo'
+
 const STORAGE_KEY = 'aster-race:race-storage:v1'
 const STORAGE_VERSION = 1
 const EARTH_RADIUS_METERS = 6_371_000
@@ -221,19 +223,45 @@ export function appendRaceEvent(raceId: string, event: RaceEvent): Race | null {
 }
 
 export function calculateRaceSummary(race: Pick<Race, 'samples' | 'startGunTime' | 'endTime'>): RaceSummary {
-  const speedSamples = race.samples
-    .map((sample) => sample.speedKnots)
-    .filter(isFiniteNumber)
-  const speedSum = speedSamples.reduce((sum, speedKnots) => sum + speedKnots, 0)
-  const durationSeconds = calculateDurationSeconds(race)
-  const distanceMeters = calculateDistanceMeters(race.samples)
+  const gun = Date.parse(race.startGunTime ?? '')
+  const end = Date.parse(race.endTime ?? '')
+  const samples = race.samples
+    .map(sample => ({ sample, time: Date.parse(sample.timestamp) }))
+    .filter(({ time }) => Number.isFinite(time) && !(time < gun || time > end))
+    .sort((a, b) => a.time - b.time)
+
+  const start = Number.isFinite(gun) ? gun : samples[0]?.time
+  const stop = Number.isFinite(end) ? end : samples.at(-1)?.time
+  const durationSeconds = start !== undefined && stop !== undefined && stop >= start
+    ? Math.round((stop - start) / 1000)
+    : undefined
+  let maxSpeedKnots: number | undefined
+  let distanceMeters = 0
+  let coveredTime = 0
+  let integratedSpeed = 0
+  let segments = 0
+  for (const [index, { sample, time }] of samples.entries()) {
+    const speed = sample.speedKnots
+    if (isFiniteNumber(speed) && speed >= 0) maxSpeedKnots = Math.max(maxSpeedKnots ?? 0, speed)
+    const previous = samples[index - 1]
+    if (!previous || time <= previous.time) continue
+
+    distanceMeters += calculateSegmentDistanceMeters(previous.sample, sample)
+    segments += 1
+    const previousSpeed = previous.sample.speedKnots
+    if (isFiniteNumber(speed) && speed >= 0 && isFiniteNumber(previousSpeed) && previousSpeed >= 0) {
+      const interval = time - previous.time
+      integratedSpeed += (previousSpeed + speed) / 2 * interval
+      coveredTime += interval
+    }
+  }
 
   return {
     durationSeconds,
-    distanceMeters,
-    maxSpeedKnots: speedSamples.length > 0 ? Math.max(...speedSamples) : undefined,
-    averageSpeedKnots: speedSamples.length > 0 ? speedSum / speedSamples.length : undefined,
-    sampleCount: race.samples.length,
+    distanceMeters: segments ? Math.round(distanceMeters) : undefined,
+    maxSpeedKnots,
+    averageSpeedKnots: coveredTime ? integratedSpeed / coveredTime : undefined,
+    sampleCount: samples.length,
   }
 }
 
@@ -377,6 +405,7 @@ function readRace(value: unknown): Race | null {
     createdAt: value.createdAt,
     startGunTime: isString(value.startGunTime) ? value.startGunTime : undefined,
     endTime: isString(value.endTime) ? value.endTime : undefined,
+    recordingStartApp: normalizeInstalledAppInfo(isRecord(value.recordingStartApp) ? value.recordingStartApp : null) ?? undefined,
     course: readCourseDefinition(value.course),
     windMeasurement: readWindMeasurement(value.windMeasurement),
     samples: Array.isArray(value.samples)
@@ -576,53 +605,6 @@ function addElapsedSecondsIfAvailable(race: Race, sample: RaceSample): RaceSampl
     ...sample,
     elapsedSeconds: Math.max(0, (sampleTime - startTime) / 1000),
   }
-}
-
-function calculateDurationSeconds(race: Pick<Race, 'samples' | 'startGunTime' | 'endTime'>): number | undefined {
-  if (race.startGunTime && race.endTime) {
-    const startTime = Date.parse(race.startGunTime)
-    const endTime = Date.parse(race.endTime)
-
-    if (Number.isFinite(startTime) && Number.isFinite(endTime) && endTime >= startTime) {
-      return Math.round((endTime - startTime) / 1000)
-    }
-  }
-
-  const elapsedSeconds = race.samples
-    .map((sample) => readNumber(sample.elapsedSeconds))
-    .filter(isFiniteNumber)
-
-  if (elapsedSeconds.length > 0) {
-    return Math.round(Math.max(...elapsedSeconds) - Math.min(...elapsedSeconds))
-  }
-
-  if (race.samples.length < 2) {
-    return undefined
-  }
-
-  const sampleTimestamps = race.samples
-    .map((sample) => Date.parse(sample.timestamp))
-    .filter(isFiniteNumber)
-
-  if (sampleTimestamps.length < 2) {
-    return undefined
-  }
-
-  return Math.round((Math.max(...sampleTimestamps) - Math.min(...sampleTimestamps)) / 1000)
-}
-
-function calculateDistanceMeters(samples: RaceSample[]): number | undefined {
-  if (samples.length < 2) {
-    return undefined
-  }
-
-  let distanceMeters = 0
-
-  for (let index = 1; index < samples.length; index += 1) {
-    distanceMeters += calculateSegmentDistanceMeters(samples[index - 1], samples[index])
-  }
-
-  return Math.round(distanceMeters)
 }
 
 function calculateSegmentDistanceMeters(start: RaceSample, end: RaceSample): number {

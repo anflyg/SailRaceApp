@@ -14,7 +14,7 @@ import {
   updatePlannedStart,
   updatePreStartCourse,
 } from './raceLogger'
-import { createRace, getRace, listRaces } from './raceStorage'
+import { createRace, deleteRace, getRace, listRaces } from './raceStorage'
 import { createRaceExportFiles } from './raceExport'
 import { WindMeasurementCollector, type WindHeadingMeasurementResult } from './sensors/windHeadingService'
 
@@ -494,5 +494,38 @@ describe('pre-start countdown synchronization', () => {
     expect(getActiveRaceId()).toBe(race.id)
     expect(getActiveCountdownToken()).toEqual(token)
     expect(getRace(race.id)?.endTime).toBeUndefined()
+  })
+})
+
+describe('race sample HDG and summary', () => {
+  it('persists fresh HDG at the existing cadence and omits unavailable or remote heading', () => {
+    vi.stubGlobal('localStorage', new MockStorage())
+    const epoch = Date.parse('2026-01-01T12:00:00Z')
+    const at = (seconds: number) => new Date(epoch + seconds * 1000)
+    const race = startRaceLogging({ countdownDurationSeconds: 2, now: at(0) })
+    for (const [seconds, age, heading] of [[0, 10, 359], [0.2, 0, 90], [1, 1501, 0],
+      [2, 50, 0], [3, 0, null], [22, 100, 180], [23, 100, 180], [27, -1, 180]] as const) {
+      const now = at(seconds)
+      if (seconds === 2) markStartGun(now)
+      recordSampleIfDue({ now, gps: stillGpsAt(now.getTime()),
+        heading: { degrees: heading, timestamp: now.getTime() - age } })
+    }
+    stopActiveRace({ now: at(28) })
+    expect(getRace(race.id)?.samples.map(sample => sample.headingDegrees)).toEqual([359, undefined, 0, undefined, 180, undefined])
+    expect(deleteRace(race.id)).toBe(true)
+    expect(getRace(race.id)).toBeNull()
+  })
+
+  it('uses the post-gun window and time-weighted observed speeds across recording cadences', () => {
+    vi.stubGlobal('localStorage', new MockStorage())
+    const at = (seconds: number) => new Date(Date.UTC(2026, 0, 1, 12, 0, seconds)).toISOString()
+    const samples = [[0, 60], [5, 2], [6, 4], [11, 6], [16, undefined], [21, 10], [26, 50]] as const
+    const race = createRace({ createdAt: at(0), startGunTime: at(5), endTime: at(25),
+      samples: samples.map(([t, speedKnots]) => ({ timestamp: at(t), speedKnots, latitude: t / 111195, longitude: 0 })) })
+    expect(getRace(race.id)?.summary).toEqual({ durationSeconds: 20, distanceMeters: 16, maxSpeedKnots: 10,
+      averageSpeedKnots: (3 + 25) / 6, sampleCount: 5 })
+    expect(race.samples).toHaveLength(7)
+    const noGun = createRace({ createdAt: at(0), endTime: at(5), samples: race.samples.slice(0, 2) })
+    expect(noGun.summary).toEqual({ durationSeconds: 5, distanceMeters: 5, maxSpeedKnots: 60, averageSpeedKnots: 31, sampleCount: 2 })
   })
 })

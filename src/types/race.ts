@@ -11,6 +11,7 @@ export type Race = {
   createdAt: string
   startGunTime?: string
   endTime?: string
+  recordingStartApp?: { version: string; build: string }
   course?: CourseDefinition
   windMeasurement?: WindHeadingMeasurementResult
   samples: RaceSample[]

@@ -87,7 +87,7 @@ export function RaceDashboardView({
     !matchesRace ? 'sailing.vmgRaceMismatch' : !freshVmgCourse ? 'sailing.vmgGps' : null
   const rawVmg = currentVmg(course, gps, raceReference, liveRaceVmg, motionTime)
   const velocityMadeGood = rawVmg === null || speedKnots === null || gps.speedKnots === null ? null :
-    gps.speedKnots === 0 ? 0 : rawVmg * speedKnots / gps.speedKnots
+    liveRaceVmg ? rawVmg : gps.speedKnots === 0 ? 0 : rawVmg * speedKnots / gps.speedKnots
   const reason = liveRaceVmg ? (velocityMadeGood === null ? legacyReason ?? 'sailing.vmgRaceMismatch' : null) : legacyReason
   const velocityValue = velocityMadeGood !== null ? formatSignedKnots(velocityMadeGood) : '--'
   const velocityLabel = t('sailing.vmgWind')

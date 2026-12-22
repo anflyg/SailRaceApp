@@ -436,3 +436,62 @@ both tack cues and thresholds, GPS gaps, and zero/positive-offset TTL/BURN.
 This demonstrates activation in the ordinary iOS production path. The sensor
 inputs were synthetic, and physical and on-water behavior remains subject to
 the limitations accepted by the owner.
+
+
+### Race instrument and telemetry follow-up — 2026-12-22
+
+The supplied export contains 154 total samples and 94 after the gun. Aggregate
+replay used the exported positions, native/fused speed and timestamps locally.
+The post-gun time-weighted recorded SOG was 2.785 kn, compared with 3.340 kn
+based on summed GPS chords over the observed 391 seconds. The 0.555 kn
+difference persists after weighting by time. Native speed was on alternate
+sides of 2.8 kn in 74 of 93 neighboring pairs. Mean absolute change across
+those pairs was 1.040 kn for native speed, 0.762 kn for fused speed and
+0.611 kn after replay through the three-second Sailing filter at the
+recorded cadence. The raw live fix stream and a calibrated speed reference
+were unavailable. Summed chords are sensitive to path curvature, position
+noise and decimation.
+
+The ordinary Capacitor GPS source exposes horizontal accuracy but does not
+forward Core Location speed or course accuracy. The native-speed preference
+in the estimator therefore cannot use its steady-position uncertainty
+comparison for moderate disagreements in ordinary builds. The stronger
+repeated displacement evidence gate remains active. Synthetic tests reproduce
+the distinction between oscillation damping and unresolved systematic bias.
+The evidence supports fixing the live Wvmg projection to use the filtered
+displayed SOG. It leaves source weighting and uncertainty thresholds open
+pending matched higher-cadence observations with native quality evidence.
+
+Each of the 19 missing post-gun VMG samples has SOG and native COG but lacks
+fused COG and position-supported course. Nine coincide with at least a 20°
+change from the preceding archived native COG. A fresh GPS direction requires
+enough post-maneuver displacement relative to horizontal accuracy; a 20°
+change in filtered HDG can restart that directional history without clearing
+scalar speed. The export contains no HDG, source uncertainty for speed/course,
+or full-rate direction history, so it cannot identify individual heading
+resets or establish their correctness. Feeding the saved fixes alone through
+the current estimator withheld 74 outputs including those 19, demonstrating
+that the sparse recording cannot reconstruct live recovery. All saved VMG
+values satisfied the recorded speed bound.
+
+The 2.31 m line is shorter than the position uncertainty near the gun
+(about 4.9 m in the latest pre-gun fix). At the archived cadence the zero-offset
+live replay reported no supported finite approach projection. The existing
+post-race track intersection estimates a crossing 59.5 seconds before the gun,
+with 11 m reported uncertainty. A physical crossing remains unverified.
+Live TTL/BURN now marks a finite nominal projection approximate when the
+horizontal error could move the path past an endpoint. Synthetic 2.31 m and
+80 m segments exercise this uncertainty, bow compensation, signed BURN,
+missed endpoints and recovery after a maneuver.
+
+Recomputed post-gun summary is 396 seconds, 672 m, 2.785 kn average and 94
+samples. The export's previous summary used 761 m, 2.445 kn and all 154
+samples with the same post-gun duration. The legacy CSV clock fell from
+59.773 to 0.5 at the gun. The appended recording-relative and signed
+gun-relative columns preserve consistent clocks independently of the legacy
+column.
+
+Only aggregate evidence is retained here. Physical-device tests for HDG
+validity, same-tack inference, GPS speed accuracy and start predictions remain
+open. Recorded wind VMG retains the saved course reference. Durable wind
+lineage and parity remain subject to G1/G3 and contract review.
