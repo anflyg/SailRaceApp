@@ -38,6 +38,27 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+describe('advisory start preference', () => {
+  it('defaults off with no settings, legacy settings or an invalid preference', () => {
+    const storage = new MockStorage()
+    vi.stubGlobal('localStorage', storage)
+    expect(loadAppSettings().advisoryStartEnabled).toBe(false)
+    storage.setItem(STORAGE_KEY, '{"language":"en"}')
+    expect(loadAppSettings().advisoryStartEnabled).toBe(false)
+    storage.setItem(STORAGE_KEY, '{"advisoryStartEnabled":"true"}')
+    expect(loadAppSettings().advisoryStartEnabled).toBe(false)
+  })
+
+  it('persists both activation and deactivation', () => {
+    vi.stubGlobal('localStorage', new MockStorage())
+    const { layline } = loadAppSettings()
+    saveAppSettings({ layline, advisoryStartEnabled: true })
+    expect(loadAppSettings().advisoryStartEnabled).toBe(true)
+    saveAppSettings({ layline, advisoryStartEnabled: false })
+    expect(loadAppSettings().advisoryStartEnabled).toBe(false)
+  })
+})
+
 describe('appSettingsStorage layline alpha', () => {
   it('clamp:ar alpha till 70–110°', () => {
     expect(clampLaylineAlphaDegrees(69)).toBe(70)

@@ -56,7 +56,7 @@ try {
         state.tab === 'race' ? React.createElement(RaceDashboardView, { course: state.course, gps: state.gps, compassDisplayMode: 'normal', laylineAlphaDegrees: 90,
           recordingActive: state.race !== null, raceReference: reference,
           liveRaceVmg, raceWindReference: runtime.windReference }) : null,
-        React.createElement(StartTimerView, { course: state.course, gps: state.gps, startMotion,
+        React.createElement(StartTimerView, { course: state.course, gps: state.gps, startMotion, advisoryStartEnabled: true,
           phoneToBowMeters: state.offset, selectedMinutes: 1, onSelectedMinutesChange() {} }))
     }
     root.render(React.createElement(Harness))
@@ -125,8 +125,9 @@ try {
   assert.equal(await ttl.textContent(), '—')
   assert.equal(await burn.textContent(), '—')
   await change({ offset: 0, gps: { accuracyMeters: 6 } })
-  assert.equal(await ttl.textContent(), '≈10 s')
-  assert.equal(await burn.textContent(), '≈+50 s')
+  assert.equal(await ttl.textContent(), '10 s')
+  assert.equal(await burn.textContent(), '+50 s')
+  assert.match(await page.locator('.start-status').textContent(), /UPPSKATTAD TTL \/ BURN/)
   await change({ gps: { accuracyMeters: 8.01 } })
   assert.equal(await ttl.textContent(), '—')
   await change({ gps: { accuracyMeters: 2 } })

@@ -10,6 +10,8 @@ function renderSetup(language: 'sv' | 'en', enabled = false) {
   return renderToStaticMarkup(
     <LanguageProvider language={language} setLanguage={() => {}}>
       <SetupView
+        advisoryStartEnabled={false}
+        onAdvisoryStartChange={() => {}}
         speechSettings={speech}
         onSpeechSettingsChange={() => {}}
         gps={{ status: 'watching', error: null, latitude: null, longitude: null, accuracyMeters: null, speedKnots: null, courseDegrees: null, courseReliable: false, timestamp: null }}
@@ -33,7 +35,7 @@ describe('SetupView settings', () => {
     const html = renderSetup('sv')
     expect(html).toContain('Röstmeddelanden')
     for (const label of ['Läs upp fart', 'Läs upp VMG', 'Läs upp kurs', 'Läs upp lovning och fallning', 'Läs upp startnedräkning']) expect(html).toContain(label)
-    expect(html.match(/type="checkbox"/g)).toHaveLength(5)
+    expect(html.match(/type="checkbox"/g)).toHaveLength(6)
     expect(html.match(/<select/g)).toBeNull()
     const enabledHtml = renderSetup('sv', true)
     expect(enabledHtml.match(/<select/g)).toHaveLength(3)

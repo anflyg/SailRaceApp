@@ -10,7 +10,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        // Keep enabled announcements and the start signal audible in Silent mode.
+        try? AVAudioSession.sharedInstance().setCategory(.playback)
         return true
     }
 

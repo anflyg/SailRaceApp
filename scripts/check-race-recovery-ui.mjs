@@ -171,7 +171,7 @@ try {
   const third = state.logger.activeRaceId
   assert.ok(third && third !== second)
   await timer.click()
-  await navigate('Analys')
+  await navigate('Race')
   const analysisCount = (await snapshot()).races[third].samples.length
   await advance(6)
   assert.ok((await snapshot()).races[third].samples.length > analysisCount, 'recording continues in Analysis')

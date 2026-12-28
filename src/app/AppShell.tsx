@@ -205,6 +205,7 @@ export function AppShell() {
   const [language, setLanguage] = useState<AppLanguage>(() => loadAppSettings().language)
   const [compassDisplayMode, setCompassDisplayMode] = useState<CompassDisplayMode>(() => loadAppSettings().compassDisplayMode)
   const [phoneToBowMeters, setPhoneToBowMeters] = useState(() => loadAppSettings().phoneToBowMeters)
+  const [advisoryStartEnabled, setAdvisoryStartEnabled] = useState(() => loadAppSettings().advisoryStartEnabled)
   const [speechSettings, setSpeechSettings] = useState(() => loadAppSettings().speech)
   const [windShiftDegreesPerDot, setWindShiftDegreesPerDot] = useState(() => loadAppSettings().windShiftDegreesPerDot)
   const { heading: nativeHeading, maneuverHeading } = useTacticalHeading(!manualMode.enabled && !simulationMode.enabled && (activeView === 'race' || activeView === 'course' || activeView === 'timer' || activeRaceId !== null))
@@ -347,8 +348,9 @@ export function AppShell() {
       windShiftDegreesPerDot,
       phoneToBowMeters,
       speech: speechSettings,
+      advisoryStartEnabled,
     })
-  }, [phoneToBowMeters, compassDisplayMode, language, laylineAlphaDegrees, laylineEnabled, manualMode.enabled, simulationLaylineSettings, windShiftDegreesPerDot, speechSettings])
+  }, [advisoryStartEnabled, phoneToBowMeters, compassDisplayMode, language, laylineAlphaDegrees, laylineEnabled, manualMode.enabled, simulationLaylineSettings, windShiftDegreesPerDot, speechSettings])
 
   const handleManualViewChange = useCallback((nextView: AppView) => {
     if (isNavigationLocked && nextView !== activeView) {
@@ -555,6 +557,8 @@ export function AppShell() {
   const activeViewContent = {
     setup: (
       <SetupView
+        advisoryStartEnabled={advisoryStartEnabled}
+        onAdvisoryStartChange={setAdvisoryStartEnabled}
         speechSettings={speechSettings}
         onSpeechSettingsChange={setSpeechSettings}
         gps={liveGps}
@@ -585,6 +589,7 @@ export function AppShell() {
     ),
     timer: (
       <StartTimerView
+        advisoryStartEnabled={advisoryStartEnabled}
         spokenCountdown={speechSettings.countdown}
         key={timerResetVersion}
         watchEnabled={!recoveryPending && !endRaceDialogOpen}
