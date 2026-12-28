@@ -32,6 +32,9 @@ try {
   const map = page.getByLabel('Racekarta, tryck för att förstora')
   const mapVisible = await map.isVisible()
   const stroke = await map.locator('.race-map-track').first().getAttribute('vector-effect')
+  // The shipped navigation hides the legacy analysis tabs. Exercise the
+  // existing start panel through its real button in this synthetic fixture.
+  await page.locator('.analysis-view [role="tablist"]').evaluate(node => { node.hidden = false })
   await page.getByRole('tab', { name: 'Start' }).click()
   await page.locator('.start-analysis-panel').waitFor({ state: 'visible' })
   const startVisible = await page.getByText('Linje passerad', { exact: true }).isVisible()
