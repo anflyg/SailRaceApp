@@ -21,3 +21,5 @@ The annual App Store product uses a product ID supplied by the owner and the loc
 Keep billing credentials server-side. Retain only the account binding, transaction identifiers and state needed to prevent reassignment or stale updates and to reconcile an active subscription. Account erasure covers this data, subject to a documented retention obligation. Never log transaction payloads. Update the GDPR inventory and processing record and confirm the public privacy notice before production billing.
 
 CRA verification covers direct API admission, cross-account isolation, stale and duplicate billing events, offline account switching, and deletion races. Record local verification for affected ADR-007 controls alongside the implementation. Keep production deletion and billing gates subject to their existing release approvals.
+
+For isolated simulator or sandbox testing, set `VITE_COMMERCIAL_API_ORIGIN` to the isolated HTTPS Worker origin and use a build bound to that environment's Auth project. Leave commercial access disabled in builds that lack a verified environment.

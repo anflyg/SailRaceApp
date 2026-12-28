@@ -16,9 +16,19 @@ interface StoreKitBridge {
 const storeKit = registerPlugin<StoreKitBridge>('TackWiseStoreKit')
 
 type AccessSource = 'free' | 'trial' | 'app_store' | 'beta'
-type Grant = { owner: string; source: AccessSource; eligible: boolean; expires: number; received: number }
+type Grant = { owner: string; source: AccessSource; eligible: boolean; expires: number; received: number; planExpiry?: number }
 const cacheKey = 'tackwise:commercial-access:v1'
 const sevenDaysMs = 7 * 24 * 60 * 60 * 1000
+function commercialOrigin(): string | null {
+  const configured: unknown = import.meta.env.VITE_COMMERCIAL_API_ORIGIN
+  if (configured === undefined || configured === '') return existingWorkerOrigin
+  if (typeof configured !== 'string') return null
+  try {
+    const url = new URL(configured)
+    return url.protocol === 'https:' && url.origin === configured ? configured : null
+  } catch { return null }
+}
+const apiOrigin = commercialOrigin()
 
 function readGrant(owner: string | undefined): Grant | null {
   if (!owner) return null
@@ -27,7 +37,7 @@ function readGrant(owner: string | undefined): Grant | null {
     return record(value) && value.owner === owner && typeof value.received === 'number'
       && typeof value.expires === 'number' && typeof value.eligible === 'boolean'
       && (value.source === 'free' || value.source === 'trial' || value.source === 'app_store' || value.source === 'beta')
-      ? { owner, received: value.received, expires: value.expires, eligible: value.eligible, source: value.source } : null
+      ? { owner, received: value.received, expires: value.expires, eligible: value.eligible, source: value.source, planExpiry: typeof value.planExpiry === 'number' ? value.planExpiry : undefined } : null
   } catch { return null }
 }
 
@@ -43,7 +53,7 @@ function parseGrant(value: unknown, owner: string, received: number): Grant | nu
     || plan !== 'pro' || typeof validUntil !== 'string') return null
   const remaining = Date.parse(validUntil) - verifiedAt
   if (!Number.isFinite(remaining) || remaining <= 0) return null
-  return { owner, source: accessSource, eligible: false, received, expires: received + Math.min(remaining, sevenDaysMs) }
+  return { owner, source: accessSource, eligible: false, received, expires: received + Math.min(remaining, sevenDaysMs), planExpiry: Date.parse(validUntil) }
 }
 
 export function useCommercialAccess(enabled: boolean, raceId: string | null) {
@@ -62,12 +72,12 @@ export function useCommercialAccess(enabled: boolean, raceId: string | null) {
 
   const refresh = useCallback(async (activate = false) => {
     const request = ++generation.current
-    if (!account || !navigator.onLine || document.visibilityState !== 'visible') return
+    if (!apiOrigin || !account || !navigator.onLine || document.visibilityState !== 'visible') return
     try {
       const session = await account.current()
       if (!session || generation.current !== request) return
       const response = await CapacitorHttp.request({
-        url: existingWorkerOrigin + (activate ? '/v1/trial' : '/v1/me'),
+        url: apiOrigin + (activate ? '/v1/trial' : '/v1/me'),
         method: activate ? 'POST' : 'GET',
         headers: { Authorization: `Bearer ${session.accessToken}` },
         disableRedirects: true,
@@ -91,13 +101,13 @@ export function useCommercialAccess(enabled: boolean, raceId: string | null) {
   }, [account])
 
   const submitTransaction = useCallback(async (transactionId: string, expectedOwner?: string) => {
-    if (!account || !navigator.onLine || !/^[0-9]{1,24}$/.test(transactionId) || submissions.current.has(transactionId)) return
+    if (!apiOrigin || !account || !navigator.onLine || !/^[0-9]{1,24}$/.test(transactionId) || submissions.current.has(transactionId)) return
     submissions.current.add(transactionId)
     try {
       const session = await account.current()
       if (!session || (expectedOwner && session.ownerId !== expectedOwner)) return
       const result = await CapacitorHttp.request({
-        url: existingWorkerOrigin + '/v1/subscription/app-store',
+        url: apiOrigin + '/v1/subscription/app-store',
         method: 'POST',
         headers: { Authorization: `Bearer ${session.accessToken}`, 'Content-Type': 'application/json' },
         data: { transactionId },
@@ -204,7 +214,7 @@ export function useCommercialAccess(enabled: boolean, raceId: string | null) {
     locked: enabled && !pro && !held,
     source: valid?.source ?? 'free',
     eligible: valid?.eligible ?? false,
-    expiry: valid?.expires,
+    expiry: valid?.planExpiry,
     activate: () => { setFailed(false); void refresh(true) },
     failed,
     price,

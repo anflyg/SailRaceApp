@@ -108,3 +108,7 @@ This does not close TW-D5-006, TW-D5-010 or ADR-007 deletion/restore gates, nor 
 | TW-M6-ALPHA-001 | Cloudflare agent reported temporary backend detail gate and server-only alpha Secret deployed, and Pages detail build successful for the owner test. | **PARTIAL (operator-reported temporary enablement; rollback not verified)** | Operator-reported Cloudflare configuration and deployment 2026-11-04; no Secret or UUID recorded | Verify rollback after original 20-minute test window, or obtain and record a new explicitly approved bounded internal alpha policy first. Does not accept ADR-007 or grant public rollout. |
 
 The functional M6 milestone does not advance TW-D5-006/010 for **new** post-deployment uploads/Queue executions, nor TW-D5-017–022 for cross-store deletion, retention, backup/restore or ADR-007 acceptance. Do not re-run completed metadata and synthetic CPU checks without a relevant change.
+
+## Commercial access candidate
+
+TW-D5-005 and TW-D5-006 remain pending for the commercial cutover. A disposable local PostgreSQL run applied the forward migrations and verified an idempotent 30-day trial, subscription precedence, and fallback to Trial after revocation. This did not exercise deployed upload, fencing, queue processing, ownership export or deletion. Recheck the affected upload path in an isolated account before enabling commercial enforcement.

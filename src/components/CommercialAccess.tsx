@@ -16,6 +16,9 @@ export function CommercialSettings({ access, onOpen }: { access: Access; onOpen:
   return <section className="settings-card" aria-labelledby="subscription-heading">
     <h2 className="settings-card-heading" id="subscription-heading">{language === 'sv' ? 'Prenumeration' : 'Subscription'}</h2>
     <p>{labels[access.source]}</p>
+    {access.expiry && <p>{language === 'sv' ? 'Åtkomst till' : 'Access through'}{' '}
+      {new Date(access.expiry).toLocaleDateString(language)}
+    </p>}
     {access.source === 'app_store' && <button type="button" disabled={access.busy} onClick={() => access.billing('manage')}>
       {language === 'sv' ? 'Hantera prenumeration' : 'Manage subscription'}
     </button>}
@@ -29,7 +32,8 @@ export function CommercialDialog({ access, onClose }: { access: Access; onClose:
   useEffect(() => { dialog.current?.showModal() }, [])
   const sv = language === 'sv'
   const beta = access.source === 'beta'
-  const privacyUrl = import.meta.env.VITE_PRIVACY_POLICY_URL
+  const configuredPrivacyUrl: unknown = import.meta.env.VITE_PRIVACY_POLICY_URL
+  const privacyUrl = typeof configuredPrivacyUrl === 'string' && configuredPrivacyUrl.startsWith('https://') ? configuredPrivacyUrl : null
   const canPurchase = access.signedIn && access.source !== 'app_store' && !beta && access.price && privacyUrl
   return <dialog ref={dialog} onCancel={onClose} aria-labelledby="commercial-heading">
     <h2 id="commercial-heading">TackWise Pro</h2>
@@ -43,7 +47,7 @@ export function CommercialDialog({ access, onClose }: { access: Access; onClose:
       </button>
       <p>{sv ? 'Prenumerationen förnyas automatiskt varje år tills du avslutar den.' : 'The subscription renews automatically every year until cancelled.'}</p>
       <p><a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">{sv ? 'Villkor' : 'Terms'}</a>
-        {' · '}<a href={privacyUrl}>{sv ? 'Integritetspolicy' : 'Privacy policy'}</a></p>
+        {' · '}<a href={privacyUrl ?? undefined}>{sv ? 'Integritetspolicy' : 'Privacy policy'}</a></p>
     </>}
     {access.signedIn && !beta && <button type="button" disabled={access.busy} onClick={() => access.billing('restore')}>
       {sv ? 'Återställ köp' : 'Restore purchases'}

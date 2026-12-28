@@ -587,6 +587,7 @@ export function AppShell() {
     ),
     course: (
       <CourseSetupView
+        onUpgrade={upgrade}
         course={course}
         gps={liveGps}
         onToggleCoursePoint={toggleCoursePoint}
