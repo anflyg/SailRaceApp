@@ -159,7 +159,6 @@ export function CourseSetupView({
       </div>
 
       <div className="course-footer">
-        <p className="course-status">{t('course.bowCapture')}</p>
         {advantage ? <p className="start-advantage">{t('course.advantage')}: {advantage.favored
           ? t('course.favoredEnd', { end: advantage.favored, degrees: String(advantage.degrees) })
           : t('course.neutral')}</p> : startLineQuality === 'poor' ? <p role="status">{t('course.biasPoorGps')}</p> : null}

@@ -1,5 +1,10 @@
 # TestFlight Checklist (TackWise Race)
 
+## Versionshantering
+
+- Ändra den gemensamma `TACKWISE_RACE_VERSION` i Xcode-projektets Debug- och Release-konfigurationer vid en produktversion. Både iPhone och Watch använder den som `MARKETING_VERSION` och visar den som Apples `CFBundleShortVersionString`.
+- Behåll `TACKWISE_RACE_BUILD_NUMBER` anslutet till `CURRENT_PROJECT_VERSION` för båda apparna. Xcode Cloud sätter byggnumret automatiskt. Ändra inte Watch-versionen separat.
+
 ## 1) Branch och preflight
 1. Säkerställ att du bygger från `main` eller en release-branch (inte `feature/*`).
 2. Kör:
