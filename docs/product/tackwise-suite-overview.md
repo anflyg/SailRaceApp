@@ -36,9 +36,15 @@ End users authenticate with **Sign in with Apple**. Traditional password account
 
 TackWise follows security-by-design and privacy-by-design/default. GPS and race location data are treated as personal data. CRA and GDPR evidence is built incrementally as the product evolves.
 
-## Commercial model for Analysis
+## Commercial access
 
-TackWise Analysis Free provides normal analysis for the **first three successfully accepted cloud races** for an account. Additional cloud analysis requires server-authorized access. Apple StoreKit/App Store In-App Purchase is the preferred initial consumer billing path; exact products and pricing remain open. Races may continue to be recorded locally in TackWise Race without access and may be synchronized later after access is granted. Authorized beta users can receive a revocable server-controlled beta entitlement that does not consume the free allowance.
+Free includes offline countdown, speed over ground and deliberate local race recording. Advanced instruments display PRO and suppress their values in speech and accessibility. Free users retain access to their owned race list, data export and deletion. New cloud uploads and advanced private analysis require active Pro access.
+
+Trial grants full Pro access for 30 days after explicit activation, once per account. The server controls expiry. The trial requires no payment method in TackWise and does not renew or convert into a subscription.
+
+Pro is an annual auto-renewable App Store subscription. The approved Swedish launch price is SEK 299 per year, with SEK 399 per year planned as the regular price. The purchase screen uses the current localized StoreKit price. Any future price change or subscriber price preservation is configured separately in App Store Connect.
+
+Authorized beta and TestFlight participants receive full Pro access through the existing server-managed, expiring beta authorization. Beta access does not consume trial eligibility. Trial, App Store and beta access have independent lifecycles.
 
 ## Product relationship
 

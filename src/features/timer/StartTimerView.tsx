@@ -1,3 +1,4 @@
+import { ProValue } from '../../components/CommercialAccess'
 import { countdownPhrase, speak, startSignal } from '../../services/spokenAccessibility'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { WatchCountdown, watchAvailable, type WatchAction, type WatchPhase } from '../../services/watchCountdown'
@@ -24,6 +25,7 @@ function formatTime(seconds: number) {
 }
 
 interface StartTimerViewProps {
+  onUpgrade?: () => void
   advisoryStartEnabled?: boolean
   spokenCountdown?: boolean
   heading?: TacticalHeading
@@ -83,6 +85,7 @@ export function StartTimerView({
   onRunningChange,
   onFinish,
   recordingActive = false,
+  onUpgrade,
   onStopRecording = () => {},
   watchEnabled = false,
   autoStart = false,
@@ -316,18 +319,18 @@ export function StartTimerView({
           {advisoryStartEnabled && <>
             <div className="start-metric-row">
               <span>TTL</span>
-              <strong>{startMetrics.ttlSeconds !== null ? formatSeconds(startMetrics.ttlSeconds) : '—'}</strong>
+              <strong>{onUpgrade ? <ProValue onClick={onUpgrade} /> : startMetrics.ttlSeconds !== null ? formatSeconds(startMetrics.ttlSeconds) : '—'}</strong>
             </div>
             <div className="start-metric-row">
               <span>BURN</span>
-              <strong>{startMetrics.burnSeconds !== null ? formatBurnSeconds(startMetrics.burnSeconds) : '—'}</strong>
+              <strong>{onUpgrade ? <ProValue onClick={onUpgrade} /> : startMetrics.burnSeconds !== null ? formatBurnSeconds(startMetrics.burnSeconds) : '—'}</strong>
             </div>
           </>}
           <div className="start-metric-row">
             <span>GPS</span>
             <strong>{formatGpsLabel(gps)}</strong>
           </div>
-          {advisoryStartEnabled && (startMetrics.approximate || startMetrics.status) ? (
+          {!onUpgrade && advisoryStartEnabled && (startMetrics.approximate || startMetrics.status) ? (
             <p className="start-status" role="status">
               {startMetrics.approximate ? t('start.approximate') : null}
               {startMetrics.approximate && startMetrics.status ? ' · ' : null}

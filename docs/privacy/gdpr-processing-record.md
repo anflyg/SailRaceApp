@@ -91,3 +91,7 @@ Production deployment is disabled and no custom domain/DNS is attached. Merge,
 production publication and exact `www.tackwise.se`/DNS changes require separate
 explicit owner approval after privacy completion. Preview reachability does not
 approve general live Analysis authentication or application cloud processing.
+
+### Commercial access additions
+
+The account UUID, trial timestamps and minimal App Store transaction state administer access, verify purchases and prevent cross-account transaction reuse. Apple provides signed purchase and subscription status. Supabase stores the account-linked grant records. The Worker verifies notifications and transaction state. Account deletion covers grant rows through the Auth UUID foreign keys. Confirm the public privacy notice, processor records and the deletion drill before billing rollout.

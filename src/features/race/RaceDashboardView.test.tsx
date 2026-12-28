@@ -316,3 +316,17 @@ describe('development race VMG projection', () => {
     expect(render(null)).toContain('<span class="metric-value">--</span><span class="metric-label">VMG</span>')
   })
 })
+
+it('renders PRO without exposing locked sailing values while preserving speed and speed speech', () => {
+  const now = Date.now()
+  const html = renderToStaticMarkup(<LanguageProvider language="en" setLanguage={() => {}}>
+    <RaceDashboardView course={course} gps={gps} displayedSpeedKnots={2.5}
+      liveRaceVmg={{ value: -7.3 }} heading={{ degrees: 251, timestamp: now }}
+      compassDisplayMode="normal" laylineAlphaDegrees={90} onUpgrade={() => {}} />
+  </LanguageProvider>)
+  expect(html).toContain('>2,5</span>')
+  expect(html).toContain('>PRO</button>')
+  expect(html).not.toContain('251°')
+  expect(html).not.toContain('-7,3')
+  expect(spoken.mock.lastCall?.[1]).toEqual({ speed: '2,5', heading: null, vmg: null })
+})

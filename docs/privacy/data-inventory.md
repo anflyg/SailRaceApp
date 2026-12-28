@@ -84,3 +84,7 @@ installation/logout-pending booleans. Logout replaces tokens with a signed-out
 revision; local races/artifacts/receipts remain owner-bound and unchanged. First
 auth access after reinstall purges orphaned Keychain tokens. No new cloud race
 processing is activated. See [auth design and device prerequisites](../architecture/authentication.md).
+
+## Commercial access additions
+
+The trial stores the account UUID and immutable server-stamped start and expiry. App Store access stores the account UUID, original transaction identifier, access state, expiry and latest reconciliation timestamp. Apple receives the opaque account UUID as the app account token. The app caches the current account's access decision and a bounded validity period on the device. Raw StoreKit payloads, private keys and App Store payment details are excluded from application storage and logs.

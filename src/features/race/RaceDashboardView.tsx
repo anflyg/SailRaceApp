@@ -1,3 +1,4 @@
+import { ProValue } from '../../components/CommercialAccess'
 import { useSpokenInstruments } from './useSpokenInstruments'
 import { currentVmg } from './vmgDisplay'
 import { formatSignedDegrees, formatDegrees, formatKnots, formatSignedKnots } from '../../domain/format'
@@ -14,6 +15,7 @@ import type { CompassDisplayMode, SpeechSettings } from '../../services/appSetti
 import type { CourseState, FilteredGpsReading, Race, RollPitchValues } from '../../types'
 
 interface RaceDashboardViewProps {
+  onUpgrade?: () => void
   speechSettings?: SpeechSettings
   windShiftDegreesPerDot?: number
   motionTime?: number
@@ -34,6 +36,7 @@ interface RaceDashboardViewProps {
 
 export function RaceDashboardView({
   course,
+  onUpgrade,
   speechSettings,
   windShiftDegreesPerDot = 5,
   motionTime,
@@ -95,38 +98,38 @@ export function RaceDashboardView({
   const validDots = matchingWindReference && freshDisplayCourse
   useSpokenInstruments(speechSettings, {
     speed: speedKnots !== null && Number.isFinite(speedKnots) ? formatKnots(speedKnots) : null,
-    vmg: velocityMadeGood !== null && Number.isFinite(velocityMadeGood) ? velocityValue : null,
-    heading: courseHeading !== null && Number.isFinite(courseHeading) ? formatDegrees(courseHeading).replace('°', '') : null,
-  }, language, validDots ? windInstrumentOutput.liftDots : 0, validDots ? windInstrumentOutput.headerDots : 0, windShiftDegreesPerDot)
+    vmg: !onUpgrade && velocityMadeGood !== null && Number.isFinite(velocityMadeGood) ? velocityValue : null,
+    heading: !onUpgrade && courseHeading !== null && Number.isFinite(courseHeading) ? formatDegrees(courseHeading).replace('°', '') : null,
+  }, language, !onUpgrade && validDots ? windInstrumentOutput.liftDots : 0, !onUpgrade && validDots ? windInstrumentOutput.headerDots : 0, windShiftDegreesPerDot)
 
   return (
     <section className="view-section race-view">
       <div className="race-grid with-wind-cues">
         <div className="metric-box speed-with-attitude" aria-label={t('sailing.speed')}>
           <div className="speed-secondary-row">
-            <span className="sailing-roll"><span><small>R</small> {rollPitch && Number.isFinite(rollPitch.rollDegrees) ? formatSignedDegrees(rollPitch.rollDegrees) : '—'}</span></span>
-            <span className="sailing-pitch"><span><small>S</small> {rollPitch && Number.isFinite(rollPitch.pitchDegrees) ? formatSignedDegrees(rollPitch.pitchDegrees) : '—'}</span></span>
+            <span className="sailing-roll"><span><small>R</small> {onUpgrade ? <ProValue onClick={onUpgrade} /> : rollPitch && Number.isFinite(rollPitch.rollDegrees) ? formatSignedDegrees(rollPitch.rollDegrees) : '—'}</span></span>
+            <span className="sailing-pitch"><span><small>S</small> {onUpgrade ? <ProValue onClick={onUpgrade} /> : rollPitch && Number.isFinite(rollPitch.pitchDegrees) ? formatSignedDegrees(rollPitch.pitchDegrees) : '—'}</span></span>
           </div>
           <span className="metric-value">{speedKnots !== null ? formatKnots(speedKnots) : '--'}</span>
           <span className="metric-label">{t('sailing.speed')}</span>
         </div>
 
-        <WindShiftDots validReference={matchingWindReference && freshDisplayCourse} output={windInstrumentOutput} />
+        <WindShiftDots validReference={!onUpgrade && matchingWindReference && freshDisplayCourse} output={onUpgrade ? emptyOutput : windInstrumentOutput} />
 
         <div className="metric-box" aria-label={t('sailing.heading')}>
-          <span className="metric-value">{hasDisplayCourse ? formatDegrees(courseHeading) : '--'}</span>
+          <span className="metric-value">{onUpgrade ? <ProValue onClick={onUpgrade} /> : hasDisplayCourse ? formatDegrees(courseHeading) : '--'}</span>
           <span className="metric-label">{t('sailing.heading')}</span>
         </div>
 
         <div className={`metric-box velocity-made-good ${velocityClassName}`} aria-label={velocityLabel}>
-          <span className="metric-value">{velocityValue}</span>
+          <span className="metric-value">{onUpgrade ? <ProValue onClick={onUpgrade} /> : velocityValue}</span>
           <span className="metric-label">{velocityLabel}</span>
-          {reason ? <span className="vmg-unavailable-reason">{t(reason)}</span> : null}
+          {!onUpgrade && reason ? <span className="vmg-unavailable-reason">{t(reason)}</span> : null}
         </div>
       </div>
 
       <div className="race-instrument-footer with-wind-scale">
-        <WindShiftScale windReference={raceWindReference} originWindDegrees={scaleOrigin} />
+        {onUpgrade ? <ProValue onClick={onUpgrade} /> : <WindShiftScale windReference={raceWindReference} originWindDegrees={scaleOrigin} />}
       </div>
       {recordingActive ? <RecordingControl active onStop={onStopRecording} compact showStatus={false} /> : null}
     </section>

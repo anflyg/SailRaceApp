@@ -61,5 +61,7 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>TackWiseAnnualProductID</key>
+	<string>$(TACKWISE_ANNUAL_PRODUCT_ID)</string>
 </dict>
 </plist>

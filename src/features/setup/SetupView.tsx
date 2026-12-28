@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AccountPanel } from '../../components/AccountPanel'
 import { formatSignedDegrees } from '../../domain/format'
 import { getGpsStatusDisplay } from '../../domain/gps'
@@ -25,6 +25,7 @@ import type {
 } from '../../types'
 
 interface SetupViewProps {
+  subscription?: ReactNode
   advisoryStartEnabled: boolean
   onAdvisoryStartChange: (enabled: boolean) => void
   speechSettings?: SpeechSettings
@@ -49,6 +50,7 @@ export function stepBowDistance(value: number, direction: -1 | 1): number {
 }
 
 export function SetupView({
+  subscription,
   advisoryStartEnabled,
   onAdvisoryStartChange,
   speechSettings,
@@ -264,6 +266,7 @@ export function SetupView({
           {t('setup.aboutVersion')} {installedAppVersion ?? t('setup.aboutVersionUnavailable')}
         </p>
       </section>
+      {subscription}
     </section>
   )
 }
