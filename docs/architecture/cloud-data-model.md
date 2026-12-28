@@ -111,7 +111,9 @@ This permits future monthly/yearly Pro products or alternative billing without c
 
 The current `/v1/me` API contract returns `plan`, `access_source`, `status`, `valid_until`, and `free_races_used`; it does not expose billing transactions, beta evidence, or other operational details.
 
-## Free analysis rule
+## Historical Free analysis rule
+
+[ADR-013](decisions/adr-013-commercial-access.md) supersedes this allowance for the coordinated commercial cutover. The deployed rule below remains reference material for existing clients and migration verification.
 
 TackWise Analysis Free allows the first **three successfully accepted cloud races** for an account to be synchronized and analysed without a paid entitlement.
 

@@ -37,11 +37,11 @@ Raw race formats and analysis algorithms should be explicitly versioned so histo
 
 ## Entitlement gate
 
-The server must atomically authorize a cloud-race acceptance before upload/analysis work. Free access consumes one counter only after successful acceptance; valid Pro access through App Store or time-bounded beta authorization bypasses the counter. A local recording must never be blocked by entitlement or cloud availability.
+[ADR-013](decisions/adr-013-commercial-access.md) defines the next commercial cutover. New cloud-race acceptance requires server-authorized Trial, App Store or Beta access. The acceptance transaction must evaluate effective access atomically. Free local recording remains available offline.
 
 ## First upload lifecycle
 
-[ADR-003](decisions/adr-003-first-race-upload-and-sync.md) defines authenticated prepare, bounded gzip upload through the Worker, and idempotent finalize. Pre-acceptance reservations and private unreferenced R2 objects are temporary; `races.sync_state = uploaded` is the authoritative successful-acceptance point. The PostgreSQL acceptance transaction first returns a matching accepted retry without counter mutation; only a new acceptance requires the reservation, entitlement check, unique race insert, and any free-counter increment. Failed, interrupted, or abandoned uploads remain local and do not consume the allowance.
+[ADR-003](decisions/adr-003-first-race-upload-and-sync.md) defines authenticated prepare, bounded gzip upload through the Worker, and idempotent finalize. Pre-acceptance reservations and private unreferenced R2 objects are temporary; `races.sync_state = uploaded` is the authoritative successful-acceptance point. The PostgreSQL acceptance transaction first returns a matching accepted retry without counter mutation; only a new acceptance requires the reservation, entitlement check, and unique race insert. After the commercial cutover, new acceptances leave existing counters unchanged. Failed, interrupted, or abandoned uploads remain local.
 
 TackWise Race persists the exact prepared compressed bytes/digest and uses the same immutable cloud race UUID for every retry. A transient failure returns local state to the queue with backoff; entitlement rejection remains queued/blocked until access changes; permanent schema validation failure requires user-visible remediation and is not retried automatically.
 
