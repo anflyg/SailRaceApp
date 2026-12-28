@@ -24,6 +24,7 @@ function formatTime(seconds: number) {
 }
 
 interface StartTimerViewProps {
+  advisoryStartEnabled?: boolean
   spokenCountdown?: boolean
   heading?: TacticalHeading
   phoneToBowMeters?: number
@@ -67,6 +68,7 @@ function formatBurnSeconds(value: number): string {
 
 export function StartTimerView({
   selectedMinutes,
+  advisoryStartEnabled = false,
   spokenCountdown = false,
   heading = NO_TACTICAL_HEADING,
   phoneToBowMeters = 0,
@@ -291,7 +293,6 @@ export function StartTimerView({
     startB: course.points.startB,
     countdownSeconds: seconds,
   }, gps, startMotion)
-  const approximation = startMetrics.approximate ? '≈' : ''
   const isTimerRunning = status === 'running'
 
   return (
@@ -312,23 +313,21 @@ export function StartTimerView({
 
       {isTimerRunning ? (
         <div className="start-run-panel">
-          <div className="start-metric-row">
-            <span>TTL</span>
-            <strong>{startMetrics.ttlSeconds !== null ? approximation + formatSeconds(startMetrics.ttlSeconds) : '—'}</strong>
-          </div>
-          <div className="start-metric-row">
-            <span>BURN</span>
-            <strong>
-              {startMetrics.burnSeconds !== null
-                ? approximation + formatBurnSeconds(startMetrics.burnSeconds)
-                : '—'}
-            </strong>
-          </div>
+          {advisoryStartEnabled && <>
+            <div className="start-metric-row">
+              <span>TTL</span>
+              <strong>{startMetrics.ttlSeconds !== null ? formatSeconds(startMetrics.ttlSeconds) : '—'}</strong>
+            </div>
+            <div className="start-metric-row">
+              <span>BURN</span>
+              <strong>{startMetrics.burnSeconds !== null ? formatBurnSeconds(startMetrics.burnSeconds) : '—'}</strong>
+            </div>
+          </>}
           <div className="start-metric-row">
             <span>GPS</span>
             <strong>{formatGpsLabel(gps)}</strong>
           </div>
-          {startMetrics.approximate || startMetrics.status ? (
+          {advisoryStartEnabled && (startMetrics.approximate || startMetrics.status) ? (
             <p className="start-status" role="status">
               {startMetrics.approximate ? t('start.approximate') : null}
               {startMetrics.approximate && startMetrics.status ? ' · ' : null}

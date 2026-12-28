@@ -47,7 +47,17 @@ establish physical accuracy.
 
 Project current motion from the GPS position at zero offset or from the bow at a positive offset. Positive offsets keep the fresh, filtered true-north HDG requirement. Use the saved finite A/B segment and the forward ray. A missing intersection is outside line. Preserve BURN as countdown minus the rounded TTL.
 
-Mark both values with `≈` when horizontal accuracy exceeds 5 m, the selected vector has material uncertainty, a recent turn still lacks independent position support, position uncertainty exceeds about two seconds of travel, the line is poor, the fix is over two seconds old, or the finite crossing is sensitive to speed and course uncertainty. The projection checks the same finite segment at the lower speed bound and both course bounds. Withhold a crossing when the central vector or position is unsupported. Thresholds are engineering criteria for deciding whether to show an estimate and do not represent a calibrated confidence interval.
+Show the existing approximate status when horizontal accuracy exceeds 5 m, the selected vector has material uncertainty, a recent turn still lacks independent position support, position uncertainty exceeds about two seconds of travel, the line is poor, the fix is over two seconds old, or the finite crossing is sensitive to speed and course uncertainty. The projection checks the same finite segment at the lower speed bound and both course bounds. Withhold a crossing when the central vector or position is unsupported. Thresholds are engineering criteria for deciding whether to show an estimate and do not represent a calibrated confidence interval.
+
+## Advisory presentation (owner-approved)
+
+Start shows TTL, BURN and their associated statuses only when the locally saved
+Settings > Sailing instruments switch is enabled and the countdown is running.
+The switch defaults off for new and existing installations without a saved
+choice. Every activation requires the localized advisory confirmation. Approximate
+crossings retain the status below the values, without a `≈` prefix. The switch
+controls presentation only. The countdown, GPS accuracy, recording and all
+motion, crossing and quality rules continue to apply.
 
 ## Verification
 

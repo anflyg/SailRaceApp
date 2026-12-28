@@ -48,6 +48,7 @@ export type CompassDisplayMode = 'normal' | 'wind-relative'
 export interface AppSettingsState {
   phoneToBowMeters: number
   speech: SpeechSettings
+  advisoryStartEnabled: boolean
   layline: LaylineSettings
   language: AppLanguage
   compassDisplayMode: CompassDisplayMode
@@ -58,6 +59,7 @@ function createDefaultSettingsState(): AppSettingsState {
   return {
     phoneToBowMeters: 0,
     speech: defaultSpeechSettings(),
+    advisoryStartEnabled: false,
     layline: DEFAULT_LAYLINE_SETTINGS,
     language: 'sv',
     compassDisplayMode: 'normal',
@@ -93,7 +95,7 @@ export function clampWindShiftDegreesPerDot(degrees: number): number {
   return Math.min(MAX_WIND_SHIFT_DEGREES_PER_DOT, Math.max(MIN_WIND_SHIFT_DEGREES_PER_DOT, Math.round(degrees)))
 }
 
-export function saveAppSettings(state: Pick<AppSettingsState, 'layline'> & Partial<Pick<AppSettingsState, 'language' | 'compassDisplayMode' | 'windShiftDegreesPerDot' | 'phoneToBowMeters' | 'speech'>>): void {
+export function saveAppSettings(state: Pick<AppSettingsState, 'layline'> & Partial<Pick<AppSettingsState, 'language' | 'compassDisplayMode' | 'windShiftDegreesPerDot' | 'phoneToBowMeters' | 'speech' | 'advisoryStartEnabled'>>): void {
   const storage = getLocalStorage()
 
   if (!storage) {
@@ -116,6 +118,7 @@ function normalizeSettingsState(value: unknown): AppSettingsState {
 
   return {
     speech: normalizeSpeechSettings(value.speech),
+    advisoryStartEnabled: value.advisoryStartEnabled === true,
     phoneToBowMeters: isValidBowDistance(value.phoneToBowMeters) ? value.phoneToBowMeters : 0,
     layline: {
       enabled: typeof laylineValue?.enabled === 'boolean'

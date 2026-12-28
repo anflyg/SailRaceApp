@@ -2,6 +2,12 @@ export type AppLanguage = 'sv' | 'en'
 
 export const translations = {
   sv: {
+    'setup.advisoryStart': 'Visa TTL och BURN',
+    'setup.advisoryStartTitle': 'Rådgivande startinformation',
+    'setup.advisoryStartFactors': 'TTL och BURN är uppskattade värden som påverkas av GPS-noggrannhet, båtens fart, kursändringar och startlinjens position.',
+    'setup.advisoryStartUncertainty': 'Vid låg fart och snabba manövrer kan osäkerheten vara betydande.',
+    'setup.advisoryStartJudgment': 'Använd informationen som stöd för din egen bedömning, inte som en exakt prognos för startlinjepassagen.',
+    'setup.advisoryStartActivate': 'Aktivera',
     'setup.boatGroup': 'Båt och kalibrering', 'setup.instrumentsGroup': 'Seglingsinstrument', 'setup.speechGroup': 'Röstmeddelanden', 'setup.roll': 'Rullning', 'setup.pitch': 'Stampning', 'setup.gpsUnavailable': 'GPS saknas', 'setup.gpsUnreliable': 'GPS osäker', 'setup.motionUnavailable': 'Motion saknas', 'setup.headingUnavailable': 'Heading saknas',
     'speech.title': 'HJÄLPMEDEL', 'speech.speed': 'Läs upp fart', 'speech.vmg': 'Läs upp VMG', 'speech.heading': 'Läs upp kurs', 'speech.interval': 'Intervall', 'speech.seconds': 'sekunder', 'speech.windShift': 'Läs upp lovning och fallning', 'speech.countdown': 'Läs upp startnedräkning',
     "setup.phoneToBow": "Telefon till för", 'setup.bowRange': '(m)', 'setup.decreaseBowDistance': 'Minska avståndet till för', 'setup.increaseBowDistance': 'Öka avståndet till för',
@@ -95,6 +101,12 @@ export const translations = {
     'analysis.noStartTime': 'Ingen starttid beräknad', 'analysis.earlyRisk': 'tidig / risk för tjuvstart', 'analysis.late': 'sen', 'analysis.onLine': '0 s på linjen', 'analysis.startStatusOk': 'Tydlig linjepassage hittades i startfönstret.', 'analysis.startStatusUncertain': 'Passagen hittades, men sample-gap eller GPS accuracy gör resultatet osäkert.', 'analysis.startLineMissing': 'Startlinje saknas.', 'analysis.startGunMissing': 'Startskott saknas.', 'analysis.notEnoughSamples': 'För få datapunkter i startfönstret.', 'analysis.noCrossing': 'Ingen tydlig linjepassage hittades.',
   },
   en: {
+    'setup.advisoryStart': 'Show TTL and BURN',
+    'setup.advisoryStartTitle': 'Advisory start information',
+    'setup.advisoryStartFactors': 'TTL and BURN are estimates affected by GPS accuracy, boat speed, course changes and the position of the start line.',
+    'setup.advisoryStartUncertainty': 'At low speeds and during rapid maneuvers, uncertainty can be significant.',
+    'setup.advisoryStartJudgment': 'Use this information to support your own judgment, not as an exact prediction of when you will cross the start line.',
+    'setup.advisoryStartActivate': 'Activate',
     'setup.boatGroup': 'Boat and calibration', 'setup.instrumentsGroup': 'Sailing instruments', 'setup.speechGroup': 'Voice announcements', 'setup.roll': 'Roll', 'setup.pitch': 'Pitch', 'setup.gpsUnavailable': 'GPS unavailable', 'setup.gpsUnreliable': 'GPS unreliable', 'setup.motionUnavailable': 'Motion unavailable', 'setup.headingUnavailable': 'Heading unavailable',
     'speech.title': 'ACCESSIBILITY', 'speech.speed': 'Speak speed', 'speech.vmg': 'Speak VMG', 'speech.heading': 'Speak heading', 'speech.interval': 'Interval', 'speech.seconds': 'seconds', 'speech.windShift': 'Speak lifts and headers', 'speech.countdown': 'Speak start countdown',
     "setup.phoneToBow": "Phone to bow", 'setup.bowRange': '(m)', 'setup.decreaseBowDistance': 'Decrease distance to bow', 'setup.increaseBowDistance': 'Increase distance to bow',

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AccountPanel } from '../../components/AccountPanel'
 import { formatSignedDegrees } from '../../domain/format'
 import { getGpsStatusDisplay } from '../../domain/gps'
@@ -25,6 +25,8 @@ import type {
 } from '../../types'
 
 interface SetupViewProps {
+  advisoryStartEnabled: boolean
+  onAdvisoryStartChange: (enabled: boolean) => void
   speechSettings?: SpeechSettings
   onSpeechSettingsChange?: (settings: SpeechSettings) => void
   phoneToBowMeters?: number
@@ -47,6 +49,8 @@ export function stepBowDistance(value: number, direction: -1 | 1): number {
 }
 
 export function SetupView({
+  advisoryStartEnabled,
+  onAdvisoryStartChange,
   speechSettings,
   onSpeechSettingsChange,
   phoneToBowMeters = 0,
@@ -66,6 +70,7 @@ export function SetupView({
   const { language, setLanguage, t } = useTranslation()
   const [installedAppVersion, setInstalledAppVersion] = useState<string | null>(null)
   const [diagnostics, setDiagnostics] = useState('')
+  const advisoryDialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     if (!import.meta.env.DEV || import.meta.env.VITE_DEV_GPS_DIAGNOSTIC !== 'true') return
     let disposed = false
@@ -210,6 +215,27 @@ export function SetupView({
         </div>
       </div>
 
+      <div className="settings-speech-row">
+        <label className="settings-switch-label">
+          <input role="switch" type="checkbox" checked={advisoryStartEnabled} onChange={event => {
+            if (event.target.checked) advisoryDialog.current?.showModal()
+            else onAdvisoryStartChange(false)
+          }} />
+          <span>{t('setup.advisoryStart')}</span>
+        </label>
+      </div>
+      <dialog ref={advisoryDialog} className="start-advice-dialog" aria-labelledby="start-advice-title" aria-describedby="start-advice-description">
+        <h2 id="start-advice-title">{t('setup.advisoryStartTitle')}</h2>
+        <div id="start-advice-description">
+          <p>{t('setup.advisoryStartFactors')}</p>
+          <p>{t('setup.advisoryStartUncertainty')}</p>
+          <p>{t('setup.advisoryStartJudgment')}</p>
+        </div>
+        <form method="dialog" className="end-race-dialog-actions">
+          <button type="submit" autoFocus>{t('recording.cancel')}</button>
+          <button type="submit" className="primary-button" onClick={() => onAdvisoryStartChange(true)}>{t('setup.advisoryStartActivate')}</button>
+        </form>
+      </dialog>
       </section>
       {speechSettings && onSpeechSettingsChange && <section className="settings-card settings-speech" aria-labelledby="speech-settings-heading">
         <h2 className="settings-card-heading" id="speech-settings-heading"><svg className="settings-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8c2 2 2 6 0 8M19 5c4 4 4 10 0 14" /></svg> {t('setup.speechGroup')}</h2>

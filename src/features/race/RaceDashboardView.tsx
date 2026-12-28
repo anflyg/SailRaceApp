@@ -104,8 +104,8 @@ export function RaceDashboardView({
       <div className="race-grid with-wind-cues">
         <div className="metric-box speed-with-attitude" aria-label={t('sailing.speed')}>
           <div className="speed-secondary-row">
-            <span className="sailing-roll"><small>R</small> {rollPitch && Number.isFinite(rollPitch.rollDegrees) ? formatSignedDegrees(rollPitch.rollDegrees) : '—'}</span>
-            <span className="sailing-pitch"><small>S</small> {rollPitch && Number.isFinite(rollPitch.pitchDegrees) ? formatSignedDegrees(rollPitch.pitchDegrees) : '—'}</span>
+            <span className="sailing-roll"><span><small>R</small> {rollPitch && Number.isFinite(rollPitch.rollDegrees) ? formatSignedDegrees(rollPitch.rollDegrees) : '—'}</span></span>
+            <span className="sailing-pitch"><span><small>S</small> {rollPitch && Number.isFinite(rollPitch.pitchDegrees) ? formatSignedDegrees(rollPitch.pitchDegrees) : '—'}</span></span>
           </div>
           <span className="metric-value">{speedKnots !== null ? formatKnots(speedKnots) : '--'}</span>
           <span className="metric-label">{t('sailing.speed')}</span>

@@ -1090,7 +1090,8 @@ button:focus-visible {
   min-height: 48px;
 }
 
-.end-race-dialog {
+.end-race-dialog,
+.start-advice-dialog {
   max-width: min(90vw, 420px);
   padding: 20px;
   border: 1px solid var(--theme-border);
@@ -1099,8 +1100,11 @@ button:focus-visible {
   color: var(--theme-text);
 }
 
-.end-race-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
-.end-race-dialog p { margin: 0 0 20px; }
+.end-race-dialog::backdrop,
+.start-advice-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+.start-advice-dialog h2 { margin: 0 0 16px; font-size: 1.2rem; }
+.end-race-dialog p,
+.start-advice-dialog p { margin: 0 0 20px; }
 .end-race-dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 12px; }
 .end-race-dialog-actions button { min-height: 44px; padding: 8px 12px; }
 
@@ -2827,7 +2831,12 @@ button:focus-visible {
 
 .app-shell .race-view .speed-with-attitude { grid-template-rows: auto minmax(0, 1fr) auto; row-gap: 4px; }
 .speed-secondary-row { display: grid; grid-template-columns: 1fr 1fr; align-items: baseline; gap: 8px; padding-inline: 12px; color: var(--theme-text-muted); font-size: 1rem; }
-.speed-secondary-row small { font-size: .76rem; }
+/* Scale the readings without changing the existing row or adjacent grid tracks. */
+.speed-secondary-row small { font-size: inherit; }
+.sailing-roll > span, .sailing-pitch > span { display: inline-block; transform: scale(1.5); }
+.sailing-roll > span { transform-origin: left center; }
+.sailing-pitch > span { transform-origin: right center; }
+.app-shell .race-view .metric-box.velocity-made-good .metric-label { color: #000; }
 .sailing-pitch { text-align: right; }
 .sailing-roll, .sailing-pitch { white-space: nowrap; }
 .bow-distance-setting { display: flex; justify-content: space-between; align-items: center; gap: 12px; }

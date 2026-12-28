@@ -185,12 +185,30 @@ Under förstarten uppdateras det aktiva racets sparade startlinje och vindmätni
 
 Setup provides a locally saved phone-to-bow distance of 0–15 m (default 0, entry step 0.1 m). Tap A/B when the **bow** is at the physical mark. New captures save phone GPS plus the forward offset along current reliable true-north HDG once; at zero distance capture needs GPS only. Positive-distance captures fail without that HDG. GPS must be at most five seconds old, and HDG uses the existing 1.5-second expiry and three-second filter. These limits do not guarantee simultaneous or accurate physical observations.
 
-Saved and recovered coordinates are used as stored, including legacy endpoints. Distance edits never move them: clear and recapture A/B if correction is needed. No automatic endpoint migration or track correction occurs. TTL/BURN use the live bow position, preserving GPS COG/SOG projection; at zero distance they use the GPS position directly and do not require HDG. Positive distances require current reliable true-north HDG for the bow offset; otherwise both display `—`. Start uses a responsive estimate from current GPS SOG/COG and short position history. Fresh Core Motion HDG changes and sharp GPS course changes can invalidate pre-turn evidence immediately. A supported post-turn fix can restore TTL and BURN as soon as it arrives, with a target of one to three seconds after a maneuver when fresh evidence permits. Sailing VMG continues to use its own stability policy. Live GPS position accuracy can be up to 8 m and TTL requires at least 1 knot. Any supported crossing above 5 m is approximate. When a supported crossing has substantial uncertainty, TTL and BURN both display `≈` and an approximate label. This includes cases where horizontal GPS error could move the projected path beyond an endpoint of the finite line. Unsupported motion clears both values, with separate missing-speed and missing-course messages. Outside line indicates a valid projection that misses the finite A/B segment ahead. BURN is the countdown minus the displayed TTL.
+Saved and recovered coordinates are used as stored, including legacy endpoints. Distance edits never move them: clear and recapture A/B if correction is needed. No automatic endpoint migration or track correction occurs. TTL/BURN use the live bow position, preserving GPS COG/SOG projection; at zero distance they use the GPS position directly and do not require HDG. Positive distances require current reliable true-north HDG for the bow offset; otherwise both display `—`. Start uses a responsive estimate from current GPS SOG/COG and short position history. Fresh Core Motion HDG changes and sharp GPS course changes can invalidate pre-turn evidence immediately. A supported post-turn fix can restore TTL and BURN as soon as it arrives, with a target of one to three seconds after a maneuver when fresh evidence permits. Sailing VMG continues to use its own stability policy. Live GPS position accuracy can be up to 8 m and TTL requires at least 1 knot. Any supported crossing above 5 m is approximate. When a supported crossing has substantial uncertainty, the approximate status appears below the TTL and BURN values. This includes cases where horizontal GPS error could move the projected path beyond an endpoint of the finite line. Unsupported motion clears both values, with separate missing-speed and missing-course messages. Outside line indicates a valid projection that misses the finite A/B segment ahead. BURN is the countdown minus the displayed TTL.
 
 Course uses its original approved true-north wind-FROM measurement and A/B geometry for Start advantage. Show the upwind A/B end and rounded whole-degree bias; bias <=2° is neutral. Withhold missing, rejected or poor-quality inputs, degenerate lines (<1 m) and unsupported geometry (>10 km, near-polar or dateline-spanning). Poor endpoint quality receives recapture guidance. This does not remove GPS uncertainty or guarantee a legal start.
 
 Sailing restores calibrated R left and S right above speed, flanking FART, with plain secondary text and placeholders before calibration or without values. It reuses Setup's session zero and gravity-axis signs. No extra sensor stream, R/S persistence, logging, Wvmg change or raw-v1 change is introduced. Native mounted-device and on-water verification remains required before release.
 
+
+## Owner-approved release refinements
+
+- In Settings > Sailing instruments, **Show TTL and BURN** is saved locally
+  and defaults to off, including for existing installations without the
+  preference. Each activation requires confirmation of the Swedish or English
+  advisory on GPS, speed, maneuver and start-line uncertainty and the need for
+  the sailor’s own judgment. Turning it off hides both estimates and their
+  status messages. The countdown, GPS accuracy and recording controls remain
+  available. When enabled, the existing approximate status identifies
+  uncertainty below the values, which are shown without the `≈` prefix.
+- Enabled speech and start audio use iOS foreground playback in Silent mode.
+  The existing settings, speech cadence, audio formats, queue, system routing
+  and start timing continue to apply. Physical iPhone speaker and AirPods
+  checks are required before public release.
+- Sailing uses black for the VMG label and larger R and S labels and values
+  within the existing layout. All other Sailing elements retain their
+  geometry and presentation.
 
 ## Race library presentation (owner-approved)
 

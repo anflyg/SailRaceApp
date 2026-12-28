@@ -221,7 +221,7 @@ try {
   await advance(6)
   await start()
   assert.equal(await stopButton.count(), 1, 'pausing keeps the Start control while recording remains active')
-  await page.getByRole('button', { name: 'Analys', exact: true }).click()
+  await page.getByRole('button', { name: 'Race', exact: true }).click()
   assert.equal(await page.locator('.recording-stop-button').count(), 1, 'Analysis keeps stop control while timer is paused')
   assert.equal(await page.getByRole('status').filter({ hasText: 'Inspelning pågår' }).count(), 1, 'Analysis keeps recording status')
   await openEndRace()

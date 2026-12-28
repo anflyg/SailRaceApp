@@ -143,14 +143,14 @@ try {
   try { layoutBrowser = await webkit.launch() } catch { layoutBrowser = browser }
   const setup = await layoutBrowser.newPage({ viewport: { width: 320, height: 568 }, isMobile: true })
   await setup.goto('http://127.0.0.1:5195/')
-  const bounds = await setup.locator('#bow-offset-guidance').evaluate(guidance => {
-    const heading = guidance.parentElement.nextElementSibling
-    const box = guidance.getBoundingClientRect()
+  const bounds = await setup.locator('.setup-bow-distance').evaluate(bowSetting => {
+    const heading = document.querySelector('#instruments-heading')
+    const box = bowSetting.getBoundingClientRect()
     return { bottom: box.bottom, headingTop: heading.getBoundingClientRect().top, height: box.height,
-      viewport: window.innerWidth, scrollable: guidance.closest('.setup-view').scrollHeight > guidance.closest('.setup-view').clientHeight }
+      viewport: window.innerWidth, scrollable: bowSetting.closest('.setup-view').scrollHeight > bowSetting.closest('.setup-view').clientHeight }
   })
   assert(bounds.height > 15 && bounds.headingTop >= bounds.bottom && bounds.scrollable && bounds.viewport === 320, JSON.stringify(bounds))
-  console.log(`Setup bow guidance and wind section do not overlap at 320 px (${layoutBrowser === browser ? 'Chromium' : 'WebKit'})`)
+  console.log(`Setup bow setting and Sailing instruments do not overlap at 320 px (${layoutBrowser === browser ? 'Chromium' : 'WebKit'})`)
 } finally {
   if (layoutBrowser && layoutBrowser !== browser) await layoutBrowser.close()
   await browser?.close()

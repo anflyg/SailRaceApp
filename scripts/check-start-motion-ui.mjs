@@ -36,7 +36,7 @@ try {
       window.startBrowserMotion = { startMotion, motion, timestamp: gps.timestamp }
       return React.createElement(LanguageProvider, { language: 'en', setLanguage() {} },
         React.createElement(React.Fragment, null,
-          React.createElement(StartTimerView, { gps, startMotion, selectedMinutes: 1, course, onSelectedMinutesChange() {} }),
+          React.createElement(StartTimerView, { gps, startMotion, advisoryStartEnabled: true, selectedMinutes: 1, course, onSelectedMinutesChange() {} }),
           React.createElement(RaceDashboardView, { gps: filtered, heading: maneuverHeading, course,
             compassDisplayMode: 'normal', laylineAlphaDegrees: 90 })))
     }
@@ -89,9 +89,9 @@ try {
   const read = () => page.evaluate(() => {
     const [ttl, burn] = Array.from(document.querySelectorAll('.start-metric-row strong'), e => e.textContent.trim())
     const parts = document.querySelector('.timer-display').textContent.trim().split(':').map(Number)
-    const numeric = text => text === '—' ? null : Number(text.replace(/[≈s ]/g, ''))
+    const numeric = text => text === '—' ? null : Number(text.replace(/[s ]/g, ''))
     const speed = document.querySelector('.speed-with-attitude .metric-value')?.textContent?.trim().replace(',', '.')
-    return { sog: speed && Number.isFinite(Number(speed)) ? Number(speed) : null, ttl: numeric(ttl), burn: numeric(burn), approximate: ttl.startsWith('≈') && burn.startsWith('≈'),
+    return { sog: speed && Number.isFinite(Number(speed)) ? Number(speed) : null, ttl: numeric(ttl), burn: numeric(burn), approximate: document.querySelector('.start-status')?.textContent.includes('APPROXIMATE TTL / BURN') ?? false,
       quality: document.querySelector('.start-status')?.textContent, countdown: parts[0] * 60 + parts[1] }
   })
   const configure = async options => {
