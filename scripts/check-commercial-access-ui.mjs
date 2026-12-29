@@ -28,7 +28,7 @@ let browser
 try {
   await server.listen()
   browser = await chromium.launch({ headless: true })
-  const page = await browser.newPage()
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
   const origin = 'http://127.0.0.1:5199'
   const external = []
   const errors = []
@@ -42,13 +42,14 @@ try {
     const { useCommercialAccess } = await import('/src/hooks/useCommercialAccess.ts')
     const { RaceDashboardView } = await import('/src/features/race/RaceDashboardView.tsx')
     const { LanguageProvider } = await import('/src/i18n/LanguageContext.tsx')
-    const { CommercialSettings } = await import('/src/components/CommercialAccess.tsx')
+    const { CommercialSettings, CommercialDialog } = await import('/src/components/CommercialAccess.tsx')
     const owner = '10000000-0000-4000-8000-000000000001'
     const second = '10000000-0000-4000-8000-000000000002'
     let snapshot = { ownerId: owner, status: 'signed_in' }
     const listeners = new Set()
     const container = document.createElement('main')
     container.id = 'commercial-test'
+    container.className = 'app-shell race'
     document.body.replaceChildren(container)
     const fixture = window.commercialFixture = {
       account: {
@@ -78,6 +79,7 @@ try {
           heading: { degrees: 42, timestamp: Date.now() }, compassDisplayMode: 'normal', laylineAlphaDegrees: 90,
           onUpgrade: access.locked ? () => {} : undefined }),
         React.createElement(CommercialSettings, { access, onOpen() {} }),
+        window.commercialFixture.showDialog ? React.createElement(CommercialDialog, { access, onClose() {} }) : null,
       )
     }
     fixture.render = raceId => root.render(React.createElement(Harness, { raceId }))
@@ -89,9 +91,20 @@ try {
     assert.equal(await page.getByLabel('Heading', { exact: true }).locator('.metric-value').textContent(), locked ? 'PRO' : '042°')
   }
   await verify('free', true)
+  if (process.env.TACKWISE_SCREENSHOTS) {
+    await page.locator('#commercial-test .race-view').screenshot({ path: process.env.TACKWISE_SCREENSHOTS + '/free-instruments.png' })
+    await page.locator('#commercial-test .settings-card').screenshot({ path: process.env.TACKWISE_SCREENSHOTS + '/subscription-settings.png' })
+    await page.evaluate(() => { window.commercialFixture.showDialog = true; window.commercialFixture.render(null) })
+    await page.locator('dialog[open]').waitFor()
+    await page.locator('dialog').screenshot({ path: process.env.TACKWISE_SCREENSHOTS + '/upgrade-dialog.png' })
+    await page.evaluate(() => { window.commercialFixture.showDialog = false; window.commercialFixture.render(null) })
+  }
   for (const source of ['trial', 'app_store', 'beta']) {
     await page.evaluate(value => window.commercialFixture.setAccess(value), source)
     await verify(source, false)
+    if (source === 'app_store' && process.env.TACKWISE_SCREENSHOTS) {
+      await page.locator('#commercial-test .race-view').screenshot({ path: process.env.TACKWISE_SCREENSHOTS + '/pro-instruments.png' })
+    }
   }
   // Existing race remains authorized through a lost connection and grant expiry.
   await page.evaluate(() => window.commercialFixture.setAccess('beta', 5000))

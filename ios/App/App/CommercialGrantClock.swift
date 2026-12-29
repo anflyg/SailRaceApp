@@ -5,10 +5,11 @@ enum CommercialGrantClock {
 
     static func elapsed(wallStart: TimeInterval, monotonicStart: TimeInterval, lastWall: TimeInterval,
                         wall: TimeInterval, monotonic: TimeInterval) -> TimeInterval? {
-        let wallAge = wall - wallStart
+        let wallAge = max(0, max(wall, lastWall) - wallStart)
         let monotonicAge = monotonic - monotonicStart
-        // Never use a wall clock adjustment to recover elapsed offline validity.
-        guard wall >= lastWall, monotonicAge >= 0, abs(wallAge - monotonicAge) < 60 else { return nil }
+        // Uptime resets at reboot. Use it when it tracks the same boot;
+        // the Keychain high-water wall time preserves elapsed time otherwise.
+        guard monotonicAge >= 0, abs(wallAge - monotonicAge) < 300 else { return wallAge }
         return max(wallAge, monotonicAge)
     }
 

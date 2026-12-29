@@ -195,25 +195,15 @@ export function useCommercialAccess(enabled: boolean, raceId: string | null) {
     return () => window.clearInterval(timer)
   }, [enabled])
 
-  const lastWall = useRef(Date.now())
-  const clockInvalid = !!(grant || raceGrant.current) && Date.now() < Math.max(lastWall.current, grant?.wall ?? 0)
-  useEffect(() => {
-    lastWall.current = Date.now()
-    if (!clockInvalid) return
-    generation.current++
-    raceGrant.current = null
-    setGrant(null)
-    void nativeCommercialAccess.clear().catch(() => {})
-  }, [now, clockInvalid])
-  const valid = grant && owner && grant.owner === owner && !clockInvalid && now < grant.expires ? grant : null
+  const valid = grant && owner && grant.owner === owner && now < grant.expires ? grant : null
   const pro = !!valid && valid.source !== 'free'
   useEffect(() => {
-    if (clockInvalid || !raceId || !owner || (raceGrant.current && (raceGrant.current.raceId !== raceId || raceGrant.current.owner !== owner))) {
+    if (!raceId || !owner || (raceGrant.current && (raceGrant.current.raceId !== raceId || raceGrant.current.owner !== owner))) {
       raceGrant.current = null
     }
-    if (raceId && owner && pro && valid && !clockInvalid) raceGrant.current = { raceId, owner, grantEnd: valid.grantEnd }
-  }, [raceId, owner, pro, valid, clockInvalid])
-  const held = !!raceId && !!owner && !clockInvalid
+    if (raceId && owner && pro && valid ) raceGrant.current = { raceId, owner, grantEnd: valid.grantEnd }
+  }, [raceId, owner, pro, valid])
+  const held = !!raceId && !!owner
     && raceGrant.current?.raceId === raceId && raceGrant.current.owner === owner
 
   return {

@@ -226,7 +226,6 @@ public class TackWiseAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationCon
         guard let data = item as? Data,
               let grant = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               grant["owner"] as? String == session.owner.uuidString,
-              grant["revision"] as? String == session.revision,
               grant["origin"] as? String == commercialOrigin,
               let startWall = grant["wall"] as? Double,
               let startClock = grant["clock"] as? Double,
@@ -241,7 +240,7 @@ public class TackWiseAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationCon
         let remainingMs = (lifetime - age) * 1000
         guard remainingMs > 0 else { return [:] }
         var updated = grant
-        updated["lastWall"] = wall
+        updated["lastWall"] = max(lastWall, wall)
         try saveEnvelope(updated, at: commercialQuery)
         return [
             "owner": session.owner.uuidString.lowercased(),

@@ -17,9 +17,9 @@ struct CommercialGrantClockTests {
         }
         precondition(elapsed(wall + 30 * day, monotonic + 30 * day) == CommercialGrantClock.maximumLifetime)
         precondition(elapsed(wall + 10, monotonic + 12) == 12)
-        precondition(elapsed(wall + 10, monotonic + 12, last: wall + 11) == nil)
-        precondition(elapsed(wall + 10, monotonic - 5) == nil)
-        precondition(elapsed(wall + 10, monotonic + day) == nil)
-        print("Commercial clock: 30-day cap, server expiry, refresh, rollback and uptime discontinuity PASS")
+        precondition(elapsed(wall + 10, monotonic + 12, last: wall + 11) == 12)
+        precondition(elapsed(wall + 10, monotonic - 5) == 10)
+        precondition(elapsed(wall + 10, monotonic + day) == 10)
+        print("Commercial clock: 30-day cap, server expiry, refresh, wall-clock adjustment and reboot fallback PASS")
     }
 }
