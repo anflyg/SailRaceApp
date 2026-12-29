@@ -25,6 +25,7 @@ function commercialOrigin(): string | null {
   } catch { return null }
 }
 const apiOrigin = commercialOrigin()
+const billingEnabled = import.meta.env.VITE_COMMERCIAL_BILLING_ENABLED === 'true'
 
 function liveGrant(value: NativeGrant, owner: string, requestedAt: number): Grant | null {
   if (value.owner !== owner.toLowerCase() || !value.source || value.eligible === undefined ||
@@ -88,7 +89,7 @@ export function useCommercialAccess(enabled: boolean, raceId: string | null) {
   }, [account, refresh])
 
   useEffect(() => {
-    if (!account || !owner) return
+    if (!billingEnabled || !account || !owner) return
     let disposed = false
     const handle = storeKit.addListener('transactionChanged', ({ transactionId }) => {
       if (!disposed) void submitTransaction(transactionId, owner).catch(() => {})
@@ -115,7 +116,7 @@ export function useCommercialAccess(enabled: boolean, raceId: string | null) {
   }, [account, owner, submitTransaction])
 
   const runBilling = async (action: 'purchase' | 'restore' | 'manage') => {
-    if (!owner || billingBusy.current) return
+    if (!billingEnabled || !owner || billingBusy.current) return
     billingBusy.current = true
     setBusy(true)
     setBillingStatus(undefined)
@@ -126,6 +127,13 @@ export function useCommercialAccess(enabled: boolean, raceId: string | null) {
         for (const id of transactionIds) await submitTransaction(id, owner)
         await refresh()
       } else {
+        const session = await account?.current()
+        if (!navigator.onLine || session?.ownerId !== owner) throw new Error('Verification unavailable')
+        const requestedAt = performance.now()
+        const response = await nativeCommercialAccess.refresh(false)
+        if (!liveGrant(response, owner, requestedAt) || account?.snapshot().ownerId !== owner) {
+          throw new Error('Verification unavailable')
+        }
         const result = await storeKit.purchase({ ownerId: owner })
         if (result.state === 'pending') setBillingStatus('pending')
         if (result.state === 'verified' && result.transactionId) await submitTransaction(result.transactionId, owner)
@@ -214,9 +222,10 @@ export function useCommercialAccess(enabled: boolean, raceId: string | null) {
     activate: () => { setFailed(false); void refresh(true) },
     failed,
     price,
+    billingEnabled,
     busy,
     billingStatus,
-    loadPrice: () => { void storeKit.product().then(product => setPrice(product.price)).catch(() => setPrice(undefined)) },
+    loadPrice: () => { if (!billingEnabled) return; void storeKit.product().then(product => setPrice(product.price)).catch(() => setPrice(undefined)) },
     billing: (action: 'purchase' | 'restore' | 'manage') => { void runBilling(action) },
     signedIn: !!owner,
   }

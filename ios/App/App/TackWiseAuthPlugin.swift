@@ -291,7 +291,17 @@ public class TackWiseAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationCon
                 guard response.statusCode == 200, data.count <= 16384,
                       let body = try JSONSerialization.jsonObject(with: data) as? [String: Any],
                       (body["userId"] as? String).flatMap(UUID.init(uuidString:)) == session.owner,
-                      let verified = isoDate(body["verifiedAt"]), let access = body["entitlement"] as? [String: Any],
+                      let access = body["entitlement"] as? [String: Any] else { call.reject("unavailable"); return }
+                // A verified legacy response means commercial enrollment has ended.
+                if request.httpMethod == "GET", body["verifiedAt"] == nil, access["trialEligible"] == nil,
+                   let plan = access["plan"] as? String, ["free", "pro"].contains(plan),
+                   let source = access["accessSource"] as? String, ["free", "app_store", "beta"].contains(source),
+                   access["status"] is String, access["freeRacesUsed"] is Int {
+                    eraseCommercialGrant()
+                    call.resolve(["revoked": true])
+                    return
+                }
+                guard let verified = isoDate(body["verifiedAt"]),
                       access["status"] as? String == "active", let source = access["accessSource"] as? String,
                       let eligible = access["trialEligible"] as? Bool else { call.reject("unavailable"); return }
                 let end = isoDate(access["validUntil"])

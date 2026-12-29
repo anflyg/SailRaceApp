@@ -416,6 +416,7 @@ A82500000000000000000004 = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147
 				MARKETING_VERSION = "$(TACKWISE_RACE_VERSION)";
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
 				PRODUCT_BUNDLE_IDENTIFIER = com.anflyg.sailraceapp;
+				TACKWISE_ANNUAL_PRODUCT_ID = se.tackwise.pro.annual;
 				PRODUCT_NAME = "TackWise Race";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_VERSION = 5.0;
@@ -441,6 +442,7 @@ A82500000000000000000004 = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147
 				);
 				MARKETING_VERSION = "$(TACKWISE_RACE_VERSION)";
 				PRODUCT_BUNDLE_IDENTIFIER = com.anflyg.sailraceapp;
+				TACKWISE_ANNUAL_PRODUCT_ID = se.tackwise.pro.annual;
 				PRODUCT_NAME = "TackWise Race";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
 				SWIFT_VERSION = 5.0;

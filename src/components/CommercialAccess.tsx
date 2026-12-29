@@ -19,7 +19,7 @@ export function CommercialSettings({ access, onOpen }: { access: Access; onOpen:
     {access.expiry && <p>{language === 'sv' ? 'Åtkomst till' : 'Access through'}{' '}
       {new Date(access.expiry).toLocaleDateString(language)}
     </p>}
-    {access.source === 'app_store' && <button type="button" disabled={access.busy} onClick={() => access.billing('manage')}>
+    {access.billingEnabled && access.source === 'app_store' && <button type="button" disabled={access.busy} onClick={() => access.billing('manage')}>
       {language === 'sv' ? 'Hantera prenumeration' : 'Manage subscription'}
     </button>}
     <button type="button" onClick={onOpen}>{language === 'sv' ? 'Visa åtkomstalternativ' : 'View access options'}</button>
@@ -34,7 +34,7 @@ export function CommercialDialog({ access, onClose }: { access: Access; onClose:
   const beta = access.source === 'beta'
   const configuredPrivacyUrl: unknown = import.meta.env.VITE_PRIVACY_POLICY_URL
   const privacyUrl = typeof configuredPrivacyUrl === 'string' && configuredPrivacyUrl.startsWith('https://') ? configuredPrivacyUrl : null
-  const canPurchase = access.signedIn && access.source !== 'app_store' && !beta && access.price && privacyUrl
+  const canPurchase = access.billingEnabled && access.signedIn && access.source !== 'app_store' && !beta && access.price && privacyUrl
   return <dialog ref={dialog} onCancel={onClose} aria-labelledby="commercial-heading">
     <h2 id="commercial-heading">TackWise Pro</h2>
     <p>{sv ? 'Avancerade seglingsinstrument, molnsynk och privat raceanalys.' : 'Advanced sailing instruments, cloud sync and private race analysis.'}</p>
@@ -49,7 +49,7 @@ export function CommercialDialog({ access, onClose }: { access: Access; onClose:
       <p><a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">{sv ? 'Villkor' : 'Terms'}</a>
         {' · '}<a href={privacyUrl ?? undefined}>{sv ? 'Integritetspolicy' : 'Privacy policy'}</a></p>
     </>}
-    {access.signedIn && !beta && <button type="button" disabled={access.busy} onClick={() => access.billing('restore')}>
+    {access.billingEnabled && access.signedIn && !beta && <button type="button" disabled={access.busy} onClick={() => access.billing('restore')}>
       {sv ? 'Återställ köp' : 'Restore purchases'}
     </button>}
     {access.billingStatus && <p role="status">{access.billingStatus === 'pending'

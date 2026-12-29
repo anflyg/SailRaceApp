@@ -1,0 +1,47 @@
+{
+  "identifier" : "7323700E-FB8D-4D64-B174-D5AE0A1DE89A",
+  "nonRenewingSubscriptions" : [],
+  "products" : [],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "sv_SE",
+    "_storefront" : "SWE",
+    "_storeKitErrors" : []
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "0D6B72B8-6465-4A90-97B8-927342808FE0",
+      "localizations" : [],
+      "name" : "TackWise Pro",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "349",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6EF81FC7-7A72-4C8D-9517-231721A8341A",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "TackWise Pro for one year",
+              "displayName" : "TackWise Pro",
+              "locale" : "en_US"
+            },
+            {
+              "description" : "TackWise Pro i ett år",
+              "displayName" : "TackWise Pro",
+              "locale" : "sv_SE"
+            }
+          ],
+          "productID" : "se.tackwise.pro.annual",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "TackWise Pro Annual",
+          "subscriptionGroupID" : "0D6B72B8-6465-4A90-97B8-927342808FE0",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : { "major" : 3, "minor" : 0 }
+}
