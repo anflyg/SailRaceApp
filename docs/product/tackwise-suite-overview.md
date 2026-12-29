@@ -44,7 +44,7 @@ Trial grants full Pro access for 30 days after explicit activation, once per acc
 
 Pro is an annual auto-renewable App Store subscription. The approved Swedish launch price is SEK 299 per year, with SEK 399 per year planned as the regular price. The purchase screen uses the current localized StoreKit price. Any future price change or subscriber price preservation is configured separately in App Store Connect.
 
-Authorized beta and TestFlight participants receive full Pro access through the existing server-managed, expiring beta authorization. Beta access does not consume trial eligibility. Trial, App Store and beta access have independent lifecycles.
+Authorized beta and TestFlight participants receive full Pro access through the existing server-managed, expiring beta authorization. Beta access does not consume trial eligibility. Trial and Beta retain their original expiry dates if Pro is purchased. Effective access follows Pro, Beta, Trial, then Free. The iPhone refreshes verified offline access for up to 30 days at a time, bounded by the grant expiry, with continuity for an already authorized race.
 
 ## Product relationship
 

@@ -3,7 +3,13 @@ import { NativeAccountSession } from './session'
 import { nativeAuthFetch, publicAuthConfig, supabaseAdapter } from './supabase'
 import { AuthError, type AccountSession, type AppleCredential, type VaultEnvelope } from './types'
 
+type AccessSource = 'free' | 'trial' | 'app_store' | 'beta'
+export type NativeGrant = { owner?: string; source?: AccessSource; eligible?: boolean; remainingMs?: number; planRemainingMs?: number; planExpiry?: number; invalidClock?: boolean; revoked?: boolean }
+
 interface NativeAuthBridge {
+  readCommercialGrant(): Promise<NativeGrant>
+  refreshCommercialGrant(options: { activate: boolean }): Promise<NativeGrant>
+  clearCommercialGrant(): Promise<void>
   signIn(): Promise<AppleCredential>
   credentialState(options: { appleUser: string }): Promise<{ state: 'authorized' | 'revoked' | 'unknown' }>
   readSession(): Promise<VaultEnvelope>
@@ -12,6 +18,11 @@ interface NativeAuthBridge {
   addListener(event: 'revoked', listener: () => void): Promise<PluginListenerHandle>
 }
 const bridge = registerPlugin<NativeAuthBridge>('TackWiseAuth')
+export const nativeCommercialAccess = {
+  read: () => bridge.readCommercialGrant(),
+  refresh: (activate: boolean) => bridge.refreshCommercialGrant({ activate }),
+  clear: () => bridge.clearCommercialGrant(),
+}
 async function safe<T>(operation: () => Promise<T>): Promise<T> {
   try { return await operation() } catch (error) {
     const code = (error as { code?: string })?.code

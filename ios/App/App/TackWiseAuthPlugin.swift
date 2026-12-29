@@ -1,6 +1,7 @@
 import AuthenticationServices
 import Capacitor
 import CryptoKit
+import Darwin
 import Security
 
 /// Fixed-purpose Apple/Keychain bridge. Never logs arguments, tokens or errors.
@@ -13,8 +14,12 @@ public class TackWiseAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationCon
         CAPPluginMethod(name: "credentialState", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "readSession", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "writeSession", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "clearSession", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "clearSession", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "clearCommercialGrant", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "readCommercialGrant", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "refreshCommercialGrant", returnType: CAPPluginReturnPromise)
     ]
+    private var commercialRequest = UUID()
     private var pending: CAPPluginCall?
     private var nonce: String?
     private var requestState: String?
@@ -30,6 +35,7 @@ public class TackWiseAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationCon
             guard let self = self else { return }
             // Fail closed in JS even if protected Keychain is temporarily unavailable.
             UserDefaults.standard.set(true, forKey: self.logoutMarker)
+            self.eraseCommercialGrant()
             try? self.saveEnvelope(self.signedOut())
             self.notifyListeners("revoked", data: [:])
         }
@@ -99,7 +105,8 @@ public class TackWiseAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationCon
          kSecAttrAccount as String: "session", kSecAttrSynchronizable as String: false]
     }
     private func signedOut() -> [String: Any] { ["revision": UUID().uuidString, "value": NSNull()] }
-    private func saveEnvelope(_ envelope: [String: Any]) throws {
+    private func saveEnvelope(_ envelope: [String: Any], at itemQuery: [String: Any]? = nil) throws {
+        let query = itemQuery ?? self.query
         let data = try JSONSerialization.data(withJSONObject: envelope)
         let attrs: [String: Any] = [kSecValueData as String: data,
             kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly]
@@ -115,6 +122,7 @@ public class TackWiseAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationCon
             // Keychain can survive uninstall. Never restore an orphaned old installation.
             let status = SecItemDelete(query as CFDictionary)
             guard status == errSecSuccess || status == errSecItemNotFound else { throw Failure.storage }
+            eraseCommercialGrant()
             try saveEnvelope(signedOut())
             UserDefaults.standard.set(true, forKey: installMarker) // Non-secret installation marker only.
         }
@@ -151,6 +159,7 @@ public class TackWiseAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationCon
     }
     @objc func clearSession(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
+            self.eraseCommercialGrant()
             // Non-secret fail-closed latch: a locked Keychain must not restore old tokens.
             UserDefaults.standard.set(true, forKey: self.logoutMarker)
             do {
@@ -160,5 +169,162 @@ public class TackWiseAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationCon
                 call.resolve(empty)
             } catch { call.reject("storage_unavailable", "storage_unavailable") }
         }
+    }
+    private var commercialOrigin: String {
+        let candidate = Bundle.main.object(forInfoDictionaryKey: "TackWiseCommercialAPIOrigin") as? String
+        return candidate.flatMap { $0.isEmpty || $0.hasPrefix("$(") ? nil : $0 } ?? "https://api.tackwise.se"
+    }
+
+    private var commercialQuery: [String: Any] {
+        query.merging([kSecAttrAccount as String: "commercial-access-v2"]) { _, replacement in replacement }
+    }
+
+    private func eraseCommercialGrant() {
+        commercialRequest = UUID()
+        SecItemDelete(commercialQuery as CFDictionary)
+    }
+
+    @objc func clearCommercialGrant(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            eraseCommercialGrant()
+            call.resolve()
+        }
+    }
+
+    private func commercialSession() throws -> (owner: UUID, token: String, revision: String)? {
+        let saved = try envelope()
+        guard let revision = saved["revision"] as? String, let value = saved["value"] as? String,
+              let data = value.data(using: .utf8),
+              let session = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let owner = (session["ownerId"] as? String).flatMap(UUID.init(uuidString:)),
+              let token = session["accessToken"] as? String, !token.isEmpty else { return nil }
+        return (owner, token, revision)
+    }
+
+    private func continuousSeconds() -> Double {
+        var scale = mach_timebase_info_data_t()
+        mach_timebase_info(&scale)
+        return Double(mach_continuous_time()) * Double(scale.numer) / Double(scale.denom) / 1e9
+    }
+
+    private func isoDate(_ value: Any?) -> Date? {
+        guard let text = value as? String else { return nil }
+        let format = ISO8601DateFormatter()
+        format.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return format.date(from: text) ?? ISO8601DateFormatter().date(from: text)
+    }
+
+    @MainActor private func commercialGrant() throws -> [String: Any] {
+        guard let session = try commercialSession() else { return [:] }
+        var request = commercialQuery
+        request[kSecReturnData as String] = true
+        request[kSecMatchLimit as String] = kSecMatchLimitOne
+        var item: CFTypeRef?
+        let status = SecItemCopyMatching(request as CFDictionary, &item)
+        if status == errSecItemNotFound { return [:] }
+        guard status == errSecSuccess else { throw Failure.storage }
+        guard let data = item as? Data,
+              let grant = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              grant["owner"] as? String == session.owner.uuidString,
+              grant["revision"] as? String == session.revision,
+              grant["origin"] as? String == commercialOrigin,
+              let startWall = grant["wall"] as? Double,
+              let startClock = grant["clock"] as? Double,
+              let lastWall = grant["lastWall"] as? Double,
+              let lifetime = grant["lifetime"] as? Double else { eraseCommercialGrant(); return [:] }
+        let wall = Date().timeIntervalSince1970
+        guard let age = CommercialGrantClock.elapsed(wallStart: startWall, monotonicStart: startClock,
+                                                     lastWall: lastWall, wall: wall, monotonic: continuousSeconds()) else {
+            eraseCommercialGrant()
+            return ["invalidClock": true]
+        }
+        let remainingMs = (lifetime - age) * 1000
+        guard remainingMs > 0 else { return [:] }
+        var updated = grant
+        updated["lastWall"] = wall
+        try saveEnvelope(updated, at: commercialQuery)
+        return [
+            "owner": session.owner.uuidString.lowercased(),
+            "source": grant["source"] ?? "free",
+            "eligible": grant["eligible"] ?? false,
+            "remainingMs": remainingMs,
+            "planRemainingMs": max(0, ((grant["planLifetime"] as? Double ?? lifetime) - age) * 1000),
+            "planExpiry": grant["planExpiry"] ?? NSNull()
+        ]
+    }
+
+    @objc func readCommercialGrant(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            do { call.resolve(try commercialGrant()) } catch { call.reject("storage_unavailable") }
+        }
+    }
+
+    @objc func refreshCommercialGrant(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            do {
+                guard let session = try commercialSession() else { call.resolve([:]); return }
+                let origin = commercialOrigin
+                guard let parsed = URLComponents(string: origin), parsed.scheme == "https", parsed.host != nil,
+                      parsed.user == nil, parsed.password == nil, parsed.path.isEmpty, parsed.query == nil, parsed.fragment == nil,
+                      let url = URL(string: origin + (call.getBool("activate") == true ? "/v1/trial" : "/v1/me")) else {
+                    call.reject("configuration_missing"); return
+                }
+                let requestID = UUID()
+                commercialRequest = requestID
+                let startClock = continuousSeconds()
+                let startWall = Date().timeIntervalSince1970
+                var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+                request.httpMethod = call.getBool("activate") == true ? "POST" : "GET"
+                request.setValue("Bearer " + session.token, forHTTPHeaderField: "Authorization")
+                let connection = URLSession(configuration: .ephemeral, delegate: CommercialNoRedirect(), delegateQueue: nil)
+                defer { connection.finishTasksAndInvalidate() }
+                let (data, reply) = try await connection.data(for: request)
+                guard commercialRequest == requestID, let current = try commercialSession(),
+                      current.revision == session.revision, current.owner == session.owner else {
+                    call.reject("stale_session"); return
+                }
+                guard let response = reply as? HTTPURLResponse, response.url == url else { call.reject("unavailable"); return }
+                if response.statusCode == 401 || (request.httpMethod == "GET" && response.statusCode == 403) {
+                    eraseCommercialGrant()
+                    call.resolve(["revoked": true])
+                    return
+                }
+                guard response.statusCode == 200, data.count <= 16384,
+                      let body = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      (body["userId"] as? String).flatMap(UUID.init(uuidString:)) == session.owner,
+                      let verified = isoDate(body["verifiedAt"]), let access = body["entitlement"] as? [String: Any],
+                      access["status"] as? String == "active", let source = access["accessSource"] as? String,
+                      let eligible = access["trialEligible"] as? Bool else { call.reject("unavailable"); return }
+                let end = isoDate(access["validUntil"])
+                let lifetime: Double
+                switch (access["plan"] as? String, source) {
+                case ("free", "free") where access["validUntil"] is NSNull:
+                    lifetime = CommercialGrantClock.maximumLifetime
+                case ("pro", "trial"), ("pro", "beta"), ("pro", "app_store"):
+                    guard let end, let verifiedLifetime = CommercialGrantClock.lifetime(verifiedAt: verified, entitlementExpiry: end) else {
+                        eraseCommercialGrant()
+                        call.resolve(["revoked": true])
+                        return
+                    }
+                    lifetime = verifiedLifetime
+                default: call.reject("unavailable"); return
+                }
+                try saveEnvelope([
+                    "owner": session.owner.uuidString, "revision": session.revision, "origin": origin,
+                    "wall": startWall, "lastWall": startWall, "clock": startClock, "lifetime": lifetime,
+                    "planLifetime": end?.timeIntervalSince(verified) ?? lifetime,
+                    "source": source, "eligible": eligible, "planExpiry": end.map { $0.timeIntervalSince1970 * 1000 as Any } ?? NSNull()
+                ], at: commercialQuery)
+                call.resolve(try commercialGrant())
+            } catch { call.reject("unavailable") }
+        }
+    }
+
+}
+
+private final class CommercialNoRedirect: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
     }
 }

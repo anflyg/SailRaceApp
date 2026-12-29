@@ -112,3 +112,7 @@ The functional M6 milestone does not advance TW-D5-006/010 for **new** post-depl
 ## Commercial access candidate
 
 TW-D5-005 and TW-D5-006 remain pending for the commercial cutover. A disposable local PostgreSQL run applied the forward migrations and verified an idempotent 30-day trial, subscription precedence, and fallback to Trial after revocation. This did not exercise deployed upload, fencing, queue processing, ownership export or deletion. Recheck the affected upload path in an isolated account before enabling commercial enforcement.
+
+### Owner data follow-up
+
+TW-D5-017–022 remain pending for the complete deletion workflow. The draft export checks owner and open admission gates before and after a bounded digest-verified read. The draft deletion endpoints only enqueue through existing gate-closing RPCs on the isolated configured host. Existing fenced object-processing evidence applies to local models and SQL. No provider deletion, relational erasure, Auth erasure or restore verification follows from request acceptance.

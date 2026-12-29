@@ -95,3 +95,5 @@ approve general live Analysis authentication or application cloud processing.
 ### Commercial access additions
 
 The account UUID, trial timestamps and minimal App Store transaction state administer access, verify purchases and prevent cross-account transaction reuse. Apple provides signed purchase and subscription status. Supabase stores the account-linked grant records. The Worker verifies notifications and transaction state. Account deletion covers grant rows through the Auth UUID foreign keys. Confirm the public privacy notice, processor records and the deletion drill before billing rollout.
+
+Owner race export returns the accepted compressed archive through the authenticated Worker. The export path rechecks owner admission, and the response excludes private object identifiers. A race or account deletion request creates a durable lifecycle record and closes admission. End-to-end erasure and retention of restricted fencing evidence require isolated provider verification before rollout.

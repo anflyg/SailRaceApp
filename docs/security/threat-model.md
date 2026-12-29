@@ -192,3 +192,5 @@ Update this threat model before introducing:
 ### Commercial access
 
 Threats include cross-account receipt reuse, expired or out-of-order subscription events, sandbox access leaking into production, and instrument speech exposing a locked value. The trusted Worker verifies the Apple environment and account binding, then serializes grant updates with account admission. StoreKit transaction identifiers and notification contents stay out of request logs. The SQL acceptance check retains ownership and reservation checks, locks account and race admission first, and preserves matching accepted retries. Verify TW-D5-005 and TW-D5-006 on the affected upload path before production policy changes.
+
+Offline grant issuance runs in the native auth bridge. It binds a fixed HTTPS Worker response to the Keychain session and stores the grant in a device-only entry. A second clock and a wall-clock high-water mark detect rollback and inconsistent boot intervals. The browser does not persist or write that grant. Account switching cannot carry forward an active-race override.
