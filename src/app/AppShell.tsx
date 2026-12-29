@@ -566,6 +566,7 @@ export function AppShell() {
     setup: (
       <SetupView
         subscription={commercialEnabled ? <CommercialSettings access={commercial} onOpen={openCommercial} /> : undefined}
+        onUpgrade={upgrade}
         advisoryStartEnabled={advisoryStartEnabled}
         onAdvisoryStartChange={setAdvisoryStartEnabled}
         speechSettings={speechSettings}

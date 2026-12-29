@@ -4,19 +4,20 @@ import { LanguageProvider } from '../../i18n/LanguageContext'
 import { SetupView, stepBowDistance } from './SetupView'
 import { defaultSpeechSettings } from '../../services/appSettingsStorage'
 
-function renderSetup(language: 'sv' | 'en', enabled = false) {
+function renderSetup(language: 'sv' | 'en', enabled = false, locked = false) {
   const speech = defaultSpeechSettings()
   if (enabled) for (const key of ['speed', 'vmg', 'heading'] as const) speech[key].enabled = true
   return renderToStaticMarkup(
     <LanguageProvider language={language} setLanguage={() => {}}>
       <SetupView
+        onUpgrade={locked ? () => {} : undefined}
         advisoryStartEnabled={false}
         onAdvisoryStartChange={() => {}}
         speechSettings={speech}
         onSpeechSettingsChange={() => {}}
         gps={{ status: 'watching', error: null, latitude: null, longitude: null, accuracyMeters: null, speedKnots: null, courseDegrees: null, courseReliable: false, timestamp: null }}
         attitude={{ status: 'watching', error: null, rollDegrees: null, pitchDegrees: null, motionAvailable: true, headingAvailable: true, timestamp: null }}
-        rollPitch={null}
+        rollPitch={locked ? { rollDegrees: 17, pitchDegrees: -23 } : null}
         isCalibrated={false}
         onCalibrate={() => {}}
         laylineAlphaDegrees={90}
@@ -31,6 +32,15 @@ function renderSetup(language: 'sv' | 'en', enabled = false) {
 }
 
 describe('SetupView settings', () => {
+  it('hides locked attitude values and Pro speech controls while leaving speed and countdown controls available', () => {
+    const html = renderSetup('sv', true, true)
+    expect(html).not.toContain('17°')
+    expect(html).not.toContain('23°')
+    expect(html.match(/>PRO<\/button>/g)).toHaveLength(5)
+    expect(html).toContain('Läs upp fart')
+    expect(html).toContain('Läs upp startnedräkning')
+    expect(html.match(/<select/g)).toHaveLength(1)
+  })
   it('renders independent accessible speech controls with the approved intervals', () => {
     const html = renderSetup('sv')
     expect(html).toContain('Röstmeddelanden')

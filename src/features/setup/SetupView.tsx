@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AccountPanel } from '../../components/AccountPanel'
+import { ProValue } from '../../components/CommercialAccess'
 import { formatSignedDegrees } from '../../domain/format'
 import { getGpsStatusDisplay } from '../../domain/gps'
 import { accuracyStats, gpsDiagnostics, nativeGpsStats } from '../../services/gps/developmentGpsSource'
@@ -26,6 +27,7 @@ import type {
 
 interface SetupViewProps {
   subscription?: ReactNode
+  onUpgrade?: () => void
   advisoryStartEnabled: boolean
   onAdvisoryStartChange: (enabled: boolean) => void
   speechSettings?: SpeechSettings
@@ -51,6 +53,7 @@ export function stepBowDistance(value: number, direction: -1 | 1): number {
 
 export function SetupView({
   subscription,
+  onUpgrade,
   advisoryStartEnabled,
   onAdvisoryStartChange,
   speechSettings,
@@ -131,8 +134,8 @@ export function SetupView({
         <h2 className="settings-card-heading" id="boat-heading"><svg className="settings-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v15M11 3 3 16h8M13 5l7 11h-7M2 19h20l-3 3H5z" /></svg> {t('setup.boatGroup')}</h2>
       <div className="setup-calibration-panel">
         <div className="settings-attitude-values">
-          <div><span>{t('setup.roll')} (R)</span><strong>{rollPitch ? formatSignedDegrees(rollPitch.rollDegrees) : '—'}</strong></div>
-          <div><span>{t('setup.pitch')} (S)</span><strong>{rollPitch ? formatSignedDegrees(rollPitch.pitchDegrees) : '—'}</strong></div>
+          <div><span>{t('setup.roll')} (R)</span><strong>{onUpgrade ? <ProValue onClick={onUpgrade} /> : rollPitch ? formatSignedDegrees(rollPitch.rollDegrees) : '—'}</strong></div>
+          <div><span>{t('setup.pitch')} (S)</span><strong>{onUpgrade ? <ProValue onClick={onUpgrade} /> : rollPitch ? formatSignedDegrees(rollPitch.pitchDegrees) : '—'}</strong></div>
         </div>
         <div className="settings-calibration-actions">
           <p className={`setup-calibration-status ${isCalibrated ? 'calibrated' : ''}`}>
@@ -242,13 +245,15 @@ export function SetupView({
       {speechSettings && onSpeechSettingsChange && <section className="settings-card settings-speech" aria-labelledby="speech-settings-heading">
         <h2 className="settings-card-heading" id="speech-settings-heading"><svg className="settings-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8c2 2 2 6 0 8M19 5c4 4 4 10 0 14" /></svg> {t('setup.speechGroup')}</h2>
         {(['speed', 'vmg', 'heading'] as const).map(key => <div key={key} className="settings-speech-row">
+          {onUpgrade && key !== 'speed' ? <div className="settings-switch-label"><span>{t(`speech.${key}`)}</span> <ProValue onClick={onUpgrade} /></div> : <>
           <label className="settings-switch-label"><input role="switch" type="checkbox" checked={speechSettings[key].enabled} onChange={event => onSpeechSettingsChange({ ...speechSettings, [key]: { ...speechSettings[key], enabled: event.target.checked } })} /> <span>{t(`speech.${key}`)}</span></label>
           {speechSettings[key].enabled && <label className="settings-interval">{t('speech.interval')} <select aria-label={`${t(`speech.${key}`)} ${t('speech.interval')}`} value={speechSettings[key].interval} onChange={event => {
             const interval = SPEECH_INTERVALS.find(option => option === Number(event.target.value))
             if (interval) onSpeechSettingsChange({ ...speechSettings, [key]: { ...speechSettings[key], interval } })
           }}>{SPEECH_INTERVALS.map(option => <option key={option} value={option}>{option} {t('speech.seconds')}</option>)}</select></label>}
+          </>}
         </div>)}
-        {(['windShift', 'countdown'] as const).map(key => <div key={key} className="settings-speech-row"><label className="settings-switch-label"><input role="switch" type="checkbox" checked={speechSettings[key]} onChange={event => onSpeechSettingsChange({ ...speechSettings, [key]: event.target.checked })} /> <span>{t(`speech.${key}`)}</span></label></div>)}
+        {(['windShift', 'countdown'] as const).map(key => <div key={key} className="settings-speech-row">{onUpgrade && key === 'windShift' ? <div className="settings-switch-label"><span>{t(`speech.${key}`)}</span> <ProValue onClick={onUpgrade} /></div> : <label className="settings-switch-label"><input role="switch" type="checkbox" checked={speechSettings[key]} onChange={event => onSpeechSettingsChange({ ...speechSettings, [key]: event.target.checked })} /> <span>{t(`speech.${key}`)}</span></label>}</div>)}
       </section>}
       <div className="setup-language settings-card">
         <h2 className="settings-card-heading"><svg className="settings-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 4-5 14 0 18M12 3c5 4 5 14 0 18M5 7h14M5 17h14"/></svg> {t('setup.language')}</h2>
