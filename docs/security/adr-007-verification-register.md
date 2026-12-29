@@ -116,3 +116,5 @@ TW-D5-005 and TW-D5-006 remain pending for the commercial cutover. A disposable 
 ### Owner data follow-up
 
 TW-D5-017–022 remain pending for the complete deletion workflow. The draft export checks owner and open admission gates before and after a bounded digest-verified read. The draft deletion endpoints only enqueue through existing gate-closing RPCs on the isolated configured host. Existing fenced object-processing evidence applies to local models and SQL. No provider deletion, relational erasure, Auth erasure or restore verification follows from request acceptance.
+
+The restricted PostgreSQL 17 installer fixture exercised export after Trial expiry, denial for another account, the owner’s race deletion request, the resulting export denial, and account admission closure. The provider deletion engine still requires a full isolated Auth/R2 run with approved credentials before release.
