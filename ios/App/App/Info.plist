@@ -63,6 +63,8 @@
 	<true/>
 	<key>TackWiseAnnualProductID</key>
 	<string>$(TACKWISE_ANNUAL_PRODUCT_ID)</string>
+	<key>TackWiseCommercialSandbox</key>
+	<string>$(TACKWISE_COMMERCIAL_SANDBOX)</string>
 	<key>TackWiseCommercialAPIOrigin</key>
 	<string>$(TACKWISE_COMMERCIAL_API_ORIGIN)</string>
 </dict>

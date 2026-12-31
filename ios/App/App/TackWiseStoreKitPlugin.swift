@@ -21,11 +21,22 @@ public final class TackWiseStoreKitPlugin: CAPPlugin, CAPBridgedPlugin {
         return value
     }
 
+    private var sandboxBuild: Bool {
+        Bundle.main.object(forInfoDictionaryKey: "TackWiseCommercialSandbox") as? String == "YES"
+    }
+
+    private func accepts(_ transaction: Transaction) -> Bool {
+        guard transaction.productID == productID else { return false }
+        if !sandboxBuild { return true }
+        guard #available(iOS 16.0, *) else { return false }
+        return transaction.environment == .sandbox
+    }
+
     public override func load() {
         updates = Task { [weak self] in
             for await result in Transaction.updates {
                 guard let self, case .verified(let transaction) = result,
-                      transaction.productID == self.productID else { continue }
+                      self.accepts(transaction) else { continue }
                 self.notifyListeners("transactionChanged", data: ["transactionId": String(transaction.id)])
             }
         }
@@ -34,6 +45,7 @@ public final class TackWiseStoreKitPlugin: CAPPlugin, CAPBridgedPlugin {
     deinit { updates?.cancel() }
 
     private func annualProduct() async throws -> Product? {
+        if sandboxBuild { guard #available(iOS 16.0, *) else { return nil } }
         guard let productID else { return nil }
         return try await Product.products(for: [productID]).first {
             $0.type == .autoRenewable && $0.subscription?.subscriptionPeriod.unit == .year
@@ -58,9 +70,9 @@ public final class TackWiseStoreKitPlugin: CAPPlugin, CAPBridgedPlugin {
             do {
                 guard let product = try await annualProduct() else { call.reject("unavailable"); return }
                 switch try await product.purchase(options: [.appAccountToken(owner)]) {
-                case .success(.verified(let transaction)):
+                case .success(.verified(let transaction)) where accepts(transaction):
                     call.resolve(["state": "verified", "transactionId": String(transaction.id)])
-                case .success(.unverified):
+                case .success:
                     call.reject("unverified")
                 case .pending:
                     call.resolve(["state": "pending"])
@@ -77,12 +89,12 @@ public final class TackWiseStoreKitPlugin: CAPPlugin, CAPBridgedPlugin {
         Task {
             var ids = Set<String>()
             for await result in Transaction.currentEntitlements {
-                if case .verified(let transaction) = result, transaction.productID == productID {
+                if case .verified(let transaction) = result, accepts(transaction) {
                     ids.insert(String(transaction.id))
                 }
             }
             for await result in Transaction.unfinished {
-                if case .verified(let transaction) = result, transaction.productID == productID {
+                if case .verified(let transaction) = result, accepts(transaction) {
                     ids.insert(String(transaction.id))
                 }
             }
@@ -96,7 +108,7 @@ public final class TackWiseStoreKitPlugin: CAPPlugin, CAPBridgedPlugin {
                 try await AppStore.sync()
                 var transactionIDs: [String] = []
                 for await result in Transaction.currentEntitlements {
-                    if case .verified(let transaction) = result, transaction.productID == productID {
+                    if case .verified(let transaction) = result, accepts(transaction) {
                         transactionIDs.append(String(transaction.id))
                     }
                 }
@@ -109,7 +121,7 @@ public final class TackWiseStoreKitPlugin: CAPPlugin, CAPBridgedPlugin {
         guard let id = call.getString("transactionId").flatMap(UInt64.init) else { call.reject("invalid_transaction"); return }
         Task {
             for await result in Transaction.unfinished {
-                if case .verified(let transaction) = result, transaction.productID == productID, transaction.id == id {
+                if case .verified(let transaction) = result, accepts(transaction), transaction.id == id {
                     await transaction.finish()
                     break
                 }

@@ -1,7 +1,7 @@
 import { CapacitorHttp, registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { accountSession, nativeCommercialAccess, type NativeGrant } from '../services/auth/native'
-import { existingWorkerOrigin } from '../services/sync/nativeRuntime'
+import { commercialApiOrigin as apiOrigin } from '../services/sync/commercialOrigin'
 
 interface StoreKitBridge {
   product(): Promise<{ available: boolean; price?: string }>
@@ -15,17 +15,7 @@ interface StoreKitBridge {
 const storeKit = registerPlugin<StoreKitBridge>('TackWiseStoreKit')
 
 type Grant = Required<Pick<NativeGrant, 'owner' | 'source' | 'eligible'>> & { planExpiry?: number; expires: number; grantEnd: number; wall: number }
-function commercialOrigin(): string | null {
-  const configured: unknown = import.meta.env.VITE_COMMERCIAL_API_ORIGIN
-  if (configured === undefined || configured === '') return existingWorkerOrigin
-  if (typeof configured !== 'string') return null
-  try {
-    const url = new URL(configured)
-    return url.protocol === 'https:' && url.origin === configured ? configured : null
-  } catch { return null }
-}
-const apiOrigin = commercialOrigin()
-const billingEnabled = import.meta.env.VITE_COMMERCIAL_BILLING_ENABLED === 'true'
+const billingEnabled = import.meta.env.VITE_COMMERCIAL_BILLING_ENABLED === 'true' && apiOrigin !== null
 
 function liveGrant(value: NativeGrant, owner: string, requestedAt: number): Grant | null {
   if (value.owner !== owner.toLowerCase() || !value.source || value.eligible === undefined ||

@@ -1,3 +1,4 @@
+import { commercialApiOrigin, sandboxCommercialBuild } from './commercialOrigin'
 import { getRace } from '../raceStorage'
 import { publicAuthConfig } from '../auth/supabase'
 import { RaceSyncCoordinator } from './coordinator'
@@ -19,7 +20,9 @@ export function createRecordedRaceSync(runtime: NativeSyncRuntime = nativeSyncRu
     if (runtime.activeRace() !== null) throw new SyncError('recording_active')
     if (!runtime.online()) throw new SyncError('offline')
   }
-  const transport = nativeWorkerTransport(existingWorkerOrigin, options => {
+  const origin = sandboxCommercialBuild ? commercialApiOrigin : existingWorkerOrigin
+  if (!origin) return null
+  const transport = nativeWorkerTransport(origin, options => {
     // Recheck after asynchronous native credential work, immediately before dispatch.
     admitted()
     return runtime.request(options)
@@ -31,7 +34,7 @@ export function createRecordedRaceSync(runtime: NativeSyncRuntime = nativeSyncRu
     return session
   } }
   const coordinator = new RaceSyncCoordinator({
-    store: createSyncStore(runtime.files(), 'worker'), api: new WorkerClient(transport, sessions),
+    store: createSyncStore(runtime.files(), 'worker', sandboxCommercialBuild ? 'apple-sandbox' : 'worker'), api: new WorkerClient(transport, sessions),
     race, activeRace: runtime.activeRace, online: runtime.online, now: runtime.now,
     sleep: runtime.sleep, random: runtime.random,
   })

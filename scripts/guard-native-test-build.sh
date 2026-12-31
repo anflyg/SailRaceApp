@@ -7,3 +7,12 @@ if [ -f "$assets/native-test-only.json" ] || { [ -f "$assets/index.html" ] && /u
     exit 1
   fi
 fi
+if [ -f "$assets/apple-sandbox-build" ] || [ "${TACKWISE_COMMERCIAL_SANDBOX:-}" = YES ]; then
+  if [ "${TACKWISE_COMMERCIAL_SANDBOX:-}" != YES ] ||
+     [ "${TACKWISE_COMMERCIAL_API_ORIGIN:-}" != 'https://sandbox-api.tackwise.se' ] ||
+     [ ! -f "$assets/apple-sandbox-build" ] ||
+     [ "$(cat "$assets/apple-sandbox-build")" != "$TACKWISE_COMMERCIAL_API_ORIGIN" ]; then
+    echo 'error: Apple Sandbox requires matching native and web Sandbox origins.' >&2
+    exit 1
+  fi
+fi

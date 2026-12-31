@@ -170,8 +170,12 @@ public class TackWiseAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationCon
             } catch { call.reject("storage_unavailable", "storage_unavailable") }
         }
     }
-    private var commercialOrigin: String {
+    private var commercialOrigin: String? {
         let candidate = Bundle.main.object(forInfoDictionaryKey: "TackWiseCommercialAPIOrigin") as? String
+        let sandbox = Bundle.main.object(forInfoDictionaryKey: "TackWiseCommercialSandbox") as? String == "YES"
+        let sandboxOrigin = "https://sandbox-api.tackwise.se"
+        if sandbox { return candidate == sandboxOrigin ? sandboxOrigin : nil }
+        guard candidate != sandboxOrigin else { return nil }
         return candidate.flatMap { $0.isEmpty || $0.hasPrefix("$(") ? nil : $0 } ?? "https://api.tackwise.se"
     }
 
@@ -226,7 +230,7 @@ public class TackWiseAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationCon
         guard let data = item as? Data,
               let grant = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               grant["owner"] as? String == session.owner.uuidString,
-              grant["origin"] as? String == commercialOrigin,
+              let origin = commercialOrigin, grant["origin"] as? String == origin,
               let startWall = grant["wall"] as? Double,
               let startClock = grant["clock"] as? Double,
               let lastWall = grant["lastWall"] as? Double,
@@ -262,8 +266,7 @@ public class TackWiseAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationCon
         Task { @MainActor in
             do {
                 guard let session = try commercialSession() else { call.resolve([:]); return }
-                let origin = commercialOrigin
-                guard let parsed = URLComponents(string: origin), parsed.scheme == "https", parsed.host != nil,
+                guard let origin = commercialOrigin, let parsed = URLComponents(string: origin), parsed.scheme == "https", parsed.host != nil,
                       parsed.user == nil, parsed.password == nil, parsed.path.isEmpty, parsed.query == nil, parsed.fragment == nil,
                       let url = URL(string: origin + (call.getBool("activate") == true ? "/v1/trial" : "/v1/me")) else {
                     call.reject("configuration_missing"); return
