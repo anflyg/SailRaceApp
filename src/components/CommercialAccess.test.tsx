@@ -56,4 +56,19 @@ describe('commercial presentation', () => {
     expect(render('beta')).not.toContain('Restore purchases')
     expect(render('trial')).not.toContain('Activate 30-day trial')
   })
+  it('permits internal Sandbox purchases without a published privacy URL, including Beta testers', () => {
+    vi.stubEnv('MODE', 'apple-sandbox')
+    vi.stubEnv('VITE_PRIVACY_POLICY_URL', '')
+    try {
+      expect(render('free')).toContain('Subscribe')
+      expect(render('beta')).toContain('Subscribe')
+      expect(render('free')).not.toContain('Privacy policy</a>')
+    } finally { vi.unstubAllEnvs() }
+  })
+  it('keeps the production purchase gate when the privacy URL is absent', () => {
+    vi.stubEnv('MODE', 'production')
+    vi.stubEnv('VITE_PRIVACY_POLICY_URL', '')
+    try { expect(render('free')).not.toContain('Subscribe') } finally { vi.unstubAllEnvs() }
+  })
+
 })

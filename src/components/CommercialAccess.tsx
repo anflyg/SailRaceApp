@@ -32,9 +32,10 @@ export function CommercialDialog({ access, onClose }: { access: Access; onClose:
   useEffect(() => { dialog.current?.showModal() }, [])
   const sv = language === 'sv'
   const beta = access.source === 'beta'
+  const sandbox = import.meta.env.MODE === 'apple-sandbox'
   const configuredPrivacyUrl: unknown = import.meta.env.VITE_PRIVACY_POLICY_URL
   const privacyUrl = typeof configuredPrivacyUrl === 'string' && configuredPrivacyUrl.startsWith('https://') ? configuredPrivacyUrl : null
-  const canPurchase = access.billingEnabled && access.signedIn && access.source !== 'app_store' && !beta && access.price && privacyUrl
+  const canPurchase = access.billingEnabled && access.signedIn && access.source !== 'app_store' && (!beta || sandbox) && access.price && (privacyUrl || sandbox)
   return <dialog ref={dialog} onCancel={onClose} aria-labelledby="commercial-heading">
     <h2 id="commercial-heading">TackWise Pro</h2>
     <p>{sv ? 'Avancerade seglingsinstrument, molnsynk och privat raceanalys.' : 'Advanced sailing instruments, cloud sync and private race analysis.'}</p>
@@ -47,9 +48,9 @@ export function CommercialDialog({ access, onClose }: { access: Access; onClose:
       </button>
       <p>{sv ? 'Prenumerationen förnyas automatiskt varje år tills du avslutar den.' : 'The subscription renews automatically every year until cancelled.'}</p>
       <p><a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">{sv ? 'Villkor' : 'Terms'}</a>
-        {' · '}<a href={privacyUrl ?? undefined}>{sv ? 'Integritetspolicy' : 'Privacy policy'}</a></p>
+        {privacyUrl && <> {' · '}<a href={privacyUrl}>{sv ? 'Integritetspolicy' : 'Privacy policy'}</a></>}</p>
     </>}
-    {access.billingEnabled && access.signedIn && !beta && <button type="button" disabled={access.busy} onClick={() => access.billing('restore')}>
+    {access.billingEnabled && access.signedIn && (!beta || sandbox) && <button type="button" disabled={access.busy} onClick={() => access.billing('restore')}>
       {sv ? 'Återställ köp' : 'Restore purchases'}
     </button>}
     {access.billingStatus && <p role="status">{access.billingStatus === 'pending'
