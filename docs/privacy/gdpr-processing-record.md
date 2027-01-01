@@ -13,13 +13,13 @@ Processors/providers: Apple, Supabase.
 
 The owner-approved recording change was reviewed on 2026-12-21. The product purpose is sailor review and portable race export. One optional filtered true-north angle is attached to an existing race sample at 1 Hz near the gun and 0.2 Hz otherwise, only while recording and only while current. Location and timestamps make heading personal race telemetry. The app needs neither raw motion nor a separate heading history, additional collection permission, new processor, or extra retention period.
 
-HDG follows existing local race retention and deletion. JSON, CSV and GPX are user-initiated exports. Files already shared are managed by their recipient. The existing native share path stages a ZIP in the app cache. Explicit sync of a completed race can carry the already-defined raw-v1 optional field through the existing authenticated private upload path. Local race deletion does not delete accepted remote artifacts. Cloud release remains subject to the existing notice/lawful-basis, retention and end-to-end deletion gates. Documented local review covers this field and the app version/build recording provenance. It does not approve any new cloud processing or collection of wind lineage. Physical-device checks for freshness, mount orientation and omission on loss remain pending.
+HDG follows existing local race retention and deletion. JSON, CSV and GPX are user-initiated exports. Files already shared are managed by their recipient. The existing native share path stages a ZIP in the app cache. Explicit sync of a completed race can carry the already-defined raw-v1 optional field through the existing authenticated private upload path. Local race deletion does not delete accepted remote artifacts. Cloud release remains subject to the accepted privacy decisions and the documented residual account-erasure risk. Documented local review covers this field and the app version/build recording provenance. It does not approve any new cloud processing or collection of wind lineage. Physical-device checks for freshness, mount orientation and omission on loss remain pending.
 
 ### Race synchronization and storage
 Purpose: sync, backup, history and analysis requested by the user.
 Data: versioned GPS/location telemetry and necessary race/course/sensor context in private compressed objects; opaque owner/race UUIDs, timestamps, duration/distance, raw version, compressed digest/size, object reference and short-lived upload-reservation metadata in PostgreSQL. The initial format excludes local display names and unrelated identity/device data.
 Providers: Supabase, Cloudflare.
-Retention/controls: accepted data follows user race/account deletion; prepared but unaccepted reservations expire after 24 hours and unreferenced private objects are targeted for cleanup within a further 24 hours. Every upload phase is authenticated and UUID-scoped; no client receives R2 credentials. Exact lawful basis, controller notice, processor/transfer configuration and backup deletion behavior require confirmation before end-user production use.
+Retention/controls: accepted data follows user race/account deletion; prepared but unaccepted reservations expire after 24 hours and unreferenced private objects are targeted for cleanup within a further 24 hours. Every upload phase is authenticated and UUID-scoped; no client receives R2 credentials. The owner-approved service and security legal bases, provider terms and transfer assessment are recorded below. Accepted provider backup and log retention applies.
 
 ### Analysis
 Purpose: calculate and present race-performance insights.
@@ -29,7 +29,7 @@ Data: race telemetry, course metadata and derived results.
 
 Providers: Supabase for durable metadata; Cloudflare for Worker execution, transient delivery and private raw/derived R2. Browser access is through authenticated owner-scoped Worker APIs only. A bounded summary excludes GPS streams/raw tracks/internal fields; exact result metrics/schema remain later decisions. Operational logs exclude payloads, user UUIDs, keys, digests, tokens and provider bodies.
 
-Retention/controls: preserve immutable raw and historical analysis versions until authorized deletion; define queue/DLQ/log retention and confirm processor/transfer/public-notice coverage before enablement. Abandoned-upload cleanup retains the approximately 48-hour target with the ADR's one-hour post-expiry grace and finite attempts. [ADR-006](../architecture/decisions/adr-006-cross-store-race-and-account-deletion.md) now records the retryable cross-store race/account deletion architecture. Before beta, its implementation and demonstrated deletion path must preserve object references across database deletion and provider uncertainty, with operational alerts/manual escalation after exhaustion.
+Retention/controls: preserve immutable raw and historical analysis versions until authorized deletion; apply the owner-accepted standard provider log/backup retention and transfer safeguards recorded below. Abandoned-upload cleanup retains the approximately 48-hour target with the ADR's one-hour post-expiry grace and finite attempts. [ADR-006](../architecture/decisions/adr-006-cross-store-race-and-account-deletion.md) now records the retryable cross-store race/account deletion architecture. Keep the approved object-reference, provider-uncertainty and manual-recovery safeguards. The owner accepted residual incomplete end-to-end erasure verification.
 
 ### Product analytics (not yet collecting)
 Purpose: improve product reliability and usability.
@@ -79,22 +79,33 @@ visitor data itself. Observed preview responses additionally contain Cloudflare
 static `_headers` did not suppress the outer-edge headers on `pages.dev`.
 Do not assume that no application analytics means no provider processing.
 
-Before production: owner review/approve actual controller/contact, purposes/legal
-bases, provider processing/transfer agreements, technical reporting/logging,
-retention/access, rights procedures and the final notice. Any website-only
-reporting-suppression change requires scoped review and verification; the existing
-Analysis-only rule and API settings remain untouched. `integritet.html` is an
-explicit incomplete draft and production blocker. No legal basis, retention or
-transfer arrangement is inferred or approved by this engineering record.
+## Owner-approved commercial privacy decisions (2027-01-01)
 
-Production deployment is disabled and no custom domain/DNS is attached. Merge,
-production publication and exact `www.tackwise.se`/DNS changes require separate
-explicit owner approval after privacy completion. Preview reachability does not
-approve general live Analysis authentication or application cloud processing.
+The approved public policy is https://www.tackwise.se/privacy. TackWiseWebsite
+PR #4 is merged and the owner has verified the public policy. The app's
+commercial-access and subscription UI uses this URL through
+`VITE_PRIVACY_POLICY_URL`.
+
+The owner accepted the Supabase DPA and international transfer assessment, and
+the standard Supabase and Cloudflare log and backup retention. The owner accepted
+Cloudflare's standard DPA/SCC basis for transfers. Actual R2 bucket jurisdiction
+is not verified, so no exclusive EU storage claim is made. Privacy notice review
+items for controller/contact, service and security purposes/legal bases, provider
+terms and transfer safeguards, retention, backups/logs and manual rights contact
+are closed based on the owner approval and public policy.
+
+The owner accepted the residual risk that end-to-end account erasure, including
+live Supabase Auth deletion, is not fully verified, based on existing automated
+tests, code review and historical live R2 S3 evidence. This is a risk acceptance,
+not proof of full technical verification or legal compliance. Keep admission
+gates, fencing, operator reconciliation and restore safeguards. Do not report
+an individual deletion complete while its workflow remains unresolved.
+
+Website publication and routing were verified by the owner. This record does not change separate deployment, DNS or application release gates.
 
 ### Commercial access additions
 
-The account UUID, trial timestamps and minimal App Store transaction state administer access, verify purchases and prevent cross-account transaction reuse. Apple provides signed purchase and subscription status. Supabase stores the account-linked grant records. The Worker verifies notifications and transaction state. Account deletion covers grant rows through the Auth UUID foreign keys. Confirm the public privacy notice, processor records and the deletion drill before billing rollout.
+The account UUID, trial timestamps and minimal App Store transaction state administer access, verify purchases and prevent cross-account transaction reuse. Apple provides signed purchase and subscription status. Supabase stores the account-linked grant records. The Worker verifies notifications and transaction state. Account deletion covers grant rows through the Auth UUID foreign keys. The public privacy notice and processor records are approved. The owner has accepted the documented residual account-erasure verification risk. Preserve deletion gates and recovery safeguards.
 
 Owner race export returns the accepted compressed archive through the authenticated Worker. The export path rechecks owner admission, and the response excludes private object identifiers. A race or account deletion request creates a durable lifecycle record and closes admission. End-to-end erasure and retention of restricted fencing evidence require isolated provider verification before rollout.
 
