@@ -8,3 +8,7 @@
 .account-sign-in:focus-visible,
 .account-sign-out:focus-visible { outline: 3px solid var(--theme-blue); outline-offset: 2px; }
 .account-panel [role="alert"] { margin: 0; color: var(--theme-orange); font-size: .84rem; line-height: 1.3; }
+.account-deletion { display: grid; gap: 8px; }
+.account-deletion p { margin: 0 0 8px; }
+.account-deletion button + button { margin-inline-start: 8px; }
+.account-delete { color: var(--theme-orange); }
