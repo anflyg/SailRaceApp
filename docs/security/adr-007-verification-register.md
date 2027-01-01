@@ -122,3 +122,7 @@ The restricted PostgreSQL 17 installer fixture exercised export after Trial expi
 ### Commercial account-deletion request follow-up
 
 SailRaceApp #90 and tackwise-api #60 reuse the isolated, authenticated request and existing account closure transaction. Focused Worker fixtures cover unauthenticated and cross-target rejection, owner-only RPC dispatch, duplicate acknowledgment and exhausted-job handling. Focused object-processor fixtures cover recovery. The PostgreSQL suites could not start disposable clusters due to the host shared-memory limit. This evidence supplements TW-D5-005, TW-D5-017 and TW-D5-019 at the client/Worker and model boundaries. It does not settle provider outcomes, cross-store completion, retained integrity state, safe restore or production qualification (TW-D5-018–022).
+
+### Owner approved account erasure path
+
+TW-D5-017 and TW-D5-019 now have focused local SQL and modeled R2 evidence for account completion after both fenced objects resolve. The test verifies early refusal, runtime role denial, Auth removal last, preservation of a second account and continued closed admission. TW-D5-018 and TW-D5-020–022 still require the applicable provider, retention and restore evidence for rollout. See [tackwise-api #60](https://github.com/anflyg/tackwise-api/pull/60).
