@@ -15,8 +15,12 @@
 
 ### Active account
 
-- Race metadata, raw telemetry and analysis results: retained until the user deletes the race/account or another documented product rule applies.
+- Race metadata, raw telemetry and analysis results are retained while needed for the service, subject to user deletion and documented retention rules.
 - Entitlement data: retained as required to operate the account/licence.
+
+### After subscription expiry
+
+After the subscription expires, previously uploaded race data is retained for at least three months, unless the user deletes it. After this period, TackWise reserves the right to delete this data. Longer retention is permitted only with a documented purpose and review consistent with GDPR storage limitation. This decision does not require automatic deletion after expiry. User-requested race or account deletion follows ADR-006 and its release gates.
 
 ### Prepared but unaccepted race uploads
 
@@ -46,7 +50,7 @@ Cross-service deletion failures must use finite automatic retries, remain observ
 
 ### Account deletion
 
-Target operational completion: within 30 days, subject to any separately documented applicable legal-retention exception. Account deletion covers `profiles`, `entitlements`, `entitlement_admin_audit`, Supabase Auth identity and related account state, as well as accepted/pending races and their PostgreSQL/R2 objects. Delete personal profile, entitlement, Auth and race data after preserving and resolving required R2 references; do not let Auth deletion or cascades destroy those references. Operational audit records such as `entitlement_admin_audit` require a minimized, access-restricted and separately justified retention period; delete or further minimize them when it expires, and do not retain broader personal data by association. This 30-day target is a current design choice and must be reviewed before public launch.
+Target operational completion: within 30 days, subject to any separately documented applicable legal-retention exception. Account deletion covers `profiles`, `entitlements`, `entitlement_admin_audit`, `commercial_trials`, `app_store_subscription_access`, Supabase Auth identity and related account state, as well as accepted/pending races and their PostgreSQL/R2 objects. Delete personal profile, entitlement, Auth and race data after preserving and resolving required R2 references; do not let Auth deletion or cascades destroy those references. Operational audit records such as `entitlement_admin_audit` require a minimized, access-restricted and separately justified retention period; delete or further minimize them when it expires, and do not retain broader personal data by association. This 30-day target is a current design choice and must be reviewed before public launch.
 
 ### Local unsynchronized races
 
@@ -73,3 +77,7 @@ Reassess retention before introducing public sharing, coaching/team access, bill
 ## Planned analytics and entitlement retention
 
 If product analytics is approved, retain only aggregated or minimized events for the shortest documented period needed to improve reliability and product use; exact periods, deletion, provider backup behavior and privacy-notice disclosure require approval first. Keep current entitlement state only while needed to provide or secure access. Transaction-verification and beta authorization need separate documented necessity and periods; do not retain raw Apple/TestFlight data for convenience. When beta-administration audit evidence is implemented, retain its minimized server-only records only while operationally necessary for entitlement/account lifecycle and security traceability. Review the precise retention schedule, access controls and account-deletion/legal-obligation treatment before wider commercial launch.
+
+The device-only entitlement cache has a 30-day maximum validity, subject to the verified grant expiry, and is cleared by native sign-out. Owner race exports return the raw archive from private storage without storage identifiers in the response headers or envelope. Deletion requests close admission; retention continues while the fenced deletion and reconciliation workflow is pending.
+
+The isolated Settings flow acknowledges a request rather than assigning a completion date. Local recordings remain on the device. Apple subscriptions are cancelled separately through Apple. A retry preserves the original lifecycle and ownership references. Escalate unresolved provider outcomes and exhausted jobs for operator and privacy review. The proposed 30-day target, any legal exception, and backup and integrity-state retention still require launch review.

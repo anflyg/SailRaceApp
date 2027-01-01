@@ -3020,3 +3020,17 @@ button:focus-visible {
 .race-day-heading .race-library-icon { margin-right: 8px; }
 .race-boat-icon { margin-top: 2px; }
 .app-shell .race-sync-control button:disabled { color: #626d7c; border-color: #d5dce5; background: #f0f2f5; opacity: 1; }
+
+.pro-instrument-value {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pro-instrument-value:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}

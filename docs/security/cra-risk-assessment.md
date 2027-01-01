@@ -115,3 +115,7 @@ cover invalid credentials, refresh/restore/offline/logout races and cross-owner 
 checkpoint isolation. No Worker upload is wired. Native compilation and injected
 tests are not proof of physical Keychain/backup behavior or real Apple/Supabase
 acceptance; those remain explicit activation evidence. No CRA conformity claim.
+
+## Commercial access follow-up verification
+
+The 30-day device cache is bounded by the server grant expiry and bound to the native session and Worker origin. Swift model tests exercise the offline cap, earlier server expiry, refresh, reasonable wall-clock adjustment and reboot fallback. PostgreSQL 17 tests cover restricted migration authority and owner-scoped data admission. App Store decision fixtures exercise independent grant expiry and provider-reported status. Sandbox StoreKit transactions, the integrated entitlement transition matrix and the complete fenced provider deletion drill remain release gates.

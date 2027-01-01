@@ -1,3 +1,4 @@
+import { ProValue } from '../../components/CommercialAccess'
 import { normalizeDegrees, shortestAngleDeltaDegrees } from '../../domain/angles'
 import { formatDegrees, formatSignedDegrees } from '../../domain/format'
 import { getGpsStatusDisplay, getStartLineQuality } from '../../domain/gps'
@@ -14,6 +15,7 @@ import { useTranslation } from '../../i18n/LanguageContext'
 import type { TranslationKey } from '../../i18n/translations'
 
 interface CourseSetupViewProps {
+  onUpgrade?: () => void
   course: CourseState
   gps: LiveGpsReading
   onToggleCoursePoint: (key: CoursePointKey) => void
@@ -62,6 +64,7 @@ export function WindFailureDiagnostics({ diagnostics }: { diagnostics: WindHeadi
 }
 
 export function CourseSetupView({
+  onUpgrade,
   course,
   gps,
   onToggleCoursePoint,
@@ -159,7 +162,9 @@ export function CourseSetupView({
       </div>
 
       <div className="course-footer">
-        {advantage ? <p className="start-advantage">{t('course.advantage')}: {advantage.favored
+        <p className="course-status">{t('course.bowCapture')}</p>
+        {onUpgrade ? <p className="start-advantage">{t('course.advantage')}: <ProValue onClick={onUpgrade} /></p>
+          : advantage ? <p className="start-advantage">{t('course.advantage')}: {advantage.favored
           ? t('course.favoredEnd', { end: advantage.favored, degrees: String(advantage.degrees) })
           : t('course.neutral')}</p> : startLineQuality === 'poor' ? <p role="status">{t('course.biasPoorGps')}</p> : null}
         <div className="course-gps-status" role="status">

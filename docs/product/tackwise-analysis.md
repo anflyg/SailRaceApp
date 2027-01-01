@@ -45,19 +45,15 @@ Analysis algorithms should evolve independently of the raw recording format so o
 
 A future geographic map should show the GPS track at its correct geographic position and **default to satellite imagery**, with an explicit option to turn the imagery off. Provide safe fallback when imagery is unavailable. Before choosing or integrating an engine or imagery provider, separately review geographic alignment and fit-to-track, access to Swedish coastal imagery, licensing and attribution, costs, dependencies, operational limits, and security/privacy/CRA/GDPR impacts. Requests for map tiles can disclose the displayed area and the user's IP address to a provider; approve the provider, data flows, relevant processing/transfer terms, notices and retention/caching rules first. The current schematic SVG remains in place until that work is approved.
 
-## Access and billing direction
+## Commercial access
 
-**TackWise Analysis Free** allows the first three successfully accepted cloud races on an account to be synchronized and analysed using the normal analysis experience.
+Free includes offline countdown, speed over ground and deliberate local race recording. Advanced instruments display PRO and suppress their values in speech and accessibility. Free users retain access to their owned race list, data export and deletion. New cloud uploads and advanced private analysis require active Pro access.
 
-After the third accepted cloud race, additional cloud analysis requires server-authorized access. Race recording in the phone may continue locally. When access is later activated, eligible locally retained races may be synchronized.
+Trial grants full Pro access for 30 days after explicit activation, once per account. The server controls expiry. The trial requires no payment method in TackWise and does not renew or convert into a subscription.
 
-Expired or revoked Pro access blocks acceptance of new cloud races but does not remove ownership access to previously accepted races or stored results. The normal initial analysis for a race that was successfully accepted may complete. Any later policy for optional re-analysis is separate.
+Pro is an annual auto-renewable App Store subscription. The approved Swedish launch price is SEK 349 per year, with SEK 399 per year planned as the regular price. The purchase screen uses the current localized StoreKit price. Any future price change or subscriber price preservation is configured separately in App Store Connect.
 
-The preferred initial consumer billing path is Apple StoreKit / App Store In-App Purchase, because paid access unlocks digital/cloud functionality associated with the iPhone app. Product definitions and prices remain open, App Store commercial terms can vary by region, and a future alternative or web-billing path is not ruled out; either requires a separate architecture and App Store-compliance review.
-
-The TackWise server, not a client, is authoritative for paid access. A later implementation must verify App Store transactions/subscription state server-side before granting or retaining `plan = pro` with `access_source = app_store`.
-
-Authorized beta/TestFlight participants may receive a server-controlled `plan = pro`, `access_source = beta` entitlement for unlimited cloud sync and analysis during a defined beta period. It requires a non-null future expiry, does not consume the free allowance, and may be revoked server-side before expiry. A client-supplied TestFlight/build flag is not authorization.
+Authorized beta and TestFlight participants receive full Pro access through the existing server-managed, expiring beta authorization. Beta access does not consume trial eligibility. Trial, App Store and beta access have independent lifecycles.
 
 ## Approved planned maneuver analysis — 2026-11-26
 

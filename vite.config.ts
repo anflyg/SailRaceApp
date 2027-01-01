@@ -15,10 +15,22 @@ const appVersion = process.env.VITE_APP_VERSION ?? readBuildSetting('MARKETING_V
 const buildNumber = process.env.VITE_BUILD_NUMBER ?? readBuildSetting('CURRENT_PROJECT_VERSION')
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react()],
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), {
+    name: 'apple-sandbox-build',
+    apply: 'build',
+    generateBundle() {
+      if (mode !== 'apple-sandbox') return
+      if (process.env.VITE_COMMERCIAL_API_ORIGIN !== 'https://sandbox-api.tackwise.se'
+        || process.env.VITE_COMMERCIAL_ACCESS_ENABLED !== 'true'
+        || process.env.VITE_COMMERCIAL_BILLING_ENABLED !== 'true') {
+        this.error('Apple Sandbox requires its exact commercial origin and billing flags.')
+      }
+      this.emitFile({ type: 'asset', fileName: 'apple-sandbox-build', source: 'https://sandbox-api.tackwise.se' })
+    },
+  }],
   define: {
     'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion),
     'import.meta.env.VITE_BUILD_NUMBER': JSON.stringify(buildNumber),
   },
-})
+}))

@@ -1,8 +1,19 @@
 # ADR-007: Deletion resurrection fencing
 
-**Status:** PROPOSED — NOT ACCEPTED.
+**Status:** Normal path approved for implementation. Live rollout remains subject to the verification register and separate owner authorization.
 
 **Date:** 2026-10-17
+
+## Owner approved normal path
+
+This section supersedes earlier delivery and open design notes where they conflict. ADR-006 still governs scope and completion. Use the existing owner request, closed admission gates, leased jobs and guarded R2 processor. A trusted operator runs one account at a time using the existing database and R2 credentials. The normal path needs no new service or admin UI.
+
+The processor settles each registered raw and derived key with its existing conditional seal, verified DELETE and absence checks. The finalizer rechecks ownership, the current lease and complete object evidence under the gate locks before erasing race rows, analysis rows, reservations and detailed object evidence. The account transaction checks all race units again, removes account and subscription data, then removes Auth as its final personal data operation. Completion commits with Auth removal. Missing ownership, unregistered legacy writers, uncertain provider operations and exhausted retries go to manual operator recovery with the gates and affected references preserved.
+
+Keep closed gates and the minimal account completion receipt while a relevant old token, write or backup can still affect the account. These records are restricted pseudonymous data. Review retention against actual token and backup lifetimes before approving pruning. Restores stay quarantined with all writers, consumers and user access disabled. Reconcile against the current deletion receipts and closed gates outside the restored snapshot, reapply closures and remove restored deleted data before reconnecting. A restore that cannot establish this inventory stays offline.
+
+A focused disposable account drill verifies the implemented normal path together with a separate control account. Existing valid evidence can support unchanged controls. Provider fencing and writer exclusion still need evidence for the specific deployment used for the drill. This architecture approval permits implementation and local testing. Live deployment and deletion require separate authorization.
+
 
 ## Problem, scope and proof obligation
 

@@ -1,5 +1,6 @@
 // Synthetic positions only. Exercise chronological GPS ingestion and the rendered Sailing dashboard.
 import assert from 'node:assert/strict'
+import { writeFile } from 'node:fs/promises'
 import { createServer } from 'vite'
 import { chromium, webkit } from 'playwright'
 
@@ -26,7 +27,7 @@ try {
     const wind = { headingDegrees: 0, selectedHeadingDegrees: 0, selectedHeadingSource: 'back-vector-row', qualityModel: 'core-motion-v1', sampleCount: 40, referenceFrame: 'true-north', quality: 'good', accuracyDegrees: 2, spreadDegrees: 1 }
     const course = { points: { startA: null, startB: null, kryss1: null, lans1: null }, windHeadingDegrees: 0, windMeasurement: wind }
     const realNow = Date.now
-    let now = Date.now()
+    let now = Date.parse('2026-01-01T12:00:00Z')
     Date.now = () => now
     let positionCallback
     let filtered
@@ -46,13 +47,14 @@ try {
       return text === '--' ? null : Number(text.replace(',', '.'))
     }
     const output = () => ({ cog: filtered.fusedCourseDegrees, sampleCount: filtered.sampleCount,
-      timestamp: filtered.presentationTimestamp, speed: number('.speed-with-attitude .metric-value'), vmg: number('.velocity-made-good .metric-value') })
+      timestamp: filtered.presentationTimestamp, hdg: document.querySelector('[aria-label="Heading"] .metric-value')?.textContent ?? null,
+      speed: number('.speed-with-attitude .metric-value'), vmg: number('.velocity-made-good .metric-value') })
     const scenarios = []
-    for (const knots of [1, 1.5, 2.6, 5]) {
-      for (const name of ['steady', 'negative', 'missing COG', 'correlated noise', 'tack', 'gybe', 'gradual turn', 'GPS gap', 'stale speed', 'stationary', 'accel/decel']) {
+    for (const knots of [1, 1.5, 2.5, 2.6, 4, 5, 6]) {
+      for (const name of ['steady', 'negative', 'missing COG', 'correlated noise', 'tack', 'gybe', 'gradual turn', 'GPS gap', 'stale speed', 'stationary', 'accel/decel', 'repeated tacks', 'repeated gybes']) {
         positionCallback = null
         const key = `${knots} ${name}`
-        const initialCourse = name === 'negative' ? 180 : name === 'gybe' ? 135 : 45
+        const initialCourse = name === 'negative' ? 180 : name === 'gybe' || name === 'repeated gybes' ? 135 : 45
         const profile = name === 'accel/decel' ? [{ elapsedTimeSeconds: 0, speedKnots: 0 }, { elapsedTimeSeconds: 15, speedKnots: knots }, { elapsedTimeSeconds: 39, speedKnots: knots }, { elapsedTimeSeconds: 52, speedKnots: 0 }] : undefined
         const simulator = createSailingSimulator({ origin: { latitude: 0, longitude: 0 }, courseDegrees: initialCourse, accuracyMeters: 3,
           startTimestamp: now, ...(profile ? { speedProfile: profile } : { targetSpeedKnots: knots }) })
@@ -64,6 +66,8 @@ try {
         for (let second = 1; second <= 85; second++) {
           if (second >= 32 && name === 'tack') simulator.setCommandedCourseDegrees(330)
           if (second >= 32 && name === 'gybe') simulator.setCommandedCourseDegrees(225)
+          if (second >= 32 && name === 'repeated tacks') simulator.setCommandedCourseDegrees(Math.floor((second - 32) / 13) % 2 === 0 ? 315 : 45)
+          if (second >= 32 && name === 'repeated gybes') simulator.setCommandedCourseDegrees(Math.floor((second - 32) / 13) % 2 === 0 ? 225 : 135)
           if (second >= 32 && name === 'gradual turn') simulator.setCommandedCourseDegrees(45 - Math.min(75, (second - 31) * 5))
           const sample = simulator.step()
           now = sample.timestamp
@@ -136,6 +140,9 @@ try {
     if (isManeuver && knots >= 1.5) assert(recovery && recovery.second - end <= 25, `${key}: failed to recover`)
     if (isManeuver) assert(samples.filter(sample => sample.second >= end + 2 && sample.vmg !== null).every(sample => angularError(sample.cog, sample.truthCourse) <= 25), `${key}: stale course after maneuver`)
     console.log(JSON.stringify({ knots, name, available: available.length, measured: steady.length, recoverySeconds: recovery ? recovery.second - end : null }))
+  }
+  if (process.env.TACKWISE_SAILING_TRACE) {
+    await writeFile(process.env.TACKWISE_SAILING_TRACE, JSON.stringify(results.scenarios))
   }
   console.log('Chronological batch accounting and rendered Sailing VMG/SOG passed')
 

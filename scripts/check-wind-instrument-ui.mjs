@@ -1,5 +1,6 @@
 // Exercise the shared instrument hook across view changes using synthetic samples.
 import assert from 'node:assert/strict'
+import { writeFile } from 'node:fs/promises'
 import { createServer } from 'vite'
 import { chromium } from 'playwright'
 
@@ -66,6 +67,25 @@ try {
   await update({ gun: null })
   await tick()
   assert.equal((await output()).referenced, false, 'ending the race stops updates')
+  const trace = []
+  for (const [tack, heading] of [['starboard', 135], ['port', 225]]) {
+    for (const shift of [-30, -20, -15, -10, 10, 15, 20, 30]) {
+      for (const duration of [4, 40]) {
+        await update({ raceId: `${tack}-${shift}-${duration}`, gun: await page.evaluate(() => Date.now()), heading })
+        for (let second = 0; second < 38; second++) await tick()
+        assert.equal((await output()).referenced, true, 'each synthetic leg must establish its own reference')
+        const samples = []
+        for (let second = 1; second <= duration + 5; second++) {
+          await page.clock.runFor(1000)
+          await update({ heading: second <= duration ? heading + shift : heading })
+          await page.waitForTimeout(1)
+          samples.push({ second, ...await output() })
+        }
+        trace.push({ tack, shift, duration, samples })
+      }
+    }
+  }
+  if (process.env.TACKWISE_WIND_TRACE) await writeFile(process.env.TACKWISE_WIND_TRACE, JSON.stringify(trace))
   console.log('Wind instrument cross-view and remeasurement checks passed')
 } finally {
   await browser?.close()

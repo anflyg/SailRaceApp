@@ -9,8 +9,8 @@ export const localKey = (localRaceId: string) => digest(strToU8(localRaceId))
 const statuses = ['recorded_local','queued','syncing','blocked_entitlement','invalid','accepted']
 const steps = ['issue','create','artifact','prepare','content','finalize','done']
 /** Namespace separates synthetic receipts from real cloud state permanently. */
-export function createSyncStore(files: PrivateFiles, mode: 'mock' | 'worker'): SyncStore {
-  const path = async(id: string, kind: string) => `${mode}-${await localKey(id)}-${kind}`
+export function createSyncStore(files: PrivateFiles, mode: 'mock' | 'worker', namespace: 'apple-sandbox' | typeof mode = mode): SyncStore {
+  const path = async(id: string, kind: string) => `${namespace}-${await localKey(id)}-${kind}`
   async function read(key: string, max: number): Promise<unknown | null> {
     try { const text = await files.read(key); if (text === null) return null
       if (text.length > max) throw new Error(); return JSON.parse(text)

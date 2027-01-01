@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from '../i18n/LanguageContext'
+import { nativeAccountDeletion } from '../services/auth/accountDeletion'
 import { accountSession } from '../services/auth/native'
 import type { AccountSession, AccountSnapshot } from '../services/auth/types'
 import './AccountPanel.css'
@@ -11,6 +12,8 @@ export function AccountPanel({ session: injected }: { session?: AccountSession |
   const { t } = useTranslation()
   const session = useMemo(() => injected === undefined ? accountSession() : injected, [injected])
   const state = useSyncExternalStore(session?.subscribe ?? noSubscribe, session?.snapshot ?? unavailableSnapshot, session?.snapshot ?? unavailableSnapshot)
+  const requestDeletion = useMemo(nativeAccountDeletion, [])
+  const [deleting, setDeleting] = useState(false)
   const [logoutFailed, setLogoutFailed] = useState(false)
   useEffect(() => {
     if (!session) return
@@ -26,13 +29,58 @@ export function AccountPanel({ session: injected }: { session?: AccountSession |
     : state.status === 'offline' ? t('account.offline')
     : state.error === 'storage_unavailable' ? t('account.storage') : state.error && state.error !== 'cancelled' ? t('account.error') : t('account.signedOut')
   return <section className="account-panel" aria-labelledby="account-heading">
-    <h2 className="setup-section-heading" id="account-heading">{t('account.title')}</h2>
+    <h2 className="setup-section-heading" id="account-heading">{t(state.ownerId ? 'account.settingsTitle' : 'account.title')}</h2>
     {!state.ownerId && <button className="account-sign-in" type="button" disabled={!session || busy || logoutFailed}
       onClick={() => { void session?.signIn().catch(() => {}) }}> {t('account.signIn')}</button>}
     <p className="account-status" role="status">{label}</p>
-    {session && (state.ownerId || canRetryLogout) && <button className="account-sign-out" type="button" disabled={busy} onClick={() => {
+    {session && (state.ownerId || canRetryLogout) && <button className="account-sign-out" type="button" disabled={busy || deleting} onClick={() => {
       void session.logout().then(() => setLogoutFailed(false)).catch(() => setLogoutFailed(true))
     }}>{t('account.signOut')}</button>}
+    {session && state.ownerId && requestDeletion &&
+      <DeleteAccount key={state.ownerId} session={session} ownerId={state.ownerId}
+        disabled={state.status !== 'signed_in'} onBusy={setDeleting} requestDeletion={requestDeletion} />}
     {logoutFailed && <p role="alert">{t('account.logoutError')}</p>}
   </section>
+}
+
+export function DeleteAccount({ session, ownerId, disabled, onBusy, requestDeletion }: {
+  session: AccountSession
+  ownerId: string
+  disabled: boolean
+  onBusy: (busy: boolean) => void
+  requestDeletion: NonNullable<ReturnType<typeof nativeAccountDeletion>>
+}) {
+  const { t } = useTranslation()
+  const [phase, setPhase] = useState<'idle' | 'confirm' | 'sending' | 'pending' | 'unknown'>('idle')
+  const inFlight = useRef(false)
+  const confirm = async () => {
+    if (disabled || inFlight.current || phase !== 'confirm' || session.snapshot().ownerId !== ownerId) return
+    inFlight.current = true
+    onBusy(true)
+    setPhase('sending')
+    try {
+      await requestDeletion(session, ownerId)
+      setPhase('pending')
+    } catch {
+      setPhase('unknown')
+    } finally {
+      inFlight.current = false
+      onBusy(false)
+    }
+  }
+
+  return <div className="account-deletion">
+    {(phase === 'idle' || phase === 'unknown') &&
+      <button className="account-sign-out account-delete" type="button" disabled={disabled}
+        onClick={() => setPhase('confirm')}>{t(phase === 'idle' ? 'account.delete' : 'account.deleteRetry')}</button>}
+    {phase === 'confirm' && <div role="group" aria-labelledby="account-deletion-warning">
+      <p id="account-deletion-warning">{t('account.deleteWarning')}</p>
+      <button className="account-sign-out account-delete" type="button" disabled={disabled}
+        onClick={() => void confirm()}>{t('account.deleteConfirm')}</button>
+      <button className="account-sign-out" type="button" onClick={() => setPhase('idle')}>{t('account.deleteCancel')}</button>
+    </div>}
+    {phase === 'sending' && <p role="status">{t('account.deleteSending')}</p>}
+    {phase === 'pending' && <p role="status">{t('account.deletePending')}</p>}
+    {phase === 'unknown' && <p role="alert">{t('account.deleteUnknown')}</p>}
+  </div>
 }

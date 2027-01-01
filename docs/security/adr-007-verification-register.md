@@ -108,3 +108,21 @@ This does not close TW-D5-006, TW-D5-010 or ADR-007 deletion/restore gates, nor 
 | TW-M6-ALPHA-001 | Cloudflare agent reported temporary backend detail gate and server-only alpha Secret deployed, and Pages detail build successful for the owner test. | **PARTIAL (operator-reported temporary enablement; rollback not verified)** | Operator-reported Cloudflare configuration and deployment 2026-11-04; no Secret or UUID recorded | Verify rollback after original 20-minute test window, or obtain and record a new explicitly approved bounded internal alpha policy first. Does not accept ADR-007 or grant public rollout. |
 
 The functional M6 milestone does not advance TW-D5-006/010 for **new** post-deployment uploads/Queue executions, nor TW-D5-017–022 for cross-store deletion, retention, backup/restore or ADR-007 acceptance. Do not re-run completed metadata and synthetic CPU checks without a relevant change.
+
+## Commercial access candidate
+
+TW-D5-005 and TW-D5-006 remain pending for the commercial cutover. A disposable local PostgreSQL run applied the forward migrations and verified an idempotent 30-day trial, subscription precedence, and fallback to Trial after revocation. This did not exercise deployed upload, fencing, queue processing, ownership export or deletion. Recheck the affected upload path in an isolated account before enabling commercial enforcement.
+
+### Owner data follow-up
+
+TW-D5-017–022 remain pending for the complete deletion workflow. The draft export checks owner and open admission gates before and after a bounded digest-verified read. The draft deletion endpoints only enqueue through existing gate-closing RPCs on the isolated configured host. Existing fenced object-processing evidence applies to local models and SQL. No provider deletion, relational erasure, Auth erasure or restore verification follows from request acceptance.
+
+The restricted PostgreSQL 17 installer fixture exercised export after Trial expiry, denial for another account, the owner’s race deletion request, the resulting export denial, and account admission closure. The provider deletion engine still requires a full isolated Auth/R2 run with approved credentials before release.
+
+### Commercial account-deletion request follow-up
+
+SailRaceApp #90 and tackwise-api #60 reuse the isolated, authenticated request and existing account closure transaction. Focused Worker fixtures cover unauthenticated and cross-target rejection, owner-only RPC dispatch, duplicate acknowledgment and exhausted-job handling. Focused object-processor fixtures cover recovery. The PostgreSQL suites could not start disposable clusters due to the host shared-memory limit. This evidence supplements TW-D5-005, TW-D5-017 and TW-D5-019 at the client/Worker and model boundaries. It does not settle provider outcomes, cross-store completion, retained integrity state, safe restore or production qualification (TW-D5-018–022).
+
+### Owner approved account erasure path
+
+TW-D5-017 and TW-D5-019 now have focused local SQL and modeled R2 evidence for account completion after both fenced objects resolve. The test verifies early refusal, runtime role denial, Auth removal last, preservation of a second account and continued closed admission. TW-D5-018 and TW-D5-020–022 still require the applicable provider, retention and restore evidence for rollout. See [tackwise-api #60](https://github.com/anflyg/tackwise-api/pull/60).

@@ -1,6 +1,7 @@
 // Local browser-test fixture only; never imported by a shipped entry point.
 import { createRoot } from 'react-dom/client'
 import { LanguageProvider } from '../src/i18n/LanguageContext'
+import { SyntheticSyncDemo } from '../src/components/SyntheticSyncDemo'
 import { RaceLibrary } from '../src/components/RaceLibrary'
 import { createRace, getRace } from '../src/services/raceStorage'
 import type { AccountSession, AccountSnapshot } from '../src/services/auth/types'
@@ -11,6 +12,17 @@ import { syntheticRace } from '../src/services/sync/syntheticRace'
 import { createSyncStore } from '../src/services/sync/storage'
 import { unbase64 } from '../src/services/sync/artifact'
 import type { WireRequest } from '../src/services/sync/types'
+
+export function mountSyntheticSyncFixture() {
+  const container = document.createElement('div')
+  container.id = 'synthetic-sync-fixture'
+  document.body.append(container)
+  createRoot(container).render(
+    <LanguageProvider language="sv" setLanguage={() => {}}>
+      <SyntheticSyncDemo />
+    </LanguageProvider>,
+  )
+}
 
 export function mountRecordedSyncFixture() {
   const race = createRace({ ...syntheticRace, name: 'Local fixture to upload' })

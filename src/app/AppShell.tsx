@@ -1,3 +1,5 @@
+import { useCommercialAccess } from '../hooks/useCommercialAccess'
+import { CommercialDialog, CommercialSettings } from '../components/CommercialAccess'
 import { Capacitor } from '@capacitor/core'
 import { updateSailingSpeed, type SailingSpeedState } from '../features/race/sailingSpeed'
 import { currentVmg } from '../features/race/vmgDisplay'
@@ -187,6 +189,12 @@ export function AppShell() {
   const [endRaceDialogOpen, setEndRaceDialogOpen] = useState(false)
   const [timerResetVersion, setTimerResetVersion] = useState(0)
   const [activeRaceId, setActiveRaceId] = useState<string | null>(() => getActiveRaceId())
+  const commercialEnabled = import.meta.env.VITE_COMMERCIAL_ACCESS_ENABLED === 'true'
+    && !manualMode.enabled && !simulationMode.enabled && Capacitor.getPlatform() === 'ios'
+  const commercial = useCommercialAccess(commercialEnabled, activeRaceId)
+  const [commercialOpen, setCommercialOpen] = useState(false)
+  const openCommercial = () => { commercial.loadPrice(); setCommercialOpen(true) }
+  const upgrade = commercial.locked ? openCommercial : undefined
   const [activeRaceReference, setActiveRaceReference] = useState<Pick<Race, 'id' | 'course' | 'windMeasurement'> | null>(() => {
     const id = getActiveRaceId()
     return raceReference(id ? getRace(id) : null)
@@ -557,6 +565,8 @@ export function AppShell() {
   const activeViewContent = {
     setup: (
       <SetupView
+        subscription={commercialEnabled ? <CommercialSettings access={commercial} onOpen={openCommercial} /> : undefined}
+        onUpgrade={upgrade}
         advisoryStartEnabled={advisoryStartEnabled}
         onAdvisoryStartChange={setAdvisoryStartEnabled}
         speechSettings={speechSettings}
@@ -578,6 +588,7 @@ export function AppShell() {
     ),
     course: (
       <CourseSetupView
+        onUpgrade={upgrade}
         course={course}
         gps={liveGps}
         onToggleCoursePoint={toggleCoursePoint}
@@ -589,6 +600,7 @@ export function AppShell() {
     ),
     timer: (
       <StartTimerView
+        onUpgrade={upgrade}
         advisoryStartEnabled={advisoryStartEnabled}
         spokenCountdown={speechSettings.countdown}
         key={timerResetVersion}
@@ -613,6 +625,7 @@ export function AppShell() {
     ),
     race: (
       <RaceDashboardView
+        onUpgrade={upgrade}
         speechSettings={speechSettings}
         windShiftDegreesPerDot={windShiftDegreesPerDot}
         course={course}
@@ -653,6 +666,7 @@ export function AppShell() {
       {recoveryPending && !endRaceDialogOpen ? <RaceRecoveryDialog
         onContinue={() => { raceVmg.invalidate(); const race = activeRaceId ? getRace(activeRaceId) : null; if (race) { skipRestoredCourseSync.current = true; setCourse(restoreCourse(race)); setActiveRaceReference(raceReference(race)); setStartGunTimeMs(race.startGunTime ? Date.parse(race.startGunTime) : null) }; pausePlannedStart(); recoveryResumedAtRef.current = Date.now(); setRecoveryPending(false) }}
         onEnd={() => setEndRaceDialogOpen(true)} /> : null}
+      {commercialOpen ? <CommercialDialog access={commercial} onClose={() => setCommercialOpen(false)} /> : null}
       {endRaceDialogOpen ? <EndRaceDialog onCancel={() => setEndRaceDialogOpen(false)} onConfirm={handleStopRecording} /> : null}
     </div>
     </LanguageProvider>
