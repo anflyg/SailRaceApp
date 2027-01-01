@@ -43,3 +43,7 @@ The iPhone exposes a signed-in Account action for deletion in explicitly configu
 The Worker verifies the owner and reuses the service-only ADR-006 request. The transaction closes account admission and records the job together. Retries reuse it without reopening admission, resetting attempts or overriding a recovery state. Closing the gate rejects new covered upload work, while already-dispatched writes remain subject to ADR-007 fencing. The client keeps the session available for retries until the existing Auth lifecycle invalidates it. No billing action is performed by this workflow.
 
 The completion boundary remains ADR-006: enumerate owned races and pending uploads, resolve fenced raw and derived objects, remove covered relational and analysis state, then remove Auth after nothing relies on its ownership references. Preserve references on uncertain provider outcomes and escalate exhausted jobs. Review lawful retention, backups and recovery before completing the D6 drill or enabling production.
+
+## Retention after subscription expiry
+
+Previously uploaded race data is retained for at least three months after subscription expiry unless the user deletes it. TackWise may delete it thereafter. Longer retention requires a documented purpose and review under GDPR storage limitation. This decision does not require automatic expiry-based deletion; user deletion remains governed by ADR-006.

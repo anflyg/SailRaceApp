@@ -15,8 +15,12 @@
 
 ### Active account
 
-- Race metadata, raw telemetry and analysis results: retained until the user deletes the race/account or another documented product rule applies.
+- Race metadata, raw telemetry and analysis results are retained while needed for the service, subject to user deletion and documented retention rules.
 - Entitlement data: retained as required to operate the account/licence.
+
+### After subscription expiry
+
+After the subscription expires, previously uploaded race data is retained for at least three months, unless the user deletes it. After this period, TackWise reserves the right to delete this data. Longer retention is permitted only with a documented purpose and review consistent with GDPR storage limitation. This decision does not require automatic deletion after expiry. User-requested race or account deletion follows ADR-006 and its release gates.
 
 ### Prepared but unaccepted race uploads
 
