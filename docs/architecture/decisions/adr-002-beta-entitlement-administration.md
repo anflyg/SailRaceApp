@@ -6,7 +6,7 @@
 
 ## Context
 
-ADR-001 establishes a server-controlled, UUID-scoped, explicitly expiring and revocable beta allowlist. It also requires least privilege and durable, minimized audit evidence. The initial API deliberately has no privileged administration endpoint or operator-authentication mechanism, so an implementation cannot safely infer either one from an end-user session, TestFlight state, or a client build claim.
+ADR-001 establishes a server-controlled, UUID-scoped and revocable beta allowlist. For the approved TestFlight programme, grants use the fixed administrative expiry 2050-01-01; they are not intended to require periodic renewal. It also requires least privilege and durable, minimized audit evidence. The initial API deliberately has no privileged administration endpoint or operator-authentication mechanism, so an implementation cannot safely infer either one from an end-user session, TestFlight state, or a client build claim.
 
 ## Decision
 
@@ -20,7 +20,7 @@ The operator tooling requires an explicitly supplied server-side operator creden
 
 The tooling invokes a narrowly scoped server-side/database operation rather than allowing arbitrary writes to `entitlements`. It accepts only an explicit Supabase user UUID and the following operations:
 
-- **Grant:** requires an explicit future `valid_until`; sets `plan = pro`, `access_source = beta`, and `status = active`; preserves `free_races_used`.
+- **Grant:** requires an explicit future `valid_until`; for approved TestFlight testers use `2050-01-01T00:00:00Z`; sets `plan = pro`, `access_source = beta`, and `status = active`; preserves `free_races_used`.
 - **Revoke:** applies only to an existing beta entitlement; sets `status = revoked`; preserves `plan = pro`, `access_source = beta`, `valid_until`, and `free_races_used`.
 
 The operation must inspect the current entitlement before changing it and reject attempts to overwrite or repurpose `access_source = app_store`. It must validate UUID and timestamp inputs, require a non-null future expiry for grants, and retain revocation as state rather than deleting entitlement history. It must not accept normal end-user authorization, client/TestFlight/build flags, Apple identity data, or receipt presence as authority.
@@ -50,7 +50,7 @@ The administration mechanism and its audit evidence are part of TackWise securit
 
 ## Consequences
 
-- Beta access stays server-controlled, time-bounded, revocable, UUID-scoped, and independent of client/TestFlight/build claims.
+- Beta access stays server-controlled, UUID-scoped and revocable. Approved TestFlight testers receive a long-lived grant through 2050-01-01; access is not automatically synchronized with Apple's tester list.
 - The free-race counter remains untouched by beta administration; beta access does not consume it.
 - Initial administration has no public HTTP attack surface, but trusted operator execution and credentials become a privileged trust boundary.
 - The implementation needs a reviewed narrow mutation operation, server-only audit storage, privilege/RLS design, input/error/logging controls, and grant/revoke/negative-path tests before release.
@@ -59,3 +59,10 @@ The administration mechanism and its audit evidence are part of TackWise securit
 ## Implementation decisions still required
 
 Before implementation, select and review the concrete operator credential source, lifecycle, rotation and execution environment; the audit-record schema and its retention/access-control design; and the database transaction/privilege model that makes audit evidence and a permitted mutation atomic where practical. These choices must preserve the no-client-write boundary and avoid service-role credentials outside trusted operator/server execution.
+
+
+## Approved TestFlight tester operating policy (2027-01-01)
+
+The owner approves a simple manual process: every person approved and added to the App Store Connect TestFlight tester list is also granted a TackWise Beta entitlement against their existing Supabase user UUID, with `valid_until = 2050-01-01T00:00:00Z`. This is the administrative long-lived expiry, not a claim that Apple/TestFlight membership is automatically detected by the app or backend.
+
+When a tester is removed from the TestFlight list, the operator must separately revoke that person's TackWise Beta entitlement using the existing audited beta-revoke operation. The owner accepts that Beta also works in a public App Store installation while the account's Beta grant remains active. Existing entitlement priority, paid subscription state, original Trial dates, free-race counters and the 30-day offline grant cap remain unchanged. No new API, Apple integration, infrastructure or schema is introduced by this policy.
