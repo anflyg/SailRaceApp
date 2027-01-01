@@ -297,6 +297,8 @@ export function StartTimerView({
     countdownSeconds: seconds,
   }, gps, startMotion)
   const isTimerRunning = status === 'running'
+  const generalStatus = startMetrics.status === 'gps_missing' || startMetrics.status === 'gps_unreliable' || startMetrics.status === 'line_missing' || startMetrics.status === 'line_unreliable'
+  const visibleStatus = !onUpgrade || generalStatus ? startMetrics.status : null
 
   return (
     <section className={`view-section timer-view ${isTimerRunning ? 'timer-running-layout' : 'timer-paused-layout'}`}>
@@ -330,11 +332,11 @@ export function StartTimerView({
             <span>GPS</span>
             <strong>{formatGpsLabel(gps)}</strong>
           </div>
-          {!onUpgrade && advisoryStartEnabled && (startMetrics.approximate || startMetrics.status) ? (
+          {advisoryStartEnabled && ((!onUpgrade && startMetrics.approximate) || visibleStatus) ? (
             <p className="start-status" role="status">
-              {startMetrics.approximate ? t('start.approximate') : null}
-              {startMetrics.approximate && startMetrics.status ? ' · ' : null}
-              {startMetrics.status ? t((`start.status.${startMetrics.status}`) as TranslationKey) : null}
+              {!onUpgrade && startMetrics.approximate ? t('start.approximate') : null}
+              {!onUpgrade && startMetrics.approximate && visibleStatus ? ' · ' : null}
+              {visibleStatus ? t((`start.status.${visibleStatus}`) as TranslationKey) : null}
             </p>
           ) : null}
         </div>

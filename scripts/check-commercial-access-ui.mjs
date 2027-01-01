@@ -41,6 +41,7 @@ try {
     const { default: { createRoot } } = await import('/node_modules/.vite/deps/react-dom_client.js')
     const { useCommercialAccess } = await import('/src/hooks/useCommercialAccess.ts')
     const { RaceDashboardView } = await import('/src/features/race/RaceDashboardView.tsx')
+    const { CourseSetupView } = await import('/src/features/course/CourseSetupView.tsx')
     const { LanguageProvider } = await import('/src/i18n/LanguageContext.tsx')
     const { CommercialSettings, CommercialDialog } = await import('/src/components/CommercialAccess.tsx')
     const owner = '10000000-0000-4000-8000-000000000001'
@@ -78,6 +79,11 @@ try {
         React.createElement(RaceDashboardView, { course, gps, displayedSpeedKnots: 4,
           heading: { degrees: 42, timestamp: Date.now() }, compassDisplayMode: 'normal', laylineAlphaDegrees: 90,
           onUpgrade: access.locked ? () => {} : undefined }),
+        React.createElement(CourseSetupView, { course: { ...course, points: { ...course.points,
+          startA: { latitude: 0, longitude: 0, quality: 'good' },
+          startB: { latitude: 0, longitude: 0.001, quality: 'poor' } } }, gps,
+          onUpgrade: access.locked ? () => {} : undefined, onToggleCoursePoint() {},
+          onWindHeadingChange() {}, onWindMeasurement() {}, onClearCourse() {}, gpsStatusMessage: null }),
         React.createElement(CommercialSettings, { access, onOpen() {} }),
         window.commercialFixture.showDialog ? React.createElement(CommercialDialog, { access, onClose() {} }) : null,
       )
@@ -89,6 +95,9 @@ try {
     await page.locator(`#commercial-test output[data-access="${source}"][data-locked="${locked}"]`).waitFor({ state: 'attached', timeout: 5000 })
     assert.equal(await page.locator('#commercial-test .speed-with-attitude .metric-value').textContent(), '4,0')
     assert.equal(await page.getByLabel('Heading', { exact: true }).locator('.metric-value').textContent(), locked ? 'PRO' : '042°')
+    assert.equal(await page.locator('.course-view').getByText('Start advantage withheld: poor GPS endpoints. Recapture A/B with better GPS.').count(), 1)
+    assert.equal(await page.locator('.course-view').getByText('Tap A/B when the bow is at the mark.', { exact: false }).count(), 0)
+    assert.equal(await page.locator('.course-view .start-advantage button').count(), locked ? 1 : 0)
   }
   await verify('free', true)
   if (process.env.TACKWISE_SCREENSHOTS) {
