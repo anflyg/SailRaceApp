@@ -30,6 +30,8 @@ The bottom of Settings shows a subtle **About TackWise** section after account c
 
 ## Start
 
+When the advisory Start setting is enabled, Free users retain GPS and start-line reliability explanations. TTL/BURN values and calculation-specific statuses require Pro access. Course retains poor endpoint recapture guidance.
+
 The app provides a sailing countdown timer. The original concept supports 5, 4, 3, 2 and 1 minute presets, tap to start/pause and long press to reset. Current implementation details take precedence where already established.
 
 Starting a countdown starts recording. Before the start gun, pausing, resetting or selecting a new countdown retains the same recording; resuming or restarting schedules a fresh start gun. After the gun, resuming the same countdown keeps the current recording, while starting a new countdown closes it and starts a new race. The End race confirmation must never pause the countdown or recording while open, including across the start gun and automatic view changes. Confirming End race in Start, Sailing or Analysis stops and resets the timer to the selected minutes, invalidates the countdown and saves the recording. Ending before the gun leaves the saved attempt without a start-gun time. Cancelling confirmation leaves timer and recording unchanged. Start shows the End race control whenever a recording is active, without a recording-status text.
