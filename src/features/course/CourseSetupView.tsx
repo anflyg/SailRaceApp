@@ -162,11 +162,11 @@ export function CourseSetupView({
       </div>
 
       <div className="course-footer">
-        <p className="course-status">{t('course.bowCapture')}</p>
         {onUpgrade ? <p className="start-advantage">{t('course.advantage')}: <ProValue onClick={onUpgrade} /></p>
           : advantage ? <p className="start-advantage">{t('course.advantage')}: {advantage.favored
           ? t('course.favoredEnd', { end: advantage.favored, degrees: String(advantage.degrees) })
-          : t('course.neutral')}</p> : startLineQuality === 'poor' ? <p role="status">{t('course.biasPoorGps')}</p> : null}
+          : t('course.neutral')}</p> : null}
+        {startLineQuality === 'poor' ? <p role="status">{t('course.biasPoorGps')}</p> : null}
         <div className="course-gps-status" role="status">
           <span>{gpsStatus.isGood ? gpsStatus.label : 'GPS —'}</span>
           {gpsStatus.status ? <span>{gpsStatus.status === 'missing' ? t('status.gpsUnavailable') : t('status.gpsUnreliable')}</span> : null}

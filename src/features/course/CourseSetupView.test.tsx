@@ -18,10 +18,10 @@ function measurement(overrides: Partial<WindHeadingMeasurementResult> = {}): Win
   }
 }
 
-function renderCourse(course: CourseState, language: 'sv' | 'en' = 'sv') {
+function renderCourse(course: CourseState, language: 'sv' | 'en' = 'sv', locked = false) {
   return renderToStaticMarkup(
     <LanguageProvider language={language} setLanguage={() => {}}>
-      <CourseSetupView course={course} gps={gps} onToggleCoursePoint={() => {}}
+      <CourseSetupView onUpgrade={locked ? () => {} : undefined} course={course} gps={gps} onToggleCoursePoint={() => {}}
         onWindHeadingChange={() => {}} onWindMeasurement={() => {}}
         onClearCourse={() => {}} gpsStatusMessage={null} />
     </LanguageProvider>,
@@ -139,11 +139,11 @@ describe('Course start advantage', () => {
     startA: { latitude: 0, longitude: 0, quality: 'good' },
     startB: { latitude: Math.sin(Math.PI / 30) / 1113.2, longitude: Math.cos(Math.PI / 30) / 1113.2, quality: 'good' } },
     windHeadingDegrees: 0, windMeasurement: measurement({ headingDegrees: 0, selectedHeadingDegrees: 0 }) }
-  it('shows original approved Course wind bias and bow-at-mark guidance', () => {
+  it('shows approved Course wind bias without the removed bow capture paragraph', () => {
     expect(renderCourse(course)).toContain('B-änden gynnad, 6°')
     expect(renderCourse(course, 'en')).toContain('B end favored, 6°')
-    expect(renderCourse(course, 'en')).toContain('when the bow is at the mark')
-    expect(renderCourse(course, 'en')).toContain('Changing distance leaves saved points unchanged')
+    expect(renderCourse(course, 'en')).not.toContain('when the bow is at the mark')
+    expect(renderCourse(course, 'sv')).not.toContain('Tryck A/B när fören är vid märket')
     expect(renderCourse({ ...course, windHeadingDegrees: 180, windMeasurement: measurement({ headingDegrees: 180, selectedHeadingDegrees: 180 }) })).toContain('A-änden gynnad, 6°')
   })
   it('withholds rejected wind and warns for poor endpoints', () => {
@@ -152,4 +152,17 @@ describe('Course start advantage', () => {
     expect(renderCourse(poor, 'en')).toContain('poor GPS endpoints')
     expect(renderCourse(poor)).not.toContain('class="start-advantage"')
   })
+  it.each(['sv', 'en'] as const)('shows poor GPS guidance regardless of the Pro lock in %s', language => {
+    const poor = { ...course, points: { ...course.points, startB: { ...course.points.startB!, quality: 'poor' as const } } }
+    const guidance = language === 'sv' ? 'Fånga A/B igen med bättre GPS' : 'Recapture A/B with better GPS'
+    for (const locked of [false, true]) {
+      const html = renderCourse(poor, language, locked)
+      expect(html).toContain(guidance)
+      expect(html.includes('>PRO</button>')).toBe(locked)
+      expect(html).not.toContain(language === 'sv' ? 'Tryck A/B när fören är vid märket' : 'when the bow is at the mark')
+      expect(renderCourse(course, language, locked)).not.toContain(guidance)
+      expect(renderCourse(emptyCourse, language, locked)).not.toContain(guidance)
+    }
+  })
+
 })
