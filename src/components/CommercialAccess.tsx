@@ -14,15 +14,17 @@ export function CommercialSettings({ access, onOpen }: { access: Access; onOpen:
     ? { free: 'Free', trial: 'Provperiod', beta: 'TestFlight / Beta', app_store: 'Pro' }
     : { free: 'Free', trial: 'Trial', beta: 'TestFlight / Beta', app_store: 'Pro' }
   return <section className="settings-card" aria-labelledby="subscription-heading">
-    <h2 className="settings-card-heading" id="subscription-heading">{language === 'sv' ? 'Prenumeration' : 'Subscription'}</h2>
-    <p>{labels[access.source]}</p>
-    {access.expiry && <p>{language === 'sv' ? 'Åtkomst till' : 'Access through'}{' '}
-      {new Date(access.expiry).toLocaleDateString(language)}
-    </p>}
-    {access.billingEnabled && access.source === 'app_store' && <button type="button" disabled={access.busy} onClick={() => access.billing('manage')}>
+    <h2 className="settings-card-heading" id="subscription-heading"><svg className="settings-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg> {language === 'sv' ? 'Prenumeration' : 'Subscription'}</h2>
+    <div className="settings-subscription-content">
+      <p className="settings-subscription-row">{labels[access.source]}</p>
+      {access.expiry && <p className="settings-subscription-row"><span>{language === 'sv' ? 'Åtkomst till' : 'Access through'}</span>
+        <strong>{new Date(access.expiry).toLocaleDateString(language)}</strong>
+      </p>}
+      {access.billingEnabled && access.source === 'app_store' && <button className="settings-subscription-button secondary-button" type="button" disabled={access.busy} onClick={() => access.billing('manage')}>
       {language === 'sv' ? 'Hantera prenumeration' : 'Manage subscription'}
-    </button>}
-    <button type="button" onClick={onOpen}>{language === 'sv' ? 'Visa åtkomstalternativ' : 'View access options'}</button>
+      </button>}
+      <button className="settings-subscription-button primary-button" type="button" onClick={onOpen}>{language === 'sv' ? 'Visa åtkomstalternativ' : 'View access options'}</button>
+    </div>
   </section>
 }
 

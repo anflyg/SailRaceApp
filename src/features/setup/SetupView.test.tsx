@@ -106,10 +106,13 @@ describe('SetupView settings', () => {
   it('shows the About section after account controls in Swedish without inventing an app version', () => {
     const html = renderSetup('sv')
     const accountIndex = html.indexOf('Inloggning')
+    const manualIndex = html.indexOf('Användarmanual')
     const aboutIndex = html.indexOf('Om TackWise')
 
-    expect(aboutIndex).toBeGreaterThan(accountIndex)
-    expect(html).toContain('<p class="setup-about-version">Appversion Inte tillgänglig</p>')
+    expect(manualIndex).toBeGreaterThan(accountIndex)
+    expect(aboutIndex).toBeGreaterThan(manualIndex)
+    expect(html).toContain('href="https://www.tackwise.se/manuals/tackwise-race-user-manual-sv.pdf"')
+    expect(html).toContain('<p class="settings-about-version-row"><span>Appversion</span> <strong>Inte tillgänglig</strong></p>')
     expect(html).not.toContain('Produkt')
     expect(html).not.toContain('TackWise Race')
     expect(html).not.toContain('Race smarter.')
@@ -119,10 +122,28 @@ describe('SetupView settings', () => {
   it('shows the About section labels in English', () => {
     const html = renderSetup('en')
 
+    expect(html).toContain('User manual')
+    expect(html).toContain('href="https://www.tackwise.se/manuals/tackwise-race-user-manual-en.pdf"')
     expect(html).toContain('About TackWise')
-    expect(html).toContain('<p class="setup-about-version">App version Unavailable</p>')
+    expect(html).toContain('<p class="settings-about-version-row"><span>App version</span> <strong>Unavailable</strong></p>')
     expect(html).not.toContain('Product')
     expect(html).not.toContain('TackWise Race')
     expect(html).not.toContain('Race smarter.')
+  })
+
+  it('keeps the lower Settings cards ordered and decorates the existing status and manual link', () => {
+    const html = renderSetup('en')
+    const gps = html.indexOf('settings-gps-status')
+    const account = html.indexOf('settings-card account-panel')
+    const help = html.indexOf('settings-help-link')
+    const about = html.indexOf('settings-about')
+
+    expect(gps).toBeGreaterThan(-1)
+    expect(account).toBeGreaterThan(gps)
+    expect(help).toBeGreaterThan(account)
+    expect(about).toBeGreaterThan(help)
+    expect(html).toContain('class="settings-status-indicator" aria-hidden="true"')
+    expect(html).toContain('class="settings-help-title"')
+    expect(html).toContain('class="settings-external-icon" aria-hidden="true"')
   })
 })

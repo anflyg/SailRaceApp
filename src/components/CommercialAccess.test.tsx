@@ -6,9 +6,9 @@ import { CommercialDialog, CommercialSettings } from './CommercialAccess'
 
 type Access = ReturnType<typeof useCommercialAccess>
 
-function render(source: Access['source'], language: 'en' | 'sv' = 'en', billingEnabled = true) {
+function render(source: Access['source'], language: 'en' | 'sv' = 'en', billingEnabled = true, expiry?: number) {
   const access: Access = {
-    source, locked: source === 'free', eligible: source === 'free', expiry: undefined,
+    source, locked: source === 'free', eligible: source === 'free', expiry,
     activate: vi.fn(), failed: false, price: '299,00 kr', billingEnabled, busy: false, billingStatus: undefined,
     loadPrice: vi.fn(), billing: vi.fn(), signedIn: true,
   }
@@ -25,7 +25,7 @@ describe('commercial presentation', () => {
     ['app_store', 'Pro'],
     ['beta', 'TestFlight / Beta'],
   ] as const)('shows %s in subscription settings', (source, label) => {
-    expect(render(source)).toContain(`<p>${label}</p>`)
+    expect(render(source)).toContain(`<p class="settings-subscription-row">${label}</p>`)
   })
 
   it('shows localized consent, renewal terms and price for an eligible Free user', () => {
@@ -55,6 +55,12 @@ describe('commercial presentation', () => {
     expect(render('app_store')).toContain('Manage subscription')
     expect(render('beta')).not.toContain('Restore purchases')
     expect(render('trial')).not.toContain('Activate 30-day trial')
+  })
+  it('keeps the existing localized access-through date row and primary full-width action', () => {
+    const expiry = Date.parse('2027-07-14T12:00:00.000Z')
+    const html = render('trial', 'sv', true, expiry)
+    expect(html).toContain(`<span>Åtkomst till</span><strong>${new Date(expiry).toLocaleDateString('sv')}</strong>`)
+    expect(html).toContain('class="settings-subscription-button primary-button"')
   })
   it('permits internal Sandbox purchases without a published privacy URL, including Beta testers', () => {
     vi.stubEnv('MODE', 'apple-sandbox')

@@ -263,12 +263,27 @@ export function SetupView({
         </div>
       </div>
 
-      {systemStatusIssues.length > 0 && <p className="settings-sensor-warning" role="status">{systemStatusLabel}</p>}
+      {systemStatusIssues.length > 0 && <section className="settings-card settings-gps-status" aria-labelledby="gps-status-heading">
+        <h2 className="settings-card-heading" id="gps-status-heading"><svg className="settings-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6.3 6.3l2.1 2.1m7.2 7.2 2.1 2.1m0-11.4-2.1 2.1m-7.2 7.2-2.1 2.1"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5"/></svg> {t('setup.status')}</h2>
+        <p className="settings-gps-status-value warning" role="status">
+          <span className="settings-status-indicator" aria-hidden="true" />{systemStatusLabel}
+        </p>
+      </section>}
       <AccountPanel />
-      <section className="setup-about" aria-labelledby="setup-about-heading">
-        <h2 className="setup-section-heading" id="setup-about-heading">{t('setup.aboutTitle')}</h2>
-        <p className="setup-about-version">
-          {t('setup.aboutVersion')} {installedAppVersion ?? t('setup.aboutVersionUnavailable')}
+      <a
+        className="settings-card settings-help-link"
+        href={language === 'sv'
+          ? 'https://www.tackwise.se/manuals/tackwise-race-user-manual-sv.pdf'
+          : 'https://www.tackwise.se/manuals/tackwise-race-user-manual-en.pdf'}
+      >
+        <span className="settings-help-title"><svg className="settings-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5.5c2.8-.9 5.5-.5 8 1.2 2.5-1.7 5.2-2.1 8-1.2v13c-2.8-.9-5.5-.5-8 1.2-2.5-1.7-5.2-2.1-8-1.2zM12 6.7v13"/></svg>{t('setup.userManual')}</span>
+        <svg className="settings-external-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/></svg>
+      </a>
+      <section className="settings-card settings-about" aria-labelledby="setup-about-heading">
+        <h2 className="settings-card-heading" id="setup-about-heading"><svg className="settings-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg> {t('setup.aboutTitle')}</h2>
+        <p className="settings-about-version-row">
+          <span>{t('setup.aboutVersion')}</span>{' '}
+          <strong>{installedAppVersion ?? t('setup.aboutVersionUnavailable')}</strong>
         </p>
       </section>
       {subscription}
