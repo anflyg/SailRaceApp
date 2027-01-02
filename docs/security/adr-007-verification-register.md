@@ -126,3 +126,7 @@ SailRaceApp #90 and tackwise-api #60 reuse the isolated, authenticated request a
 ### Owner approved account erasure path
 
 TW-D5-017 and TW-D5-019 now have focused local SQL and modeled R2 evidence for account completion after both fenced objects resolve. The test verifies early refusal, runtime role denial, Auth removal last, preservation of a second account and continued closed admission. TW-D5-018 and TW-D5-020–022 still require the applicable provider, retention and restore evidence for rollout. See [tackwise-api #60](https://github.com/anflyg/tackwise-api/pull/60).
+
+## Non-pilot Beta verification response
+
+The proposed API change affects only the authenticated `/v1/me` entitlement response for accounts with a Beta entitlement record. Synthetic endpoint tests cover active, expired and revoked Beta, paid precedence, ordinary non-pilot Free and pilot responses; resolver failure is fail-closed. No R2, Queue, deletion, recovery, permission or upload-admission code changes. No ADR-007 control is revalidated by these tests, and existing control statuses remain unchanged. No provider or production verification is implied.
