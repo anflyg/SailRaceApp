@@ -51,7 +51,7 @@ Free includes offline countdown, speed over ground and deliberate local race rec
 
 Trial grants full Pro access for 30 days after explicit activation, once per account. The server controls expiry. The trial requires no payment method in TackWise and does not renew or convert into a subscription.
 
-Pro is an annual auto-renewable App Store subscription. The approved Swedish launch price is SEK 349 per year, with SEK 399 per year planned as the regular price. The purchase screen uses the current localized StoreKit price. Any future price change or subscriber price preservation is configured separately in App Store Connect.
+Pro is an annual auto-renewable App Store subscription. The owner-approved Swedish introductory price is SEK 299 for the first year and SEK 399 per year thereafter (owner confirmation 2027-01-01). The purchase screen uses the current localized StoreKit price. Any future price change or subscriber price preservation is configured separately in App Store Connect.
 
 Authorized beta and TestFlight participants receive full Pro access through the existing server-managed, expiring beta authorization. Beta access does not consume trial eligibility. Trial, App Store and beta access have independent lifecycles.
 

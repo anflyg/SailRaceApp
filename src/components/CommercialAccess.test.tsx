@@ -9,7 +9,7 @@ type Access = ReturnType<typeof useCommercialAccess>
 function render(source: Access['source'], language: 'en' | 'sv' = 'en', billingEnabled = true, expiry?: number) {
   const access: Access = {
     source, locked: source === 'free', eligible: source === 'free', expiry,
-    activate: vi.fn(), failed: false, price: '349,00 kr', billingEnabled, busy: false, billingStatus: undefined,
+    activate: vi.fn(), failed: false, price: '299,00 kr', billingEnabled, busy: false, billingStatus: undefined,
     loadPrice: vi.fn(), billing: vi.fn(), signedIn: true,
   }
   return renderToStaticMarkup(<LanguageProvider language={language} setLanguage={vi.fn()}>
@@ -34,7 +34,7 @@ describe('commercial presentation', () => {
       const html = render('free', 'sv')
       expect(html).toContain('Aktivera 30 dagars provperiod')
       expect(html).toContain('övergår inte automatiskt')
-      expect(html).toContain('349,00 kr')
+      expect(html).toContain('299,00 kr')
       expect(html).toContain('förnyas automatiskt varje år')
       expect(html).toContain('Återställ köp')
     } finally { vi.unstubAllEnvs() }
