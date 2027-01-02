@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { useTranslation } from '../i18n/LanguageContext'
 import { nativeAccountDeletion } from '../services/auth/accountDeletion'
 import { accountSession } from '../services/auth/native'
+import { copyAccountIdToClipboard } from './accountIdClipboard'
 import type { AccountSession, AccountSnapshot } from '../services/auth/types'
 import './AccountPanel.css'
 const unavailable: AccountSnapshot = { status: 'signed_out' }
@@ -15,6 +16,24 @@ export function AccountPanel({ session: injected }: { session?: AccountSession |
   const requestDeletion = useMemo(nativeAccountDeletion, [])
   const [deleting, setDeleting] = useState(false)
   const [logoutFailed, setLogoutFailed] = useState(false)
+  const [copyFeedback, setCopyFeedback] = useState<'copied' | 'fallback' | null>(null)
+  const fallbackInput = useRef<HTMLInputElement>(null)
+  const feedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const signedInOwnerId = state.status === 'signed_in' && state.ownerId ? state.ownerId : null
+  useEffect(() => () => { if (feedbackTimer.current) clearTimeout(feedbackTimer.current) }, [])
+  useEffect(() => {
+    if (copyFeedback === 'fallback') {
+      fallbackInput.current?.focus()
+      fallbackInput.current?.select()
+    }
+  }, [copyFeedback])
+  const copyAccountId = async () => {
+    if (!signedInOwnerId) return
+    const copied = await copyAccountIdToClipboard(signedInOwnerId)
+    setCopyFeedback(copied ? 'copied' : 'fallback')
+    if (feedbackTimer.current) clearTimeout(feedbackTimer.current)
+    if (copied) feedbackTimer.current = setTimeout(() => setCopyFeedback(null), 1800)
+  }
   useEffect(() => {
     if (!session) return
     const restore = () => { if (document.visibilityState === 'visible') void session.restore().catch(() => {}) }
@@ -34,6 +53,18 @@ export function AccountPanel({ session: injected }: { session?: AccountSession |
       {!state.ownerId && <button className="account-sign-in" type="button" disabled={!session || busy || logoutFailed}
         onClick={() => { void session?.signIn().catch(() => {}) }}> {t('account.signIn')}</button>}
       <p className={state.status === 'signed_in' ? 'account-status signed-in' : 'account-status'} role="status"><span className="settings-status-indicator" aria-hidden="true" /> {label}</p>
+      {signedInOwnerId && <div className="account-id-control">
+        <span className="account-id-label">{t('account.idLabel')}</span>
+        <div className="account-id-row">
+          <code className="account-id-value">{signedInOwnerId}</code>
+          <button className="account-sign-out account-id-copy" type="button" onClick={() => void copyAccountId()}>{t('account.copyId')}</button>
+        </div>
+        {copyFeedback === 'copied' && <p className="account-id-feedback" role="status">{t('account.idCopied')}</p>}
+        {copyFeedback === 'fallback' && <div className="account-id-fallback">
+          <p className="account-id-feedback" role="status">{t('account.copyFallback')}</p>
+          <input ref={fallbackInput} aria-label={t('account.idLabel')} readOnly value={signedInOwnerId} onFocus={event => event.currentTarget.select()} />
+        </div>}
+      </div>}
       {session && (state.ownerId || canRetryLogout) && <button className="account-sign-out" type="button" disabled={busy || deleting} onClick={() => {
         void session.logout().then(() => setLogoutFailed(false)).catch(() => setLogoutFailed(true))
       }}>{t('account.signOut')}</button>}
