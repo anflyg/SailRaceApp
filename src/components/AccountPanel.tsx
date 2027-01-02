@@ -33,7 +33,7 @@ export function AccountPanel({ session: injected }: { session?: AccountSession |
     <div className="account-panel-content">
       {!state.ownerId && <button className="account-sign-in" type="button" disabled={!session || busy || logoutFailed}
         onClick={() => { void session?.signIn().catch(() => {}) }}> {t('account.signIn')}</button>}
-      <p className="account-status" role="status"><span className="settings-status-indicator" aria-hidden="true" /> {label}</p>
+      <p className={state.status === 'signed_in' ? 'account-status signed-in' : 'account-status'} role="status"><span className="settings-status-indicator" aria-hidden="true" /> {label}</p>
       {session && (state.ownerId || canRetryLogout) && <button className="account-sign-out" type="button" disabled={busy || deleting} onClick={() => {
         void session.logout().then(() => setLogoutFailed(false)).catch(() => setLogoutFailed(true))
       }}>{t('account.signOut')}</button>}

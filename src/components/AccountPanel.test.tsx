@@ -26,7 +26,7 @@ describe('localized optional account UI', () => {
     expect(signedOut).toContain('Logga in med Apple'); expect(signedOut).toContain('Inte inloggad')
     expect(signedOut).not.toContain('Kontrollera session')
     const html = render({ status: 'signed_in', ownerId: 'PRIVATE_OWNER' }, 'en')
-    expect(html).toContain('Account</h2>'); expect(html).toContain('Signed in'); expect(html).toContain('Sign out'); expect(html).not.toContain('PRIVATE_OWNER')
+    expect(html).toContain('Account</h2>'); expect(html).toContain('class="account-status signed-in" role="status"'); expect(html).toContain('Signed in'); expect(html).toContain('Sign out'); expect(html).not.toContain('PRIVATE_OWNER')
   })
   it('shows actionable offline and protected-storage states without surfacing cancellation', () => {
     expect(render({ status: 'offline' }, 'sv')).toContain('Offline')
