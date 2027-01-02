@@ -28,18 +28,20 @@ export function AccountPanel({ session: injected }: { session?: AccountSession |
   const label = state.status === 'signed_in' ? t('account.signedIn') : busy ? t('account.busy')
     : state.status === 'offline' ? t('account.offline')
     : state.error === 'storage_unavailable' ? t('account.storage') : state.error && state.error !== 'cancelled' ? t('account.error') : t('account.signedOut')
-  return <section className="account-panel" aria-labelledby="account-heading">
-    <h2 className="setup-section-heading" id="account-heading">{t(state.ownerId ? 'account.settingsTitle' : 'account.title')}</h2>
-    {!state.ownerId && <button className="account-sign-in" type="button" disabled={!session || busy || logoutFailed}
-      onClick={() => { void session?.signIn().catch(() => {}) }}> {t('account.signIn')}</button>}
-    <p className="account-status" role="status">{label}</p>
-    {session && (state.ownerId || canRetryLogout) && <button className="account-sign-out" type="button" disabled={busy || deleting} onClick={() => {
-      void session.logout().then(() => setLogoutFailed(false)).catch(() => setLogoutFailed(true))
-    }}>{t('account.signOut')}</button>}
-    {session && state.ownerId && requestDeletion &&
-      <DeleteAccount key={state.ownerId} session={session} ownerId={state.ownerId}
-        disabled={state.status !== 'signed_in'} onBusy={setDeleting} requestDeletion={requestDeletion} />}
-    {logoutFailed && <p role="alert">{t('account.logoutError')}</p>}
+  return <section className="settings-card account-panel" aria-labelledby="account-heading">
+    <h2 className="settings-card-heading" id="account-heading"><svg className="settings-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.5 3.1-5.3 7-5.3s6.3 1.8 7 5.3"/></svg> {t(state.ownerId ? 'account.settingsTitle' : 'account.title')}</h2>
+    <div className="account-panel-content">
+      {!state.ownerId && <button className="account-sign-in" type="button" disabled={!session || busy || logoutFailed}
+        onClick={() => { void session?.signIn().catch(() => {}) }}> {t('account.signIn')}</button>}
+      <p className="account-status" role="status"><span className="settings-status-indicator" aria-hidden="true" /> {label}</p>
+      {session && (state.ownerId || canRetryLogout) && <button className="account-sign-out" type="button" disabled={busy || deleting} onClick={() => {
+        void session.logout().then(() => setLogoutFailed(false)).catch(() => setLogoutFailed(true))
+      }}>{t('account.signOut')}</button>}
+      {session && state.ownerId && requestDeletion &&
+        <DeleteAccount key={state.ownerId} session={session} ownerId={state.ownerId}
+          disabled={state.status !== 'signed_in'} onBusy={setDeleting} requestDeletion={requestDeletion} />}
+      {logoutFailed && <p role="alert">{t('account.logoutError')}</p>}
+    </div>
   </section>
 }
 
