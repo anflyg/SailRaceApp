@@ -265,6 +265,12 @@ export function SetupView({
 
       {systemStatusIssues.length > 0 && <p className="settings-sensor-warning" role="status">{systemStatusLabel}</p>}
       <AccountPanel />
+      <a
+        className="setup-manual-link"
+        href={language === 'sv'
+          ? 'https://www.tackwise.se/manuals/tackwise-race-user-manual-sv.pdf'
+          : 'https://www.tackwise.se/manuals/tackwise-race-user-manual-en.pdf'}
+      >{t('setup.userManual')}</a>
       <section className="setup-about" aria-labelledby="setup-about-heading">
         <h2 className="setup-section-heading" id="setup-about-heading">{t('setup.aboutTitle')}</h2>
         <p className="setup-about-version">

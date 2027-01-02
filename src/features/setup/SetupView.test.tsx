@@ -106,9 +106,12 @@ describe('SetupView settings', () => {
   it('shows the About section after account controls in Swedish without inventing an app version', () => {
     const html = renderSetup('sv')
     const accountIndex = html.indexOf('Inloggning')
+    const manualIndex = html.indexOf('Användarmanual')
     const aboutIndex = html.indexOf('Om TackWise')
 
-    expect(aboutIndex).toBeGreaterThan(accountIndex)
+    expect(manualIndex).toBeGreaterThan(accountIndex)
+    expect(aboutIndex).toBeGreaterThan(manualIndex)
+    expect(html).toContain('href="https://www.tackwise.se/manuals/tackwise-race-user-manual-sv.pdf"')
     expect(html).toContain('<p class="setup-about-version">Appversion Inte tillgänglig</p>')
     expect(html).not.toContain('Produkt')
     expect(html).not.toContain('TackWise Race')
@@ -119,6 +122,8 @@ describe('SetupView settings', () => {
   it('shows the About section labels in English', () => {
     const html = renderSetup('en')
 
+    expect(html).toContain('User manual')
+    expect(html).toContain('href="https://www.tackwise.se/manuals/tackwise-race-user-manual-en.pdf"')
     expect(html).toContain('About TackWise')
     expect(html).toContain('<p class="setup-about-version">App version Unavailable</p>')
     expect(html).not.toContain('Product')
